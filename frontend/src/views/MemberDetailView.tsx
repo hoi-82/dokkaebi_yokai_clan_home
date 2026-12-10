@@ -4,6 +4,7 @@ import { Fragment } from 'react';
 import { Link } from 'react-router-dom';
 import Footer from '../components/Footer';
 import Header from '../components/Header';
+import YoMark from '../components/YoMark';
 
 export default function MemberDetailView({ v }: { v: any }) {
   return (
@@ -47,7 +48,7 @@ export default function MemberDetailView({ v }: { v: any }) {
               <div style={{ display: "flex", gap: "24px", alignItems: "center" }}>
                 <div style={{ flex: "none", display: "flex", flexDirection: "column", alignItems: "center", gap: "8px" }}>
                   <div style={{ position: "relative", width: "132px", height: "132px", overflow: "hidden", borderRadius: "10px", border: "1px solid #4A5062", background: "#101218" }}>
-                    <img src={v.charSrc} alt={`${v.name} 캐릭터`} style={{ position: "absolute", left: `${v.charBig.left}px`, top: `${v.charBig.top}px`, width: `${v.charBig.w}px`, height: `${v.charBig.h}px`, maxWidth: "none", imageRendering: "pixelated" }} />
+                    {v.charSrc ? <img src={v.charSrc} alt={`${v.name} 캐릭터`} style={{ position: "absolute", left: `${v.charBig.left}px`, top: `${v.charBig.top}px`, width: `${v.charBig.w}px`, height: `${v.charBig.h}px`, maxWidth: "none", imageRendering: "pixelated" }} /> : <YoMark size={132} />}
                   </div>
                   {' '}
                   {v.canEdit ? (
@@ -431,7 +432,7 @@ export default function MemberDetailView({ v }: { v: any }) {
                   <div style={{ display: "flex", flexWrap: "wrap", gap: "24px", alignItems: "flex-start" }}>
                     <div style={{ flex: "none", display: "flex", flexDirection: "column", gap: "10px" }}>
                       <div tabIndex={0} onPointerDown={v.dragStart} onPointerMove={v.dragMove} onPointerUp={v.dragEnd} onPointerCancel={v.dragEnd} onKeyDown={v.nudgeKey} onDragOver={v.fileOver} onDrop={v.fileDrop} aria-label="캐릭터 위치 맞추기. 끌거나 방향키로 움직입니다." style={{ position: "relative", width: "400px", height: "400px", overflow: "hidden", borderRadius: "8px", background: "#0B0C10", cursor: v.stageCursor, touchAction: "none", userSelect: "none", outlineOffset: "2px" }}>
-                        <img src={v.draftSrc} alt="" draggable="false" style={{ position: "absolute", left: `${v.stageImg.left}px`, top: `${v.stageImg.top}px`, width: `${v.stageImg.w}px`, height: `${v.stageImg.h}px`, maxWidth: "none", imageRendering: "pixelated", pointerEvents: "none" }} />
+                        {v.draftSrc ? <img src={v.draftSrc} alt="" draggable="false" style={{ position: "absolute", left: `${v.stageImg.left}px`, top: `${v.stageImg.top}px`, width: `${v.stageImg.w}px`, height: `${v.stageImg.h}px`, maxWidth: "none", imageRendering: "pixelated", pointerEvents: "none" }} /> : <span style={{ position: "absolute", left: "40px", top: "40px", width: "320px", height: "320px" }}><YoMark size={320} /></span>}
                         {' '}
                         <div aria-hidden="true" style={{ position: "absolute", left: "40px", top: "40px", width: "320px", height: "320px", boxSizing: "border-box", border: "1px solid rgba(237, 230, 214, 0.7)", borderBottom: "3px solid #F2B84B", boxShadow: "0 0 0 400px rgba(11, 12, 16, 0.62)", pointerEvents: "none" }}></div>
                         {' '}
@@ -458,7 +459,7 @@ export default function MemberDetailView({ v }: { v: any }) {
                         <div style={{ display: "flex", alignItems: "flex-end", gap: "16px" }}>
                           <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "4px" }}>
                             <div style={{ position: "relative", width: "132px", height: "132px", overflow: "hidden", borderRadius: "10px", border: "1px solid #4A5062", background: "#101218" }}>
-                              <img src={v.draftSrc} alt="" style={{ position: "absolute", left: `${v.prevBig.left}px`, top: `${v.prevBig.top}px`, width: `${v.prevBig.w}px`, height: `${v.prevBig.h}px`, maxWidth: "none", imageRendering: "pixelated" }} />
+                              {v.draftSrc ? <img src={v.draftSrc} alt="" style={{ position: "absolute", left: `${v.prevBig.left}px`, top: `${v.prevBig.top}px`, width: `${v.prevBig.w}px`, height: `${v.prevBig.h}px`, maxWidth: "none", imageRendering: "pixelated" }} /> : <YoMark size={132} />}
                             </div>
                             {' '}
                             <span style={{ fontSize: "12px", color: "#8F8A7E" }}>상세</span>
@@ -466,7 +467,7 @@ export default function MemberDetailView({ v }: { v: any }) {
                           {' '}
                           <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "4px" }}>
                             <div style={{ position: "relative", width: "48px", height: "48px", overflow: "hidden", borderRadius: "8px", border: "1px solid #4A5062", background: "#101218" }}>
-                              <img src={v.draftSrc} alt="" style={{ position: "absolute", left: `${v.prevSmall.left}px`, top: `${v.prevSmall.top}px`, width: `${v.prevSmall.w}px`, height: `${v.prevSmall.h}px`, maxWidth: "none", imageRendering: "pixelated" }} />
+                              {v.draftSrc ? <img src={v.draftSrc} alt="" style={{ position: "absolute", left: `${v.prevSmall.left}px`, top: `${v.prevSmall.top}px`, width: `${v.prevSmall.w}px`, height: `${v.prevSmall.h}px`, maxWidth: "none", imageRendering: "pixelated" }} /> : <YoMark size={48} />}
                             </div>
                             {' '}
                             <span style={{ fontSize: "12px", color: "#8F8A7E" }}>명부</span>

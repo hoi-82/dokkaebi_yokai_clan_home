@@ -32,7 +32,7 @@ export default function MainPage() {
     const p = PODIUM[i];
     const img = m.charImage ? circ(m.charImage as CharImage, p.d - 12) : null;
     return { ...p, place: m.place, name: m.name, rank: m.roleLabel, points: m.points, first: i === 0, rankColor: RANK_COLOR[m.roleLabel] ?? '#B9B3A5',
-      src: img?.src ?? '/img/logo.png', img: img ?? { left: (p.d - 12) / 2 - 24, top: (p.d - 12) / 2 - 24, w: 48, h: 48 } };
+      src: img?.src ?? null, inner: p.d - 12, img: img ?? { left: 0, top: 0, w: 0, h: 0 } };
   });
   const ranks: Record<string, string> = { 문주: '#E2604E', 부문주: ACCENT, 기사: '#4FC1A6', 문파원: '#8F8A7E', 관리자: '#8FA8FF' };
   const all = (h?.members ?? []).map((m: any) => ({ name: m.nickname, initial: '妖', rank: m.roleLabel, power: fmt(m.power), points: m.points,

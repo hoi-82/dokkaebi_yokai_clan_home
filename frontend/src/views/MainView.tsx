@@ -4,6 +4,7 @@ import { Fragment } from 'react';
 import { Link } from 'react-router-dom';
 import Header from '../components/Header';
 import Footer from '../components/Footer';
+import YoMark from '../components/YoMark';
 
 export default function MainView({ v }: { v: any }) {
   return (
@@ -148,7 +149,7 @@ export default function MainView({ v }: { v: any }) {
                       {' '}
                       <div style={{ position: "absolute", inset: "0", borderRadius: "50%", padding: "4px", boxSizing: "border-box", border: `2px solid ${m.medal}`, background: "#101218" }}>
                         <div style={{ position: "relative", width: "100%", height: "100%", borderRadius: "50%", overflow: "hidden", background: "#0B0C10" }}>
-                          <img src={m.src} alt={`${m.name} 캐릭터`} style={{ position: "absolute", left: `${m.img.left}px`, top: `${m.img.top}px`, width: `${m.img.w}px`, height: `${m.img.h}px`, maxWidth: "none", imageRendering: "pixelated" }} />
+                          {m.src ? <img src={m.src} alt={`${m.name} 캐릭터`} style={{ position: "absolute", left: `${m.img.left}px`, top: `${m.img.top}px`, width: `${m.img.w}px`, height: `${m.img.h}px`, maxWidth: "none", imageRendering: "pixelated" }} /> : <YoMark size={m.inner} />}
                         </div>
                       </div>
                       {' '}
