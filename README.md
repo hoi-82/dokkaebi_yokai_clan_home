@@ -62,6 +62,7 @@
    | `DB_URL` · `DB_USER` · `DB_PASSWORD` | 1-1에서 메모한 값 |
    | `DISCORD_CLIENT_ID` · `DISCORD_CLIENT_SECRET` | 1-3 값 |
    | `ANTHROPIC_API_KEY` | Claude API 키 (console.anthropic.com → API Keys). 전투력 캡처 판독에 씁니다 |
+   | `OCR_MODEL` (선택) | 판독 모델. 기본 `claude-haiku-5-5`. 이름이 자주 틀리면 `claude-sonnet-5-5` 로 바꿔 보세요 |
    | `FRONTEND_URL` | 화면 주소 (예: `https://yokai-clan.vercel.app`) |
    | `DISCORD_REDIRECT_URI` | `화면 주소/login/oauth2/code/discord` |
    | `BOOTSTRAP_ADMIN_DISCORD_IDS` | 처음 관리자가 될 디스코드 사용자 ID (쉼표로 여러 명). 디스코드 설정 → 고급 → 개발자 모드 켜고 내 프로필 → **ID 복사** |

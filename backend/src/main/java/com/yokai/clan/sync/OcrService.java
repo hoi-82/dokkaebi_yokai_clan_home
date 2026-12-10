@@ -28,6 +28,7 @@ import com.anthropic.models.messages.ContentBlockParam;
 import com.anthropic.models.messages.Message;
 import com.anthropic.models.messages.MessageCreateParams;
 import com.anthropic.models.messages.OutputConfig;
+import com.anthropic.models.messages.StopReason;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
@@ -40,20 +41,23 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 public class OcrService {
     private static final Logger log = LoggerFactory.getLogger(OcrService.class);
 
-    /** 캡처 판독 모델. 속도·비용 대비 정확도가 충분해서 Haiku 5.5 를 쓴다. */
-    static final String MODEL = "claude-haiku-5-5";
+    /** 기본 판독 모델. OCR_MODEL 환경변수로 바꿀 수 있다 (예: claude-sonnet-5-5, claude-opus-5-5). */
+    static final String DEFAULT_MODEL = "claude-haiku-5-5";
 
     /** 긴 변을 이 크기 안으로 줄여서 보낸다 (이미지 토큰 · 5MB 제한 대비). */
     private static final int MAX_SIDE = 2000;
+    /** 작은 캡처는 긴 변이 이 크기가 되도록 키워서 작은 한글 글자를 읽기 쉽게 한다 (최대 2배). */
+    private static final int MIN_SIDE = 1200;
 
     static final String PROMPT = """
             이 이미지는 게임 '문파원' 목록 화면 캡처다. 화면에 보이는 모든 멤버 카드를 위에서 아래, 왼쪽에서 오른쪽 순서로 읽어라.
             각 카드에는 직위 표시(왕관 아이콘과 '문주' 또는 '부문주', 아이콘 없이 '문파원'), '전투력 숫자', '닉네임'이 있다.
-            '내 도시'라고 표시된 카드도 포함한다.
+            오른쪽 위에 '접속 중' 대신 '내 도사' 등 다른 표시가 있는 카드도 빠짐없이 포함한다.
             다음 형식의 JSON 배열만 출력하라. 설명, 마크다운, 코드블록은 쓰지 마라.
             [{"rank":"문주|부문주|문파원","nickname":"닉네임","power":숫자}]
             - power 는 쉼표를 뺀 정수로 쓴다. 예: 657,960 -> 657960
-            - 닉네임은 글자 그대로 쓴다. 확실하지 않은 글자는 가장 비슷한 한글로 추정하되, 추정했다면 그대로 둬라.
+            - 닉네임은 보이는 글자 그대로 쓴다. 비슷한 모양의 글자(예: 웃/옷, 둥/동, 쨩/짱, 겜/켐, 랭/랑)는 획을 자세히 보고 구분한다.
+            - 닉네임 오른쪽의 '...' 버튼은 닉네임이 아니다.
             - 카드가 없으면 []를 출력한다.
             """;
 
@@ -61,19 +65,24 @@ public class OcrService {
 
     private final String apiKey;
     private final String baseUrl;
+    private final String model;
     private final ObjectMapper om = new ObjectMapper();
     private volatile AnthropicClient client;
 
-    public OcrService(@Value("${ANTHROPIC_API_KEY:}") String apiKey, @Value("${ANTHROPIC_BASE_URL:}") String baseUrl) {
+    public OcrService(@Value("${ANTHROPIC_API_KEY:}") String apiKey, @Value("${ANTHROPIC_BASE_URL:}") String baseUrl,
+                      @Value("${OCR_MODEL:" + DEFAULT_MODEL + "}") String model) {
         this.apiKey = apiKey == null ? "" : apiKey.trim();
         this.baseUrl = baseUrl == null ? "" : baseUrl.trim();
+        this.model = model == null || model.isBlank() ? DEFAULT_MODEL : model.trim();
     }
 
     private AnthropicClient client() throws IOException {
         if (apiKey.isEmpty()) throw new IOException("ANTHROPIC_API_KEY 가 설정되지 않았습니다.");
         if (client == null) {
             synchronized (this) {
-                var b = AnthropicOkHttpClient.builder().apiKey(apiKey);
+                // 화면 요청은 Vercel 을 거쳐 최대 120초까지 기다린다: 한 번 50초 + 재시도 1번 안에 끝낸다
+                var b = AnthropicOkHttpClient.builder().apiKey(apiKey)
+                        .timeout(java.time.Duration.ofSeconds(50)).maxRetries(1);
                 if (!baseUrl.isEmpty()) b.baseUrl(baseUrl);
                 client = b.build();
             }
@@ -85,8 +94,8 @@ public class OcrService {
     public List<Row> read(BufferedImage src) throws IOException {
         String base64 = Base64.getEncoder().encodeToString(jpeg(src));
         MessageCreateParams params = MessageCreateParams.builder()
-                .model(MODEL)
-                .maxTokens(4096L)
+                .model(model)
+                .maxTokens(8192L)
                 .outputConfig(OutputConfig.builder().effort(OutputConfig.Effort.LOW).build())
                 .addUserMessageOfContentBlockParams(List.of(
                         ContentBlockParam.ofImage(Base64ImageSource.builder()
@@ -100,6 +109,11 @@ public class OcrService {
             res = client().messages().create(params);
         } catch (RuntimeException e) {
             throw new IOException("Claude 호출 실패: " + e.getMessage(), e);
+        }
+        var stop = res.stopReason().orElse(null);
+        if (StopReason.REFUSAL.equals(stop) || StopReason.MAX_TOKENS.equals(stop)) {
+            log.warn("캡처 판독이 끝까지 되지 않았습니다: stop_reason={}", stop);
+            throw new IOException("캡처를 읽지 못했습니다 (" + stop + ").");
         }
         String text = res.content().stream()
                 .flatMap(b -> b.text().stream())
@@ -142,13 +156,14 @@ public class OcrService {
         return s.length() > 200 ? s.substring(0, 200) + "..." : s;
     }
 
-    /** 긴 변 2000px 이하, 흰 바탕 JPEG(품질 0.9)로 줄인다. 투명 픽셀이 검게 번지지 않게 흰 바탕에 그린다. */
+    /** 긴 변을 1200~2000px 로 맞춘 흰 바탕 JPEG(품질 0.9). 투명 픽셀이 검게 번지지 않게 흰 바탕에 그린다. */
     static byte[] jpeg(BufferedImage src) throws IOException {
-        double k = Math.min(1.0, (double) MAX_SIDE / Math.max(src.getWidth(), src.getHeight()));
+        double k = scale(Math.max(src.getWidth(), src.getHeight()));
         int w = Math.max(1, (int) Math.round(src.getWidth() * k));
         int h = Math.max(1, (int) Math.round(src.getHeight() * k));
         BufferedImage rgb = new BufferedImage(w, h, BufferedImage.TYPE_INT_RGB);
         Graphics2D g = rgb.createGraphics();
+        g.setRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION, java.awt.RenderingHints.VALUE_INTERPOLATION_BICUBIC);
         g.setColor(Color.WHITE);
         g.fillRect(0, 0, w, h);
         g.drawImage(src, 0, 0, w, h, null);
@@ -166,6 +181,12 @@ public class OcrService {
             writer.dispose();
         }
         return bos.toByteArray();
+    }
+
+    static double scale(int longSide) {
+        if (longSide > MAX_SIDE) return (double) MAX_SIDE / longSide;
+        if (longSide < MIN_SIDE) return Math.min(2.0, (double) MIN_SIDE / longSide);
+        return 1.0;
     }
 
     /** 한글 자모 단위 유사도(0~1). 닉네임 오인식 보정 후보를 고를 때 쓴다. */

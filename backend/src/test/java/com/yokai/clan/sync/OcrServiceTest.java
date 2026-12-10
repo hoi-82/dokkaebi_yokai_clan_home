@@ -21,7 +21,7 @@ class OcrServiceTest {
 
     @Test
     void parsesJsonAndNormalizesRanks() throws IOException {
-        var svc = new OcrService("k", "");
+        var svc = new OcrService("k", "", "");
         String text = "여기 결과입니다:\n```json\n[{\"rank\":\"문주\",\"nickname\":\"독주\",\"power\":\"907,887\"},"
                 + "{\"rank\":\"부문주\",\"nickname\":\"지배입니다\",\"power\":826586},"
                 + "{\"rank\":\"문파원\",\"nickname\":\"\",\"power\":700000},"
@@ -34,9 +34,18 @@ class OcrServiceTest {
 
     @Test
     void emptyOrBrokenAnswerIsAnError() {
-        var svc = new OcrService("k", "");
+        var svc = new OcrService("k", "", "");
         org.assertj.core.api.Assertions.assertThatThrownBy(() -> svc.parse("읽을 수 없습니다"))
                 .isInstanceOf(IOException.class);
+    }
+
+    @Test
+    void smallCaptureIsEnlargedUpTo2x() throws IOException {
+        BufferedImage small = new BufferedImage(608, 632, BufferedImage.TYPE_INT_RGB);
+        BufferedImage back = ImageIO.read(new ByteArrayInputStream(OcrService.jpeg(small)));
+        assertThat(back.getHeight()).isEqualTo(1200);
+        assertThat(OcrService.scale(400)).isEqualTo(2.0);
+        assertThat(OcrService.scale(1500)).isEqualTo(1.0);
     }
 
     @Test
@@ -58,7 +67,7 @@ class OcrServiceTest {
         HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         server.createContext("/v1/messages", ex -> {
             body.set(new String(ex.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
-            key.set(ex.getRequestHeaders().entrySet().stream().map(e -> e.getKey() + "=" + e.getValue()).reduce("", (a, b) -> a + " ; " + b));
+            key.set(ex.getRequestHeaders().getFirst("Authorization"));
             String json = "{\"id\":\"msg_1\",\"type\":\"message\",\"role\":\"assistant\",\"model\":\"claude-haiku-5-5\","
                     + "\"content\":[{\"type\":\"text\",\"text\":\"[{\\\"rank\\\":\\\"문파원\\\",\\\"nickname\\\":\\\"텔\\\",\\\"power\\\":683358}]\"}],"
                     + "\"stop_reason\":\"end_turn\",\"stop_sequence\":null,"
@@ -70,10 +79,10 @@ class OcrServiceTest {
         });
         server.start();
         try {
-            var svc = new OcrService("test-key", "http://127.0.0.1:" + server.getAddress().getPort());
+            var svc = new OcrService("test-key", "http://127.0.0.1:" + server.getAddress().getPort(), "");
             List<OcrService.Row> rows = svc.read(new BufferedImage(608, 632, BufferedImage.TYPE_INT_RGB));
             assertThat(rows).containsExactly(new OcrService.Row("텔", "문파원", 683358L));
-            assertThat(key.get()).contains("test-key");
+            assertThat(key.get()).isEqualTo("Bearer test-key"); // SDK 3.x 는 API 키를 Bearer 로 보낸다
             assertThat(body.get()).contains("\"model\":\"claude-haiku-5-5\"")
                     .contains("\"type\":\"image\"").contains("\"media_type\":\"image/jpeg\"")
                     .contains("\"effort\":\"low\"");

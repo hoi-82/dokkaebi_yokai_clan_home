@@ -8,6 +8,7 @@ import { shrinkSync } from '../lib/image';
 import { fmt, md, mdDowHm, RANK_COLOR, ymd, hm } from '../lib/fmt';
 import { asset, BT_LEGEND, btTone, GROUPS, levelTone, LV_LEGEND, useCatalog, type Style } from '../lib/skills';
 import { PageMessage, Shell, toast } from '../components/ui';
+import CostNotice from '../components/CostNotice';
 
 const TABS = ['전투력 동기화', '기록 매칭', '도술 현황', '가입 신청', '문파원 권한', '주간 포인트 적립', '포인트 조정'] as const;
 type Tab = (typeof TABS)[number];
@@ -23,6 +24,7 @@ export default function AdminPage() {
   const isAdmin = !!me?.isAdmin;
   const [tab, setTab] = useState<Tab>('전투력 동기화');
   const [busy, setBusy] = useState(false);
+  const [costOpen, setCostOpen] = useState(false);
 
   const apps = useApi<any[]>(isAdmin ? '/api/admin/applications' : null);
   const stats = useApi<any>(isAdmin ? '/api/admin/stats' : null);
@@ -208,25 +210,30 @@ export default function AdminPage() {
   const shots = files.length ? files.map((f) => ({ name: f.file.name, url: f.url, hasUrl: true, noUrl: false }))
     : (draft?.files ?? []).map((u: string, i: number) => ({ name: `캡처 ${i + 1}`, url: u, hasUrl: true, noUrl: false }));
   const lastDone = (sync.data?.history ?? []).find((h: any) => h.status === 'CONFIRMED');
+  // 실제 업로드 + 판독 (과금 안내 창에서 확인을 누른 뒤에만 실행)
+  const doExtract = () => {
+    run(async () => {
+      // 한 장씩 나눠 올린다 (화면 서버를 거치는 요청 크기 제한 대비). 첫 장으로 초안을 만들고 나머지는 붙인다.
+      let batchId: number | null = null;
+      for (let i = 0; i < files.length; i++) {
+        setProgress(`${i + 1}/${files.length}`);
+        const form = new FormData();
+        form.append('files', await shrinkSync(files[i].file).catch(() => files[i].file));
+        const r: any = await api(batchId ? `/api/admin/sync/${batchId}/files` : '/api/admin/sync', { form });
+        batchId = r.batchId;
+      }
+      setFiles([]);
+      await sync.reload();
+    }, '추출했습니다. 결과를 확인하고 반영해 주세요.').finally(() => setProgress(''));
+  };
   const syncVals = {
     shots, syncRows: rowsOut, summary, hasDraft: !!draft, checkedCount: rowsOut.filter((r) => r.checked).length, busy,
     extractLabel: progress ? `인식 중… ${progress}` : busy ? '처리 중…' : files.length ? `캡처 ${files.length}장에서 추출` : draft ? '캡처를 더 올리면 새로 추출합니다' : '캡처를 먼저 올려 주세요',
     lastSync: lastDone ? `마지막 동기화: ${ymd(lastDone.confirmedAt)} ${hm(lastDone.confirmedAt)} · ${lastDone.by ?? '—'} · ${lastDone.records}명` : '아직 동기화 기록이 없습니다.',
     extract: () => {
       if (!files.length) return toast('캡처 이미지를 먼저 올려 주세요.', true);
-      run(async () => {
-        // 한 장씩 나눠 올린다 (화면 서버를 거치는 요청 크기 제한 대비). 첫 장으로 초안을 만들고 나머지는 붙인다.
-        let batchId: number | null = null;
-        for (let i = 0; i < files.length; i++) {
-          setProgress(`${i + 1}/${files.length}`);
-          const form = new FormData();
-          form.append('files', await shrinkSync(files[i].file).catch(() => files[i].file));
-          const r: any = await api(batchId ? `/api/admin/sync/${batchId}/files` : '/api/admin/sync', { form });
-          batchId = r.batchId;
-        }
-        setFiles([]);
-        await sync.reload();
-      }, '추출했습니다. 결과를 확인하고 반영해 주세요.').finally(() => setProgress(''));
+      if (busy) return;
+      setCostOpen(true);
     },
     pickFiles: (e: ChangeEvent<HTMLInputElement>) => { addFiles(e.target.files); e.target.value = ''; },
     dragOver: (e: DragEvent) => { e.preventDefault(); if (!dragging) setDragging(true); },
@@ -396,5 +403,10 @@ export default function AdminPage() {
     ...(skillVals ?? emptySkill),
     ...syncVals, ...weeklyVals, ...pointVals, busy,
   };
-  return <AdminView v={v} />;
+  return (
+    <>
+      <AdminView v={v} />
+      {costOpen ? <CostNotice count={files.length} onCancel={() => setCostOpen(false)} onConfirm={() => { setCostOpen(false); doExtract(); }} /> : null}
+    </>
+  );
 }
