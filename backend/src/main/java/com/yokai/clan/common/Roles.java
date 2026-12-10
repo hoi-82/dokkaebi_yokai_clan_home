@@ -20,6 +20,19 @@ public final class Roles {
 
     public static String label(String role) { return LABEL.getOrDefault(role, "문파원"); }
 
+    /**
+     * 다른 사람에게 보이는 권한. 관리자(SUPER)는 사이트 운영 권한일 뿐이라
+     * 겉으로는 게임 직위(문주 · 부문주)를 따르고, 그 외에는 문파원으로 보인다.
+     */
+    public static String publicRole(String role, String gameRank) {
+        if (!SUPER.equals(role)) return role;
+        if ("문주".equals(gameRank)) return MASTER;
+        if ("부문주".equals(gameRank)) return VICE_MASTER;
+        return MEMBER;
+    }
+
+    public static String publicLabel(String role, String gameRank) { return label(publicRole(role, gameRank)); }
+
     public static boolean isAdmin(String role) {
         return SUPER.equals(role) || MASTER.equals(role) || VICE_MASTER.equals(role);
     }

@@ -144,10 +144,10 @@ public class BusController {
     @GetMapping("/api/buses/driver-options")
     public List<Map<String, Object>> driverOptions() {
         current.requireBus();
-        return db.sql("SELECT a.id, " + NAME + " AS name, a.role FROM account a LEFT JOIN game_character c ON c.id = a.character_id " +
+        return db.sql("SELECT a.id, " + NAME + " AS name, a.role, c.game_rank FROM account a LEFT JOIN game_character c ON c.id = a.character_id " +
                         "WHERE a.status = 'ACTIVE' AND a.role IN ('SUPER','MASTER','VICE_MASTER','DRIVER') ORDER BY a.role, name")
                 .query((rs, i) -> Map.<String, Object>of("id", rs.getLong("id"), "name", rs.getString("name"),
-                        "roleLabel", Roles.label(rs.getString("role")))).list();
+                        "roleLabel", Roles.publicLabel(rs.getString("role"), rs.getString("game_rank")))).list();
     }
 
     @GetMapping("/api/buses/raids")

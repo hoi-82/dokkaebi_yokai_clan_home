@@ -31,7 +31,7 @@ public class MemberService {
     private static final String MEMBER_SELECT = """
             SELECT a.id, a.nickname, a.role, a.points, a.joined_at, a.discord_name, a.discord_avatar, a.discord_id,
                    a.char_image_id, a.char_nw, a.char_nh, a.char_s, a.char_x, a.char_y, a.character_id,
-                   COALESCE(c.power, a.declared_power, 0) AS power, c.nickname AS char_nickname
+                   COALESCE(c.power, a.declared_power, 0) AS power, c.nickname AS char_nickname, c.game_rank
             FROM account a LEFT JOIN game_character c ON c.id = a.character_id
             WHERE a.status = 'ACTIVE'
             """;
@@ -43,8 +43,9 @@ public class MemberService {
         if (nick == null) nick = rs.getString("nickname");
         if (nick == null) nick = rs.getString("discord_name");
         m.put("nickname", nick);
-        m.put("role", rs.getString("role"));
-        m.put("roleLabel", Roles.label(rs.getString("role")));
+        String role = Roles.publicRole(rs.getString("role"), rs.getString("game_rank"));
+        m.put("role", role);
+        m.put("roleLabel", Roles.label(role));
         m.put("power", rs.getLong("power"));
         m.put("points", rs.getInt("points"));
         m.put("joinedAt", Fmt.instant(rs.getObject("joined_at", OffsetDateTime.class)));

@@ -79,7 +79,7 @@ public class WeeklyService {
     /** 그 주가 끝나기 전 마지막 기록 기준 전투력 (기록 없으면 신청 전투력) */
     List<Member> membersAt(Instant end) {
         return db.sql("""
-                SELECT a.id, COALESCE(c.nickname, a.nickname, a.discord_name) AS name, a.role,
+                SELECT a.id, COALESCE(c.nickname, a.nickname, a.discord_name) AS name, a.role, c.game_rank,
                        COALESCE((SELECT p.power FROM power_record p WHERE p.character_id = a.character_id AND p.recorded_at < ?
                                  ORDER BY p.recorded_at DESC LIMIT 1), c.power, a.declared_power, 0) AS power,
                        a.char_image_id, a.char_nw, a.char_nh, a.char_s, a.char_x, a.char_y
@@ -89,7 +89,7 @@ public class WeeklyService {
                     long fid = rs.getLong("char_image_id");
                     Map<String, Object> img = rs.wasNull() ? null : MemberService.charImage(fid, (Integer) rs.getObject("char_nw"),
                             (Integer) rs.getObject("char_nh"), (Double) rs.getObject("char_s"), (Double) rs.getObject("char_x"), (Double) rs.getObject("char_y"));
-                    return new Member(rs.getLong("id"), rs.getString("name"), rs.getString("role"), rs.getLong("power"), img);
+                    return new Member(rs.getLong("id"), rs.getString("name"), Roles.publicRole(rs.getString("role"), rs.getString("game_rank")), rs.getLong("power"), img);
                 }).list().stream()
                 .sorted(Comparator.comparingLong(Member::power).reversed().thenComparingLong(Member::id)).toList();
     }
@@ -128,7 +128,7 @@ public class WeeklyService {
         if (confirmed) {
             Map<String, Set<Long>> abs = absences(st.get().id());
             db.sql("""
-                    SELECT r.*, COALESCE(c.nickname, a.nickname, a.discord_name) AS name, a.role,
+                    SELECT r.*, COALESCE(c.nickname, a.nickname, a.discord_name) AS name, a.role, c.game_rank,
                         COALESCE((SELECT p.power FROM power_record p WHERE p.character_id = a.character_id AND p.recorded_at < ?
                                   ORDER BY p.recorded_at DESC LIMIT 1), c.power, a.declared_power, 0) AS power
                     FROM weekly_result r JOIN account a ON a.id = r.account_id LEFT JOIN game_character c ON c.id = a.character_id
@@ -138,8 +138,9 @@ public class WeeklyService {
                         Map<String, Object> m = new LinkedHashMap<>();
                         m.put("accountId", id);
                         m.put("name", rs.getString("name"));
-                        m.put("role", rs.getString("role"));
-                        m.put("roleLabel", Roles.label(rs.getString("role")));
+                        String role = Roles.publicRole(rs.getString("role"), rs.getString("game_rank"));
+                        m.put("role", role);
+                        m.put("roleLabel", Roles.label(role));
                         m.put("power", rs.getLong("power"));
                         m.put("place", rs.getInt("power_rank"));
                         m.put("powerPoints", rs.getInt("power_points"));
@@ -253,7 +254,7 @@ public class WeeklyService {
         out.put("begin", Week.begin(ws));
         out.put("end", Week.end(ws));
         out.put("top", db.sql("""
-                SELECT r.account_id, r.total_points, COALESCE(c.nickname, a.nickname, a.discord_name) AS name, a.role,
+                SELECT r.account_id, r.total_points, COALESCE(c.nickname, a.nickname, a.discord_name) AS name, a.role, c.game_rank,
                        a.char_image_id, a.char_nw, a.char_nh, a.char_s, a.char_x, a.char_y
                 FROM weekly_result r JOIN account a ON a.id = r.account_id LEFT JOIN game_character c ON c.id = a.character_id
                 WHERE r.settlement_id = ? AND r.total_points > 0
@@ -263,7 +264,7 @@ public class WeeklyService {
                     m.put("place", i + 1);
                     m.put("accountId", rs.getLong("account_id"));
                     m.put("name", rs.getString("name"));
-                    m.put("roleLabel", Roles.label(rs.getString("role")));
+                    m.put("roleLabel", Roles.publicLabel(rs.getString("role"), rs.getString("game_rank")));
                     m.put("points", rs.getInt("total_points"));
                     long fid = rs.getLong("char_image_id");
                     m.put("charImage", rs.wasNull() ? null : MemberService.charImage(fid, (Integer) rs.getObject("char_nw"),
