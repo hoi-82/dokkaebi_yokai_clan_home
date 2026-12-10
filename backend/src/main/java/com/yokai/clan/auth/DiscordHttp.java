@@ -3,6 +3,8 @@ package com.yokai.clan.auth;
 import java.time.Duration;
 
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.client.ClientHttpRequestInterceptor;
+import org.springframework.http.client.ClientHttpResponse;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.http.converter.FormHttpMessageConverter;
 import org.springframework.security.oauth2.client.endpoint.RestClientAuthorizationCodeTokenResponseClient;
@@ -28,11 +30,32 @@ final class DiscordHttp {
         return f;
     }
 
+    /** 429(요청 과다)면 Retry-After 가 5초 이하일 때 한 번만 기다렸다가 다시 보낸다 */
+    static final ClientHttpRequestInterceptor RETRY_429 = (req, body, ex) -> {
+        ClientHttpResponse res = ex.execute(req, body);
+        if (res.getStatusCode().value() != 429) return res;
+        double wait;
+        try {
+            wait = Double.parseDouble(String.valueOf(res.getHeaders().getFirst("Retry-After")));
+        } catch (NumberFormatException e) {
+            return res;
+        }
+        if (wait < 0 || wait > 5) return res;
+        res.close();
+        try {
+            Thread.sleep((long) (wait * 1000) + 200);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+        return ex.execute(req, body);
+    };
+
     /** 인가 코드 → 토큰 교환 */
     static RestClientAuthorizationCodeTokenResponseClient tokenClient() {
         RestClient rest = RestClient.builder()
                 .requestFactory(factory())
                 .defaultHeader(HttpHeaders.USER_AGENT, USER_AGENT)
+                .requestInterceptor(RETRY_429)
                 .messageConverters(c -> {
                     c.clear();
                     c.add(new FormHttpMessageConverter());
@@ -53,6 +76,7 @@ final class DiscordHttp {
             req.getHeaders().set(HttpHeaders.USER_AGENT, USER_AGENT);
             return ex.execute(req, body);
         });
+        rt.getInterceptors().add(RETRY_429);
         return rt;
     }
 }

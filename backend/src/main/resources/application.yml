@@ -47,8 +47,10 @@ spring:
         provider:
           discord:
             authorization-uri: https://discord.com/oauth2/authorize
-            token-uri: https://discord.com/api/oauth2/token
-            user-info-uri: https://discord.com/api/users/@me
+            # Render 무료 서버 IP는 디스코드가 막을 때가 있어(429) Vercel을 거쳐 보낼 수 있게 한다.
+            # DISCORD_API_BASE=https://화면주소/discord-api  (vercel.json 의 discord-api 규칙)
+            token-uri: ${DISCORD_API_BASE:https://discord.com/api}/oauth2/token
+            user-info-uri: ${DISCORD_API_BASE:https://discord.com/api}/users/@me
             user-name-attribute: id
 
 server:

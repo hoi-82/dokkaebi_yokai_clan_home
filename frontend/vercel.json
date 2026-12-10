@@ -7,6 +7,8 @@
     { "source": "/api/:path*", "destination": "https://yokai-clan-api.onrender.com/api/:path*" },
     { "source": "/oauth2/:path*", "destination": "https://yokai-clan-api.onrender.com/oauth2/:path*" },
     { "source": "/login/oauth2/:path*", "destination": "https://yokai-clan-api.onrender.com/login/oauth2/:path*" },
+    { "source": "/discord-api/oauth2/token", "destination": "https://discord.com/api/oauth2/token" },
+    { "source": "/discord-api/users/(.*)", "destination": "https://discord.com/api/users/@me" },
     { "source": "/(.*)", "destination": "/index.html" }
   ],
   "headers": [

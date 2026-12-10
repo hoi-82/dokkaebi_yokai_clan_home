@@ -65,6 +65,7 @@
    | `DISCORD_REDIRECT_URI` | `화면 주소/login/oauth2/code/discord` |
    | `BOOTSTRAP_ADMIN_DISCORD_IDS` | 처음 관리자가 될 디스코드 사용자 ID (쉼표로 여러 명). 디스코드 설정 → 고급 → 개발자 모드 켜고 내 프로필 → **ID 복사** |
    | `GUILD_FOUNDED_AT` | 메인 "창설일" (예: `2025.03.02`) |
+   | `DISCORD_API_BASE` | `화면 주소/discord-api` (예: `https://yokai.hoidev.cloud/discord-api`). Render 무료 서버 IP가 디스코드에서 429로 막히는 것을 피하려고 Vercel을 거쳐 보냅니다 |
 3. 첫 빌드는 5~10분 걸립니다. 끝나면 서버 주소를 확인합니다.
    - **`https://yokai-clan-api.onrender.com` 이 아니면** (이름이 이미 쓰이고 있으면 뒤에 글자가 붙음)
      `frontend/vercel.json` 의 주소 3곳을 실제 주소로 바꿔 push 하세요.

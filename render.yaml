@@ -32,6 +32,10 @@ services:
       # 화면 주소 + /login/oauth2/code/discord
       - key: DISCORD_REDIRECT_URI
         sync: false
+      # 디스코드 요청을 Vercel을 거쳐 보낸다 (Render IP가 디스코드에서 429로 막히는 문제 우회)
+      # 화면 주소 + /discord-api   예: https://yokai.hoidev.cloud/discord-api
+      - key: DISCORD_API_BASE
+        sync: false
       - key: BOOTSTRAP_ADMIN_DISCORD_IDS
         sync: false
       - key: GUILD_FOUNDED_AT
