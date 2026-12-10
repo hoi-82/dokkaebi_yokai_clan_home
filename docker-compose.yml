@@ -1,0 +1,63 @@
+# 요괴 문파 홈페이지 — 오라클 클라우드 무료 서버(ARM) 한 대에서 실행
+#   docker compose up -d --build
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: yokai
+      POSTGRES_USER: yokai
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD를 .env에 적어 주세요}
+      TZ: Asia/Seoul
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U yokai -d yokai"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/yokai
+      DB_USER: yokai
+      DB_PASSWORD: ${DB_PASSWORD}
+      DISCORD_CLIENT_ID: ${DISCORD_CLIENT_ID:?DISCORD_CLIENT_ID를 .env에 적어 주세요}
+      DISCORD_CLIENT_SECRET: ${DISCORD_CLIENT_SECRET:?DISCORD_CLIENT_SECRET를 .env에 적어 주세요}
+      FRONTEND_URL: https://${DOMAIN}
+      COOKIE_SECURE: "true"
+      BOOTSTRAP_ADMIN_DISCORD_IDS: ${BOOTSTRAP_ADMIN_DISCORD_IDS:-}
+      GUILD_FOUNDED_AT: ${GUILD_FOUNDED_AT:-}
+      PROOF_RETENTION_DAYS: ${PROOF_RETENTION_DAYS:-30}
+      DEV_LOGIN: "false"
+      JAVA_OPTS: ${JAVA_OPTS:--Xms128m -Xmx512m}
+    volumes:
+      - uploads:/data/uploads
+
+  web:
+    build:
+      context: .
+      dockerfile: deploy/web.Dockerfile
+    restart: unless-stopped
+    depends_on:
+      - backend
+    environment:
+      DOMAIN: ${DOMAIN:?DOMAIN을 .env에 적어 주세요}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  pgdata:
+  uploads:
+  caddy_data:
+  caddy_config:

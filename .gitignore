@@ -1,0 +1,11 @@
+.env
+backups/
+node_modules/
+frontend/dist/
+frontend/*.tsbuildinfo
+backend/build/
+backend/.gradle/
+.idea/
+.vscode/
+*.log
+.DS_Store

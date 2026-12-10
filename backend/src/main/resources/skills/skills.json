@@ -1,0 +1,790 @@
+{
+ "source": "도술 목록·아이콘: kkaebi.gg/skills (비공식 팬사이트). 계열 분류·설명·사용무기·신식개방·계열 아이콘: dokkaebi.kakaogames.com (공식). 2026-12-10 기준. 게임 자료의 권리는 슈퍼캣·카카오게임즈에 있음.",
+ "levels": {
+  "styleLevel": {
+   "min": 0,
+   "max": 50,
+   "unit": "계열"
+  },
+  "breakthrough": {
+   "min": 0,
+   "max": 10,
+   "unit": "도술"
+  },
+  "ultimateUnlock": {
+   "regularOwnedAtLeast": 3,
+   "breakthrough": false,
+   "note": "계열별 궁극기 1개. 같은 계열 일반 도술 3개 이상 보유 시 자동 활성, 돌파 없음. 저장하지 않고 계산."
+  }
+ },
+ "styles": [
+  {
+   "order": 1,
+   "name": "절명",
+   "group": "근거리",
+   "skills": [
+    {
+     "order": 1,
+     "name": "찌르기",
+     "icon": "icons/assassinate_thrust_thumb.webp",
+     "ultimate": false
+    },
+    {
+     "order": 2,
+     "name": "연속 찌르기",
+     "icon": "icons/assassinate_doublethrust_thumb.webp",
+     "ultimate": false
+    },
+    {
+     "order": 3,
+     "name": "약점 베기",
+     "icon": "icons/assassinate_weaknessslash_thumb.webp",
+     "ultimate": false
+    },
+    {
+     "order": 4,
+     "name": "삼단 찌르기",
+     "icon": "icons/assassinate_triplethrust_thumb.webp",
+     "ultimate": false
+    },
+    {
+     "order": 5,
+     "name": "기습",
+     "icon": "icons/assassinate_surpriseattack_thumb.webp",
+     "ultimate": false
+    },
+    {
+     "order": 6,
+     "name": "내려찍기",
+     "icon": "icons/assassinate_daggersting_thumb.webp",
+     "ultimate": false
+    },
+    {
+     "order": 7,
+     "name": "환영 참격",
+     "icon": "icons/assassinate_shadowslash_thumb.webp",
+     "ultimate": false
+    },
+    {
+     "order": 8,
+     "name": "심장 절단",
+     "icon": "icons/assassinate_heartslash_thumb.webp",
+     "ultimate": false
+    },
+    {
+     "order": 9,
+     "name": "은신",
+     "icon": "icons/assassinate_stealth_thumb.webp",
+     "ultimate": false
+    },
+    {
+     "order": 10,
+     "name": "암습",
+     "icon": "icons/assassinate_assultofdark_thumb.webp",
+     "ultimate": true
+    }
+   ],
+   "tagline": "근접 단일 폭딜",
+   "desc": "짧은시간에 단일 대상을 삭제하는 암살형 스타일",
+   "glyph": "styles/glyph-01-light.webp",
+   "glyphDark": "styles/glyph-01-dark.webp"
+  },
+  {
+   "order": 2,
+   "name": "연타",
+   "group": "근거리",
+   "skills": [
+    {
+     "order": 1,
+     "name": "주먹 지르기",
+     "icon": "icons/combo_punch_thumb.webp",
+     "ultimate": false
+    },
+    {
+     "order": 2,
+     "name": "휘둘러 내려치기",
+     "icon": "icons/combo_swingstrike_thumb.webp",
+     "ultimate": false
+    },
+    {
+     "order": 3,
+     "name": "묵직한 주먹",
+     "icon": "icons/combo_heavypunch_thumb.webp",
+     "ultimate": false
+    },
+    {
+     "order": 4,
+     "name": "연쇄 타격",
+     "icon": "icons/combo_chainstrike_thumb.webp",
+     "ultimate": false
+    },
+    {
+     "order": 5,
+     "name": "회전 난격",
+     "icon": "icons/combo_spinningstrike_thumb.webp",
+     "ultimate": false
+    },
+    {
+     "order": 6,
+     "name": "집중 연타",
+     "icon": "icons/combo_focuspunch_thumb.webp",
+     "ultimate": false
+    },
+    {
+     "order": 7,
+     "name": "난타",
+     "icon": "icons/combo_rapidpunch_thumb.webp",
+     "ultimate": false
+    },
+    {
+     "order": 8,
+     "name": "폭주",
+     "icon": "icons/combo_frenzypunch_thumb.webp",
+     "ultimate": true
+    }
+   ],
+   "tagline": "근접 누적 연타",
+   "desc": "타격 수를 누적해 장기전에서 강해지는 지속 압박형 스타일",
+   "glyph": "styles/glyph-02-light.webp",
+   "glyphDark": "styles/glyph-02-dark.webp"
+  },
+  {
+   "order": 3,
+   "name": "강타",
+   "group": "근거리",
+   "skills": [
+    {
+     "order": 1,
+     "name": "내려치기",
+     "icon": "icons/smash_downstrike_thumb.webp",
+     "ultimate": false
+    },
+    {
+     "order": 2,
+     "name": "올려치기",
+     "icon": "icons/smash_upperstrike_thumb.webp",
+     "ultimate": false
+    },
+    {
+     "order": 3,
+     "name": "대검 찍기",
+     "icon": "icons/smash_greatswordtakedown_thumb.webp",
+     "ultimate": false
+    },
+    {
+     "order": 4,
+     "name": "크게 베기",
+     "icon": "icons/smash_greatslash_thumb.webp",
+     "ultimate": false
+    },
+    {
+     "order": 5,
+     "name": "연속 충격",
+     "icon": "icons/smash_doublestrike_thumb.webp",
+     "ultimate": false
+    },
+    {
+     "order": 6,
+     "name": "휘둘러치기",
+     "icon": "icons/smash_hammerswing_thumb.webp",
+     "ultimate": false
+    },
+    {
+     "order": 7,
+     "name": "검기 날리기",
+     "icon": "icons/smash_greatswordwave_thumb.webp",
+     "ultimate": false
+    },
+    {
+     "order": 8,
+     "name": "검기 폭발",
+     "icon": "icons/smash_greatswordburst_thumb.webp",
+     "ultimate": false
+    },
+    {
+     "order": 9,
+     "name": "대검 강타",
+     "icon": "icons/smash_greatswordsmash_thumb.webp",
+     "ultimate": false
+    },
+    {
+     "order": 10,
+     "name": "돌풍 강격",
+     "icon": "icons/smash_hurricanestrike_thumb.webp",
+     "ultimate": false
+    },
+    {
+     "order": 11,
+     "name": "천벌",
+     "icon": "icons/smash_punishment_thumb.webp",
+     "ultimate": true
+    }
+   ],
+   "tagline": "근접 차지 폭딜",
+   "desc": "느리지만 한 방이 큰 차지형 근접 딜러",
+   "glyph": "styles/glyph-03-light.webp",
+   "glyphDark": "styles/glyph-03-dark.webp"
+  },
+  {
+   "order": 4,
+   "name": "척살",
+   "group": "근거리",
+   "skills": [
+    {
+     "order": 1,
+     "name": "먹 베기",
+     "icon": "icons/execution_inkbrush_thumb.webp",
+     "ultimate": false
+    },
+    {
+     "order": 2,
+     "name": "삼묵법",
+     "icon": "icons/execution_threeinkbrush_thumb.webp",
+     "ultimate": false
+    },
+    {
+     "order": 3,
+     "name": "무수불축",
+     "icon": "icons/execution_unceasingbrushstroke_thumb.webp",
+     "ultimate": false
+    },
+    {
+     "order": 4,
+     "name": "필력종횡",
+     "icon": "icons/execution_powerbrushstroke_thumb.webp",
+     "ultimate": false
+    },
+    {
+     "order": 5,
+     "name": "묵영점정",
+     "icon": "icons/execution_lastbrushofinkshadows_thumb.webp",
+     "ultimate": false
+    },
+    {
+     "order": 6,
+     "name": "용사비등",
+     "icon": "icons/execution_ascensionoftheimugi_thumb.webp",
+     "ultimate": false
+    },
+    {
+     "order": 7,
+     "name": "일필휘지",
+     "icon": "icons/execution_singlebrushstroke_thumb.webp",
+     "ultimate": true
+    }
+   ],
+   "tagline": "근거리 추격 처형",
+   "desc": "전투중 추격과 처형 능력을 강화하는 근접형 스타일",
+   "glyph": "styles/glyph-04-light.webp",
+   "glyphDark": "styles/glyph-04-dark.webp"
+  },
+  {
+   "order": 5,
+   "name": "저격",
+   "group": "원거리",
+   "skills": [
+    {
+     "order": 1,
+     "name": "사격",
+     "icon": "icons/snipe_shot_thumb.webp",
+     "ultimate": false
+    },
+    {
+     "order": 2,
+     "name": "이중 사격",
+     "icon": "icons/snipe_doubleshot_thumb.webp",
+     "ultimate": false
+    },
+    {
+     "order": 3,
+     "name": "반동 사격",
+     "icon": "icons/snipe_reboundshot_thumb.webp",
+     "ultimate": false
+    },
+    {
+     "order": 4,
+     "name": "밀쳐내는 화살",
+     "icon": "icons/snipe_knockbackshot_thumb.webp",
+     "ultimate": false
+    },
+    {
+     "order": 5,
+     "name": "쇠뇌 사격",
+     "icon": "icons/snipe_crossbowshot_thumb.webp",
+     "ultimate": false
+    },
+    {
+     "order": 6,
+     "name": "집중 사격",
+     "icon": "icons/snipe_focusshot_thumb.webp",
+     "ultimate": false
+    },
+    {
+     "order": 7,
+     "name": "쐐기 화살",
+     "icon": "icons/snipe_wedgearrow_thumb.webp",
+     "ultimate": false
+    },
+    {
+     "order": 8,
+     "name": "일점 저격",
+     "icon": "icons/snipe_pinpointsnipe_thumb.webp",
+     "ultimate": false
+    },
+    {
+     "order": 9,
+     "name": "폭발하는 화살",
+     "icon": "icons/snipe_explosionarrow_thumb.webp",
+     "ultimate": false
+    },
+    {
+     "order": 10,
+     "name": "꿰뚫는 저격",
+     "icon": "icons/snipe_piercingshot_thumb.webp",
+     "ultimate": false
+    },
+    {
+     "order": 11,
+     "name": "정조준",
+     "icon": "icons/snipe_aimedshot_thumb.webp",
+     "ultimate": true
+    }
+   ],
+   "tagline": "원거리 단일 정밀 딜",
+   "desc": "거리 유지와 준비 버프로 강한 단일기를 꽂는 원거리 스타일",
+   "glyph": "styles/glyph-05-light.webp",
+   "glyphDark": "styles/glyph-05-dark.webp"
+  },
+  {
+   "order": 6,
+   "name": "주술",
+   "group": "원거리",
+   "skills": [
+    {
+     "order": 1,
+     "name": "부적 던지기",
+     "icon": "icons/hex_throwhexcard_thumb.webp",
+     "ultimate": false
+    },
+    {
+     "order": 2,
+     "name": "살 날리기",
+     "icon": "icons/hex_throwghost_thumb.webp",
+     "ultimate": false
+    },
+    {
+     "order": 3,
+     "name": "저주 내리기",
+     "icon": "icons/hex_curse_thumb.webp",
+     "ultimate": false
+    },
+    {
+     "order": 4,
+     "name": "신벌의 영역",
+     "icon": "icons/hex_wrathofsky_thumb.webp",
+     "ultimate": false
+    },
+    {
+     "order": 5,
+     "name": "영혼 소용돌이",
+     "icon": "icons/hex_stormofghost_thumb.webp",
+     "ultimate": false
+    },
+    {
+     "order": 6,
+     "name": "황천의 부름",
+     "icon": "icons/hex_netherworldscall_thumb.webp",
+     "ultimate": false
+    },
+    {
+     "order": 7,
+     "name": "신내림",
+     "icon": "icons/hex_punishmentofgod_thumb.webp",
+     "ultimate": true
+    }
+   ],
+   "tagline": "지속 피해 누적",
+   "desc": "저주 누적과 장판 유지로 전장을 압박하는 스타일",
+   "glyph": "styles/glyph-06-light.webp",
+   "glyphDark": "styles/glyph-06-dark.webp"
+  },
+  {
+   "order": 7,
+   "name": "파멸",
+   "group": "원거리",
+   "skills": [
+    {
+     "order": 1,
+     "name": "연쇄 번개",
+     "icon": "icons/cataclysm_chainlightning_thumb.webp",
+     "ultimate": false
+    },
+    {
+     "order": 2,
+     "name": "화염구",
+     "icon": "icons/cataclysm_fireball_thumb.webp",
+     "ultimate": false
+    },
+    {
+     "order": 3,
+     "name": "낙뢰",
+     "icon": "icons/cataclysm_lightning_thumb.webp",
+     "ultimate": false
+    },
+    {
+     "order": 4,
+     "name": "얼음화살",
+     "icon": "icons/cataclysm_icearrow_thumb.webp",
+     "ultimate": false
+    },
+    {
+     "order": 5,
+     "name": "화염 분출",
+     "icon": "icons/cataclysm_eruption_thumb.webp",
+     "ultimate": false
+    },
+    {
+     "order": 6,
+     "name": "서리의 잔향",
+     "icon": "icons/cataclysm_frostecho_thumb.webp",
+     "ultimate": false
+    },
+    {
+     "order": 7,
+     "name": "날카로운 얼음창",
+     "icon": "icons/cataclysm_sharpicespear_thumb.webp",
+     "ultimate": false
+    },
+    {
+     "order": 8,
+     "name": "붕괴하는 대지",
+     "icon": "icons/cataclysm_collapsingground_thumb.webp",
+     "ultimate": false
+    },
+    {
+     "order": 9,
+     "name": "번개 폭풍",
+     "icon": "icons/cataclysm_lightningtempest_thumb.webp",
+     "ultimate": false
+    },
+    {
+     "order": 10,
+     "name": "요혼격",
+     "icon": "icons/cataclysm_demonicsoulstrike_thumb.webp",
+     "ultimate": false
+    },
+    {
+     "order": 11,
+     "name": "하늘의 심판",
+     "icon": "icons/cataclysm_meteorstrike_thumb.webp",
+     "ultimate": false
+    },
+    {
+     "order": 12,
+     "name": "요기 폭발",
+     "icon": "icons/cataclysm_darkness_explosion_thumb.webp",
+     "ultimate": false
+    },
+    {
+     "order": 13,
+     "name": "대폭발",
+     "icon": "icons/cataclysm_greatexplosion_thumb.webp",
+     "ultimate": true
+    }
+   ],
+   "tagline": "원거리 광역 마법",
+   "desc": "거리 확보 후 강력한 광역기로 공간을 지배하는 스타일",
+   "glyph": "styles/glyph-07-light.webp",
+   "glyphDark": "styles/glyph-07-dark.webp"
+  },
+  {
+   "order": 8,
+   "name": "기동",
+   "group": "유틸리티",
+   "skills": [
+    {
+     "order": 1,
+     "name": "도약 찌르기",
+     "icon": "icons/dash_stepthrust_thumb.webp",
+     "ultimate": false
+    },
+    {
+     "order": 2,
+     "name": "휩쓸어 베기",
+     "icon": "icons/dash_swingslash_thumb.webp",
+     "ultimate": false
+    },
+    {
+     "order": 3,
+     "name": "후퇴 사격",
+     "icon": "icons/dash_rapidretreat_thumb.webp",
+     "ultimate": false
+    },
+    {
+     "order": 4,
+     "name": "쌍검 가르기",
+     "icon": "icons/dash_duelswordslash_thumb.webp",
+     "ultimate": false
+    },
+    {
+     "order": 5,
+     "name": "일섬",
+     "icon": "icons/dash_quickdraw_thumb.webp",
+     "ultimate": false
+    },
+    {
+     "order": 6,
+     "name": "월식",
+     "icon": "icons/dash_eclipse_thumb.webp",
+     "ultimate": false
+    },
+    {
+     "order": 7,
+     "name": "급소 관통",
+     "icon": "icons/dash_weaknessthrust_thumb.webp",
+     "ultimate": false
+    },
+    {
+     "order": 8,
+     "name": "연속 쇄도",
+     "icon": "icons/dash_continuousassault_thumb.webp",
+     "ultimate": true
+    }
+   ],
+   "tagline": "진입 / 이탈 / 재진입",
+   "desc": "이동기로 위치를 선점하고 다음 공격을 강화하는 보완 스타일",
+   "glyph": "styles/glyph-08-light.webp",
+   "glyphDark": "styles/glyph-08-dark.webp"
+  },
+  {
+   "order": 9,
+   "name": "기만",
+   "group": "유틸리티",
+   "skills": [
+    {
+     "order": 1,
+     "name": "슬쩍 베기",
+     "icon": "icons/trickery_sneakslash_thumb.webp",
+     "ultimate": false
+    },
+    {
+     "order": 2,
+     "name": "어지럼 유발",
+     "icon": "icons/trickery_dizzyingstrike_thumb.webp",
+     "ultimate": false
+    },
+    {
+     "order": 3,
+     "name": "광기의 칼놀림",
+     "icon": "icons/trickery_madnessslash_thumb.webp",
+     "ultimate": false
+    },
+    {
+     "order": 4,
+     "name": "솟아오르는 창",
+     "icon": "icons/trickery_spearofchaos_thumb.webp",
+     "ultimate": false
+    },
+    {
+     "order": 5,
+     "name": "간파의 눈",
+     "icon": "icons/trickery_revealingeye_thumb.webp",
+     "ultimate": false
+    },
+    {
+     "order": 6,
+     "name": "공간 결계",
+     "icon": "icons/trickery_dimensionalfield_thumb.webp",
+     "ultimate": false
+    },
+    {
+     "order": 7,
+     "name": "환상술",
+     "icon": "icons/trickery_illusion_thumb.webp",
+     "ultimate": false
+    },
+    {
+     "order": 8,
+     "name": "회전하는 칼날",
+     "icon": "icons/trickery_spinningblade_thumb.webp",
+     "ultimate": true
+    }
+   ],
+   "tagline": "디스펠 / 교란",
+   "desc": "상대 버프를 지우고 전투 리듬을 깨는 교란형 스타일",
+   "glyph": "styles/glyph-09-light.webp",
+   "glyphDark": "styles/glyph-09-dark.webp"
+  },
+  {
+   "order": 10,
+   "name": "헌신",
+   "group": "유틸리티",
+   "skills": [
+    {
+     "order": 1,
+     "name": "생명의 흐름",
+     "icon": "icons/sacrifice_manacharge_thumb.webp",
+     "ultimate": false
+    },
+    {
+     "order": 2,
+     "name": "산들 바람",
+     "icon": "icons/sacrifice_breeze_thumb.webp",
+     "ultimate": false
+    },
+    {
+     "order": 3,
+     "name": "생명의 축복",
+     "icon": "icons/sacrifice_blessingoflife_thumb.webp",
+     "ultimate": false
+    },
+    {
+     "order": 4,
+     "name": "불굴",
+     "icon": "icons/sacrifice_indomitableness_thumb.webp",
+     "ultimate": false
+    },
+    {
+     "order": 5,
+     "name": "최후의 저항",
+     "icon": "icons/sacrifice_laststand_thumb.webp",
+     "ultimate": false
+    },
+    {
+     "order": 6,
+     "name": "용맹의 기운",
+     "icon": "icons/sacrifice_spiritofvalor_thumb.webp",
+     "ultimate": false
+    },
+    {
+     "order": 7,
+     "name": "개전의 가호",
+     "icon": "icons/sacrifice_blessingofbattle_thumb.webp",
+     "ultimate": true
+    }
+   ],
+   "tagline": "지원 / 버프",
+   "desc": "회복, 보호막, 면역으로 아군 지속력을 높이는 지원형 스타일",
+   "glyph": "styles/glyph-10-light.webp",
+   "glyphDark": "styles/glyph-10-dark.webp"
+  },
+  {
+   "order": 11,
+   "name": "강인",
+   "group": "제어",
+   "skills": [
+    {
+     "order": 1,
+     "name": "방패 치기",
+     "icon": "icons/will_shieldhit_thumb.webp",
+     "ultimate": false
+    },
+    {
+     "order": 2,
+     "name": "방패 밀기",
+     "icon": "icons/will_shieldthrust_thumb.webp",
+     "ultimate": false
+    },
+    {
+     "order": 3,
+     "name": "방패 충격파",
+     "icon": "icons/will_shieldshockwave_thumb.webp",
+     "ultimate": false
+    },
+    {
+     "order": 4,
+     "name": "방패 내려찍기",
+     "icon": "icons/will_shieldstrike_thumb.webp",
+     "ultimate": false
+    },
+    {
+     "order": 5,
+     "name": "강인한 의지",
+     "icon": "icons/will_steadfastwill_thumb.webp",
+     "ultimate": false
+    },
+    {
+     "order": 6,
+     "name": "전투의 함성",
+     "icon": "icons/will_cryofwar_thumb.webp",
+     "ultimate": false
+    },
+    {
+     "order": 7,
+     "name": "방패 낙하",
+     "icon": "icons/will_battlestance_thumb.webp",
+     "ultimate": true
+    }
+   ],
+   "tagline": "근접 / 다수 / 유틸",
+   "desc": "전선에서 피해를 견디며 보호막과 생존력을 강화하는 방어형 스타일",
+   "glyph": "styles/glyph-11-light.webp",
+   "glyphDark": "styles/glyph-11-dark.webp"
+  },
+  {
+   "order": 12,
+   "name": "제압",
+   "group": "제어",
+   "skills": [
+    {
+     "order": 1,
+     "name": "머리치기",
+     "icon": "icons/control_headsmash_thumb.webp",
+     "ultimate": false
+    },
+    {
+     "order": 2,
+     "name": "얼음 감옥",
+     "icon": "icons/control_iceprison_thumb.webp",
+     "ultimate": false
+    },
+    {
+     "order": 3,
+     "name": "쇠사슬 가시",
+     "icon": "icons/control_spikedchain_thumb.webp",
+     "ultimate": false
+    },
+    {
+     "order": 4,
+     "name": "회전 일격",
+     "icon": "icons/control_spinningsmash_thumb.webp",
+     "ultimate": false
+    },
+    {
+     "order": 5,
+     "name": "응축하는 바람",
+     "icon": "icons/control_windcrush_thumb.webp",
+     "ultimate": false
+    },
+    {
+     "order": 6,
+     "name": "도깨비 불",
+     "icon": "icons/control_fireofdokkaebi_thumb.webp",
+     "ultimate": false
+    },
+    {
+     "order": 7,
+     "name": "얼어붙은 대지",
+     "icon": "icons/control_areaoffreezing_thumb.webp",
+     "ultimate": false
+    },
+    {
+     "order": 8,
+     "name": "지진",
+     "icon": "icons/control_earthquakepunch_thumb.webp",
+     "ultimate": false
+    },
+    {
+     "order": 9,
+     "name": "사슬 묶기",
+     "icon": "icons/control_chainbind_thumb.webp",
+     "ultimate": true
+    }
+   ],
+   "tagline": "원거리 / 다수 / 유틸",
+   "desc": "적을 묶고 약화시켜 아군이 공격할 기회를 만드는 제어형 스타일",
+   "glyph": "styles/glyph-12-light.webp",
+   "glyphDark": "styles/glyph-12-dark.webp"
+  }
+ ]
+}

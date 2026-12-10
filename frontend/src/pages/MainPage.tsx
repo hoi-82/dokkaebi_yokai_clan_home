@@ -1,0 +1,65 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
+import { useState } from 'react';
+import MainView from '../views/MainView';
+import { roleName, useAuth } from '../lib/auth';
+import { useApi } from '../lib/useApi';
+import { fmt, hm, kst, md, mdDow, mdDowHm, RANK_COLOR } from '../lib/fmt';
+import { circ, type CharImage } from '../lib/char';
+import { SITE } from '../site';
+
+const ACCENT = '#F2B84B';
+const PODIUM = [
+  { order: 2, d: 176, ph: 104, medal: '#F2B84B', nameSize: 24, ptSize: 40, ptColor: '#F2B84B', below: 44 },
+  { order: 3, d: 132, ph: 72, medal: '#C3CBD6', nameSize: 20, ptSize: 30, ptColor: '#EDE6D6', below: 26 },
+  { order: 1, d: 132, ph: 48, medal: '#C98A5A', nameSize: 20, ptSize: 30, ptColor: '#EDE6D6', below: 26 },
+];
+
+export default function MainPage() {
+  const { me } = useAuth();
+  const role = roleName(me);
+  const home = useApi('/api/home');
+  const buses = useApi<any[]>('/api/buses');
+  const [filter, setFilter] = useState('전체');
+  const h = home.data;
+
+  const tagColors: Record<string, string> = { 필독: '#E2604E', 공지: ACCENT, 이벤트: '#4FC1A6' };
+  const notices = (h?.notices ?? []).map((n: any) => ({ tag: n.tag, title: n.title, date: md(n.createdAt), tagColor: tagColors[n.tag] ?? '#B9B3A5', href: `/board/${n.id}` }));
+  const events = (h?.events ?? []).map((e: any) => {
+    const k = kst(e.at);
+    return { dow: k.dow, day: String(k.d), title: e.title, meta: [hm(e.at), e.memo].filter(Boolean).join(' · ') };
+  });
+  const mvp = (h?.mvp?.top ?? []).map((m: any, i: number) => {
+    const p = PODIUM[i];
+    const img = m.charImage ? circ(m.charImage as CharImage, p.d - 12) : null;
+    return { ...p, place: m.place, name: m.name, rank: m.roleLabel, points: m.points, first: i === 0, rankColor: RANK_COLOR[m.roleLabel] ?? '#B9B3A5',
+      src: img?.src ?? '/img/logo.png', img: img ?? { left: (p.d - 12) / 2 - 24, top: (p.d - 12) / 2 - 24, w: 48, h: 48 } };
+  });
+  const ranks: Record<string, string> = { 문주: '#E2604E', 부문주: ACCENT, 기사: '#4FC1A6', 문파원: '#8F8A7E', 관리자: '#8FA8FF' };
+  const all = (h?.members ?? []).map((m: any) => ({ name: m.nickname, initial: '妖', rank: m.roleLabel, power: fmt(m.power), points: m.points,
+    rankColor: ranks[m.roleLabel] ?? '#8F8A7E', href: `/members/${m.id}`, img: m.charImage ? circ(m.charImage, 48) : null }));
+  const members = filter === '전체' ? all : all.filter((m: any) => (filter === '운영진' ? m.rank !== '문파원' : m.rank === filter));
+  const filters = ['전체', '운영진', '문파원'].map((label) => {
+    const on = label === filter;
+    return { label, pick: () => setFilter(label), bg: on ? '#EDE6D6' : 'transparent', fg: on ? '#101218' : '#EDE6D6', border: on ? '#EDE6D6' : '#4A5062' };
+  });
+  const loggedIn = role !== '비로그인';
+  const busRows = (buses.data ?? []).filter((b) => b.status === 'OPEN' || b.status === 'FULL').slice(0, 3).map((b) => {
+    const open = b.status === 'OPEN' && !b.mine;
+    return { day: mdDow(b.departAt), time: hm(b.departAt), raid: b.raid, driver: b.drivers.map((d: any) => d.name).join(', '),
+      seats: `${b.taken} / ${b.seats}`, btnLabel: b.mine ? '탑승 중' : b.status === 'FULL' ? '만석' : loggedIn ? '탑승 신청 · 10P' : '자세히 보기',
+      btnFg: open ? ACCENT : '#8F8A7E', btnBorder: open ? ACCENT : '#2A2E3A' };
+  });
+  const st = h?.stats;
+  const v = {
+    role, accent: ACCENT, notices, events, members, filters, buses: busRows, mvp, mvpEmpty: !!h && mvp.length === 0,
+    mvpPeriod: h?.mvp?.begin ? `${mdDowHm(h.mvp.begin)} – ${mdDowHm(h.mvp.end)}` : '집계 전',
+    mvpNext: h?.mvp?.nextAt ? mdDowHm(h.mvp.nextAt) : '',
+    stats: { memberCount: st ? st.memberCount : '—', topPower: st ? fmt(st.topPower) : '—', foundedAt: st?.foundedAt ?? '—', master: st?.master ?? '—' },
+    myPoints: me?.status === 'ACTIVE' ? `${me.points}P` : '—',
+    joinSummary: SITE.joinSummary,
+    joinHref: '/join',
+    showJoin: me?.status !== 'ACTIVE',
+    busEmpty: buses.data !== null && busRows.length === 0,
+  };
+  return <MainView v={v} />;
+}

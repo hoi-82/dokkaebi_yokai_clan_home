@@ -1,0 +1,18 @@
+.at th,.at td{border-bottom:1px solid #2A2E3A;padding:12px 10px;text-align:left}
+.at thead th{border-bottom:2px solid #EDE6D6;font-size:13px;color:#8F8A7E;font-weight:500}
+.at{border-collapse:separate;border-spacing:0;overflow:clip;width:100%}
+.bt th,.bt td{border-bottom:1px solid #2A2E3A;padding:14px 10px;text-align:left}
+.bt thead th{border-bottom:2px solid #EDE6D6;font-size:13px;color:#8F8A7E;font-weight:500}
+.bt{border-collapse:separate;border-spacing:0;overflow:clip;width:100%}
+.mt th,.mt td{border-bottom:1px solid #2A2E3A;padding:14px 12px;text-align:left}
+.mt thead th{border-bottom:2px solid #EDE6D6;font-size:13px;color:#8F8A7E;font-weight:500}
+.mt{border-collapse:separate;border-spacing:0;overflow:clip;width:100%}
+.st tfoot th,.st tfoot td{border-bottom:0;border-top:2px solid #2A2E3A;padding:12px 4px}
+.st th,.st td{border-bottom:1px solid #2A2E3A;padding:6px 4px;text-align:left}
+.st thead th{border-bottom:2px solid #EDE6D6;font-size:13px;color:#8F8A7E;font-weight:500;padding:10px 4px}
+.st{border-collapse:separate;border-spacing:0;overflow:clip;width:100%}
+a:hover{color:#F2B84B}
+a{color:#EDE6D6;text-decoration:none}
+body{margin:0;background:#101218}
+input,select,textarea{font:inherit}
+button:disabled{opacity:.5;cursor:not-allowed!important}

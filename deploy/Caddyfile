@@ -1,0 +1,30 @@
+{$DOMAIN} {
+	encode zstd gzip
+
+	# 업로드(캡처 여러 장) 허용 크기
+	request_body {
+		max_size 60MB
+	}
+
+	# 백엔드: API · 디스코드 로그인
+	@backend path /api/* /oauth2/* /login/oauth2/*
+	handle @backend {
+		reverse_proxy backend:8080
+	}
+
+	# 프론트엔드 (React SPA)
+	handle {
+		root * /srv
+		@assets path /assets/* /skills/* /img/*
+		header @assets Cache-Control "public, max-age=604800"
+		try_files {path} /index.html
+		file_server
+	}
+
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		X-Frame-Options DENY
+		-Server
+	}
+}

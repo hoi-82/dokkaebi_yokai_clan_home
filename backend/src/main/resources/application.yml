@@ -1,0 +1,68 @@
+spring:
+  application:
+    name: yokai-backend
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/yokai}
+    username: ${DB_USER:yokai}
+    password: ${DB_PASSWORD:yokai}
+  flyway:
+    enabled: true
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 60MB
+  mvc:
+    format:
+      date: iso
+      date-time: iso
+  jackson:
+    time-zone: Asia/Seoul
+    serialization:
+      write-dates-as-timestamps: false
+  security:
+    oauth2:
+      client:
+        registration:
+          discord:
+            client-id: ${DISCORD_CLIENT_ID:unset}
+            client-secret: ${DISCORD_CLIENT_SECRET:unset}
+            authorization-grant-type: authorization_code
+            redirect-uri: "{baseUrl}/login/oauth2/code/{registrationId}"
+            scope: identify
+            client-name: Discord
+        provider:
+          discord:
+            authorization-uri: https://discord.com/oauth2/authorize
+            token-uri: https://discord.com/api/oauth2/token
+            user-info-uri: https://discord.com/api/users/@me
+            user-name-attribute: id
+
+server:
+  port: 8080
+  forward-headers-strategy: framework
+  servlet:
+    session:
+      timeout: 30d
+      cookie:
+        same-site: lax
+        http-only: true
+        secure: ${COOKIE_SECURE:false}
+        max-age: 30d
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+
+app:
+  # 로그인 후 돌아갈 화면 주소 (같은 도메인이면 비워 둠)
+  frontend-url: ${FRONTEND_URL:}
+  upload-dir: ${UPLOAD_DIR:./data/uploads}
+  # 콤마로 구분한 디스코드 ID. 로그인하면 관리자(SUPER)·승인 상태가 됨
+  bootstrap-admin-discord-ids: ${BOOTSTRAP_ADMIN_DISCORD_IDS:}
+  # 개발용 로그인(디스코드 없이). 운영에서는 반드시 false
+  dev-login: ${DEV_LOGIN:false}
+  founded-at: ${GUILD_FOUNDED_AT:}
+  tesseract-cmd: ${TESSERACT_CMD:tesseract}
+  proof-retention-days: ${PROOF_RETENTION_DAYS:30}
