@@ -2,136 +2,170 @@ package com.yokai.clan.sync;
 
 import java.awt.Color;
 import java.awt.Graphics2D;
-import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Base64;
 import java.util.List;
-import java.util.concurrent.TimeUnit;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
+import javax.imageio.IIOImage;
 import javax.imageio.ImageIO;
+import javax.imageio.ImageWriteParam;
+import javax.imageio.ImageWriter;
+import javax.imageio.stream.ImageOutputStream;
+import javax.imageio.stream.MemoryCacheImageOutputStream;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
-import com.yokai.clan.common.AppProperties;
+import com.anthropic.client.AnthropicClient;
+import com.anthropic.client.okhttp.AnthropicOkHttpClient;
+import com.anthropic.models.messages.Base64ImageSource;
+import com.anthropic.models.messages.ContentBlockParam;
+import com.anthropic.models.messages.Message;
+import com.anthropic.models.messages.MessageCreateParams;
+import com.anthropic.models.messages.OutputConfig;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 
 /**
- * 게임 문파원 목록 캡처에서 (직위, 전투력, 닉네임)을 읽는다.
- * 3배 확대 · 흑백 · 반전 후 줄 단위로 읽어 "전투력 000,000 닉네임" 줄을 찾고,
- * 바로 윗줄의 직위 배지(문주 · 부문주 · 문파원)를 같은 순서로 짝짓는다.
+ * 게임 문파원 목록 캡처에서 (직위, 닉네임, 전투력)을 읽는다.
+ * Claude(Haiku 5.5)에게 이미지를 보내고, 표를 JSON 배열로 받는다.
  * 결과는 운영진이 화면에서 확인 · 수정한 뒤 확정한다.
  */
 @Service
 public class OcrService {
     private static final Logger log = LoggerFactory.getLogger(OcrService.class);
 
+    /** 캡처 판독 모델. 속도·비용 대비 정확도가 충분해서 Haiku 5.5 를 쓴다. */
+    static final String MODEL = "claude-haiku-5-5";
+
+    /** 긴 변을 이 크기 안으로 줄여서 보낸다 (이미지 토큰 · 5MB 제한 대비). */
+    private static final int MAX_SIDE = 2000;
+
+    static final String PROMPT = """
+            이 이미지는 게임 '문파원' 목록 화면 캡처다. 화면에 보이는 모든 멤버 카드를 위에서 아래, 왼쪽에서 오른쪽 순서로 읽어라.
+            각 카드에는 직위 표시(왕관 아이콘과 '문주' 또는 '부문주', 아이콘 없이 '문파원'), '전투력 숫자', '닉네임'이 있다.
+            '내 도시'라고 표시된 카드도 포함한다.
+            다음 형식의 JSON 배열만 출력하라. 설명, 마크다운, 코드블록은 쓰지 마라.
+            [{"rank":"문주|부문주|문파원","nickname":"닉네임","power":숫자}]
+            - power 는 쉼표를 뺀 정수로 쓴다. 예: 657,960 -> 657960
+            - 닉네임은 글자 그대로 쓴다. 확실하지 않은 글자는 가장 비슷한 한글로 추정하되, 추정했다면 그대로 둬라.
+            - 카드가 없으면 []를 출력한다.
+            """;
+
     public record Row(String nickname, String gameRank, long power) {}
 
-    private final String cmd;
+    private final String apiKey;
+    private final String baseUrl;
+    private final ObjectMapper om = new ObjectMapper();
+    private volatile AnthropicClient client;
 
-    public OcrService(AppProperties props) {
-        this.cmd = props.tesseractCmd() == null || props.tesseractCmd().isBlank() ? "tesseract" : props.tesseractCmd();
+    public OcrService(@Value("${ANTHROPIC_API_KEY:}") String apiKey, @Value("${ANTHROPIC_BASE_URL:}") String baseUrl) {
+        this.apiKey = apiKey == null ? "" : apiKey.trim();
+        this.baseUrl = baseUrl == null ? "" : baseUrl.trim();
     }
 
-    private static final Pattern LINE_POWER = Pattern.compile("(\\d{1,3}(?:[,.]\\d{3})+)\\s*([가-힣A-Za-z0-9]*)");
-    private static final Pattern LINE_RANK = Pattern.compile("부문주|문주|문파[원월]|파원");
+    private AnthropicClient client() throws IOException {
+        if (apiKey.isEmpty()) throw new IOException("ANTHROPIC_API_KEY 가 설정되지 않았습니다.");
+        if (client == null) {
+            synchronized (this) {
+                var b = AnthropicOkHttpClient.builder().apiKey(apiKey);
+                if (!baseUrl.isEmpty()) b.baseUrl(baseUrl);
+                client = b.build();
+            }
+        }
+        return client;
+    }
 
+    /** 캡처 한 장을 읽어 문파원 줄 목록을 돌려준다. */
     public List<Row> read(BufferedImage src) throws IOException {
-        String text = run(prep(src, scaleFor(src)), "kor+eng", 6, false);
-        List<String> lines = new ArrayList<>();
-        for (String l : text.split("\n")) if (!l.isBlank()) lines.add(l);
+        String base64 = Base64.getEncoder().encodeToString(jpeg(src));
+        MessageCreateParams params = MessageCreateParams.builder()
+                .model(MODEL)
+                .maxTokens(4096L)
+                .outputConfig(OutputConfig.builder().effort(OutputConfig.Effort.LOW).build())
+                .addUserMessageOfContentBlockParams(List.of(
+                        ContentBlockParam.ofImage(Base64ImageSource.builder()
+                                .data(base64)
+                                .mediaType(Base64ImageSource.MediaType.IMAGE_JPEG)
+                                .build()),
+                        ContentBlockParam.ofText(PROMPT)))
+                .build();
+        Message res;
+        try {
+            res = client().messages().create(params);
+        } catch (RuntimeException e) {
+            throw new IOException("Claude 호출 실패: " + e.getMessage(), e);
+        }
+        String text = res.content().stream()
+                .flatMap(b -> b.text().stream())
+                .map(t -> t.text())
+                .reduce("", (a, b) -> a + b);
+        return parse(text);
+    }
+
+    /** 응답 텍스트에서 JSON 배열을 찾아 Row 로 바꾼다. 형식이 틀린 줄은 건너뛴다. */
+    List<Row> parse(String text) throws IOException {
+        int from = text.indexOf('['), to = text.lastIndexOf(']');
+        if (from < 0 || to < from) {
+            log.warn("캡처 판독 응답에 JSON 배열이 없습니다: {}", abbreviate(text));
+            throw new IOException("캡처를 읽지 못했습니다.");
+        }
+        JsonNode arr = om.readTree(text.substring(from, to + 1));
         List<Row> rows = new ArrayList<>();
-        for (int i = 0; i < lines.size(); i++) {
-            String line = lines.get(i);
-            Matcher m = LINE_POWER.matcher(line);
-            List<long[]> found = new ArrayList<>();
-            List<String> names = new ArrayList<>();
-            while (m.find()) {
-                long power = Long.parseLong(m.group(1).replaceAll("\\D", ""));
-                if (power < 10000) continue;
-                found.add(new long[]{power, m.start()});
-                names.add(m.group(2));
-            }
-            if (found.isEmpty()) continue;
-            // 직위 배지는 바로 윗줄에 같은 순서로 있다
-            List<String> ranks = new ArrayList<>();
-            if (i > 0) {
-                Matcher r = LINE_RANK.matcher(lines.get(i - 1));
-                while (r.find()) ranks.add(rank(r.group()));
-            }
-            for (int j = 0; j < found.size(); j++) {
-                String rk = ranks.size() == found.size() ? ranks.get(j) : "문파원";
-                rows.add(new Row(names.get(j), rk, found.get(j)[0]));
-            }
+        for (JsonNode n : arr) {
+            String nick = n.path("nickname").asText("").trim();
+            JsonNode pw = n.path("power");
+            long power = pw.isNumber() ? pw.asLong() : parsePower(pw.asText(""));
+            if (nick.isEmpty() || power < 10000) continue;
+            rows.add(new Row(nick, normalizeRank(n.path("rank").asText("")), power));
         }
         return rows;
     }
 
-    static String rank(String badge) {
-        if (badge.startsWith("부")) return "부문주";
-        if (badge.contains("파")) return "문파원";
-        return "문주";
+    static long parsePower(String s) {
+        String digits = s.replaceAll("\\D", "");
+        return digits.isEmpty() ? 0 : Long.parseLong(digits);
     }
 
-
-    /** 작은 캡처는 3배까지 키우되, 큰 캡처는 메모리(무료 서버 512MB)를 넘지 않게 약 6MP 안으로 맞춘다. */
-    static double scaleFor(BufferedImage src) {
-        double px = (double) src.getWidth() * src.getHeight();
-        return Math.max(1.0, Math.min(3.0, Math.sqrt(6_000_000 / px)));
+    static String normalizeRank(String r) {
+        if (r.contains("부")) return "부문주";
+        if (r.contains("문주")) return "문주";
+        return "문파원";
     }
 
-    /** 확대 + 흑백 + 반전 (어두운 배경의 밝은 글자 → 흰 바탕 검은 글자) */
-    static BufferedImage prep(BufferedImage src, double k) {
-        int w = (int) Math.round(src.getWidth() * k), h = (int) Math.round(src.getHeight() * k);
-        BufferedImage big = new BufferedImage(w, h, BufferedImage.TYPE_INT_RGB);
-        Graphics2D g = big.createGraphics();
-        g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
-        g.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
-        g.setColor(Color.BLACK);
+    private static String abbreviate(String s) {
+        return s.length() > 200 ? s.substring(0, 200) + "..." : s;
+    }
+
+    /** 긴 변 2000px 이하, 흰 바탕 JPEG(품질 0.9)로 줄인다. 투명 픽셀이 검게 번지지 않게 흰 바탕에 그린다. */
+    static byte[] jpeg(BufferedImage src) throws IOException {
+        double k = Math.min(1.0, (double) MAX_SIDE / Math.max(src.getWidth(), src.getHeight()));
+        int w = Math.max(1, (int) Math.round(src.getWidth() * k));
+        int h = Math.max(1, (int) Math.round(src.getHeight() * k));
+        BufferedImage rgb = new BufferedImage(w, h, BufferedImage.TYPE_INT_RGB);
+        Graphics2D g = rgb.createGraphics();
+        g.setColor(Color.WHITE);
         g.fillRect(0, 0, w, h);
         g.drawImage(src, 0, 0, w, h, null);
         g.dispose();
-        BufferedImage out = new BufferedImage(w, h, BufferedImage.TYPE_BYTE_GRAY);
-        for (int yy = 0; yy < h; yy++) {
-            for (int xx = 0; xx < w; xx++) {
-                int rgb = big.getRGB(xx, yy);
-                int r = (rgb >> 16) & 255, gg = (rgb >> 8) & 255, b = rgb & 255;
-                int lum = (int) Math.round(0.299 * r + 0.587 * gg + 0.114 * b);
-                int v = 255 - lum;
-                out.getRaster().setSample(xx, yy, 0, v);
-            }
-        }
-        return out;
-    }
 
-
-
-    private String run(BufferedImage img, String lang, int psm, boolean tsv) throws IOException {
-        Path tmp = Files.createTempFile("ocr", ".png");
-        try {
-            ImageIO.write(img, "png", tmp.toFile());
-            List<String> args = new ArrayList<>(List.of(cmd, tmp.toString(), "-", "-l", lang, "--psm", String.valueOf(psm)));
-            if (tsv) args.add("tsv");
-            Process p = new ProcessBuilder(args).redirectError(ProcessBuilder.Redirect.DISCARD).start();
-            byte[] bytes = p.getInputStream().readAllBytes();
-            if (!p.waitFor(60, TimeUnit.SECONDS)) {
-                p.destroyForcibly();
-                throw new IOException("OCR 시간 초과");
-            }
-            return new String(bytes, StandardCharsets.UTF_8);
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            throw new IOException("OCR 중단", e);
+        ImageWriter writer = ImageIO.getImageWritersByFormatName("jpeg").next();
+        ImageWriteParam p = writer.getDefaultWriteParam();
+        p.setCompressionMode(ImageWriteParam.MODE_EXPLICIT);
+        p.setCompressionQuality(0.9f);
+        ByteArrayOutputStream bos = new ByteArrayOutputStream();
+        try (ImageOutputStream ios = new MemoryCacheImageOutputStream(bos)) {
+            writer.setOutput(ios);
+            writer.write(null, new IIOImage(rgb, null, null), p);
         } finally {
-            Files.deleteIfExists(tmp);
+            writer.dispose();
         }
+        return bos.toByteArray();
     }
 
     /** 한글 자모 단위 유사도(0~1). 닉네임 오인식 보정 후보를 고를 때 쓴다. */

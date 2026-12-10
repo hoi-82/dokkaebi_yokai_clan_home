@@ -18,6 +18,9 @@ import org.springframework.web.multipart.MultipartFile;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import com.yokai.clan.common.ApiException;
 import com.yokai.clan.common.Fmt;
 import com.yokai.clan.common.Roles;
@@ -34,6 +37,7 @@ public class SyncService {
 
     private final JdbcClient db;
     private final FileService files;
+    private static final Logger log = LoggerFactory.getLogger(SyncService.class);
     private final OcrService ocr;
     private final ObjectMapper om;
 
@@ -97,7 +101,8 @@ public class SyncService {
             try {
                 found = ocr.read(up.image());
             } catch (java.io.IOException e) {
-                throw new IllegalStateException("OCR 실패", e);
+                log.warn("캡처 판독 실패: {}", e.getMessage());
+                throw ApiException.bad("캡처를 읽지 못했습니다. 잠시 후 다시 올리거나 캡처를 나눠 주세요.");
             }
             StoredFile sf = files.store(up, FileService.SYNC, by, batchId);
             db.sql("INSERT INTO sync_batch_file (batch_id, file_id) VALUES (?, ?)").params(batchId, sf.id()).update();

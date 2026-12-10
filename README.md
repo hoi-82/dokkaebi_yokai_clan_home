@@ -6,7 +6,7 @@
 | 구성 | 기술 | 무료로 올리는 곳 |
 |---|---|---|
 | 화면 | React 19 · TypeScript · Vite (`frontend/`) | **Vercel** |
-| 서버 | Spring Boot 3.4 · Java 21 · Tesseract OCR (`backend/`) | **Render** (Docker, 싱가포르) |
+| 서버 | Spring Boot 3.4 · Java 21 · Claude API 캡처 판독 (`backend/`) | **Render** (Docker, 싱가포르) |
 | DB · 이미지 | PostgreSQL · Flyway | **Neon** (싱가포르) |
 | 깨우기 | 5분마다 서버 확인 | **UptimeRobot** |
 | 로그인 | 디스코드 OAuth (이름 · 프로필 사진 · ID만 받음) | |
@@ -61,6 +61,7 @@
    |---|---|
    | `DB_URL` · `DB_USER` · `DB_PASSWORD` | 1-1에서 메모한 값 |
    | `DISCORD_CLIENT_ID` · `DISCORD_CLIENT_SECRET` | 1-3 값 |
+   | `ANTHROPIC_API_KEY` | Claude API 키 (console.anthropic.com → API Keys). 전투력 캡처 판독에 씁니다 |
    | `FRONTEND_URL` | 화면 주소 (예: `https://yokai-clan.vercel.app`) |
    | `DISCORD_REDIRECT_URI` | `화면 주소/login/oauth2/code/discord` |
    | `BOOTSTRAP_ADMIN_DISCORD_IDS` | 처음 관리자가 될 디스코드 사용자 ID (쉼표로 여러 명). 디스코드 설정 → 고급 → 개발자 모드 켜고 내 프로필 → **ID 복사** |
@@ -147,7 +148,7 @@ cd frontend && npm install && npm run dev
 `DEV_LOGIN=true` 이면 로그인 화면에 **개발용 로그인** 칸이 나타납니다. 디스코드 ID `1000` 으로 들어가면 관리자입니다.
 Render 에서는 `render.yaml` 이 항상 `DEV_LOGIN=false` 로 띄웁니다.
 
-OCR을 로컬에서 쓰려면 `tesseract-ocr`, `tesseract-ocr-kor` 를 설치해야 합니다 (Docker 이미지에는 들어 있음).
+캡처 판독은 Claude API(`claude-haiku-5-5`)를 씁니다. 로컬에서 실제로 돌리려면 환경변수 `ANTHROPIC_API_KEY` 가 필요합니다. 키가 없으면 전투력 동기화만 "키가 설정되지 않았습니다" 오류를 냅니다.
 
 ### 디자인 시안 → 화면
 `frontend/src/views/*View.tsx` 는 디자인 시안에서 변환한 화면이고, `frontend/src/pages/*Page.tsx` 가 API 데이터를 받아 화면에 넘깁니다.

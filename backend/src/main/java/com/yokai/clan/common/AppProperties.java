@@ -12,7 +12,6 @@ public record AppProperties(
         String bootstrapAdminDiscordIds,
         boolean devLogin,
         String foundedAt,
-        String tesseractCmd,
         int proofRetentionDays,
         int dbLimitMb) {
 

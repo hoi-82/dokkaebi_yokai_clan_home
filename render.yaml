@@ -26,6 +26,9 @@ services:
         sync: false
       - key: DISCORD_CLIENT_SECRET
         sync: false
+      # 전투력 캡처 판독에 쓰는 Claude API 키 (console.anthropic.com 에서 발급)
+      - key: ANTHROPIC_API_KEY
+        sync: false
       # Vercel 화면 주소 (예: https://yokai.vercel.app 또는 구매한 도메인)
       - key: FRONTEND_URL
         sync: false

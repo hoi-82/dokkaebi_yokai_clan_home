@@ -10,9 +10,6 @@ RUN for i in 1 2 3; do gradle bootJar -q --no-daemon && break; echo "빌드 재�
 
 # ── 실행 (ARM64 / AMD64 공통) ──
 FROM eclipse-temurin:21-jre-noble
-RUN apt-get update \
- && apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-kor tesseract-ocr-eng \
- && rm -rf /var/lib/apt/lists/*
 RUN useradd -r -u 1001 app
 WORKDIR /app
 COPY --from=build /src/build/libs/app.jar app.jar

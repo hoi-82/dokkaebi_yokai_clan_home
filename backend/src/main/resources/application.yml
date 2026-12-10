@@ -83,7 +83,6 @@ app:
   # 개발용 로그인(디스코드 없이). 운영에서는 반드시 false
   dev-login: ${DEV_LOGIN:false}
   founded-at: ${GUILD_FOUNDED_AT:}
-  tesseract-cmd: ${TESSERACT_CMD:tesseract}
   proof-retention-days: ${PROOF_RETENTION_DAYS:30}
   # 무료 DB 용량 (관리 화면 경고 기준)
   db-limit-mb: ${DB_LIMIT_MB:1024}
