@@ -19,6 +19,7 @@ public class DiscordUserService extends DefaultOAuth2UserService {
     public DiscordUserService(AccountRepository accounts, AppProperties props) {
         this.accounts = accounts;
         this.props = props;
+        setRestOperations(DiscordHttp.userInfo());
     }
 
     @Override

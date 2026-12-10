@@ -7,6 +7,21 @@ import { api, errMsg } from '../lib/api';
 import { toast } from '../components/ui';
 import { inputStyle } from '../components/form';
 
+// 서버가 /login?error=코드 로 돌려보낸 실패 이유
+function loginError(code: string | null): string | null {
+  if (code === null) return null;
+  const why: Record<string, string> = {
+    access_denied: '디스코드 승인을 취소했습니다.',
+    authorization_request_not_found: '로그인 시작 정보가 사라졌습니다. 같은 브라우저에서 처음부터 다시 시도해 주세요.',
+    invalid_client: '서버의 디스코드 앱 설정(Client ID/Secret)이 맞지 않습니다. 관리자에게 알려 주세요.',
+    invalid_grant: '승인 코드가 만료되었거나 주소 설정이 맞지 않습니다. 다시 시도해 주세요.',
+    invalid_token_response: '디스코드에서 로그인 토큰을 받지 못했습니다. 잠시 후 다시 시도하고, 계속되면 관리자에게 알려 주세요.',
+    invalid_user_info_response: '디스코드 사용자 정보를 받지 못했습니다. 잠시 후 다시 시도해 주세요.',
+  };
+  const msg = why[code] ?? '디스코드 로그인에 실패했습니다. 다시 시도해 주세요.';
+  return code ? `${msg} (오류 코드: ${code})` : msg;
+}
+
 export default function LoginPage() {
   const { me, refresh } = useAuth();
   const [sp] = useSearchParams();
@@ -36,7 +51,7 @@ export default function LoginPage() {
 
   const v = {
     loginUrl: '/oauth2/authorization/discord',
-    error: sp.has('error') ? '디스코드 로그인에 실패했습니다. 다시 시도해 주세요.' : null,
+    error: loginError(sp.get('error')),
     devPanel,
   };
   return <LoginView v={v} />;
