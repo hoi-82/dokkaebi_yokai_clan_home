@@ -1,1 +1,11 @@
+// 라이브러리 저장소: Google 의 Maven Central 미러를 먼저 쓰고, 안 되면 원본으로.
+// (Render 같은 클라우드 빌드 서버는 Maven Central 이 요청을 거절할 때가 있다)
+pluginManagement {
+    repositories {
+        maven { url 'https://maven-central.storage-download.googleapis.com/maven2/' }
+        gradlePluginPortal()
+        mavenCentral()
+    }
+}
+
 rootProject.name = 'yokai-backend'

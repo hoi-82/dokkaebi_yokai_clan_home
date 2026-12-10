@@ -1,10 +1,12 @@
 # ── 빌드 ──
 FROM gradle:8.14-jdk21 AS build
 WORKDIR /src
+# 네트워크가 잠깐 실패해도 다시 시도한다 (요청마다 재시도 + 전체 빌드 3번까지)
+ENV GRADLE_OPTS="-Dorg.gradle.internal.repository.max.retries=5 -Dorg.gradle.internal.repository.initial.backoff=2000"
 COPY settings.gradle build.gradle ./
-RUN gradle dependencies -q --no-daemon > /dev/null 2>&1 || true
+RUN for i in 1 2 3; do gradle dependencies -q --no-daemon > /dev/null && break; echo "의존성 받기 재시도 $i"; sleep 10; done; true
 COPY src ./src
-RUN gradle bootJar -q --no-daemon
+RUN for i in 1 2 3; do gradle bootJar -q --no-daemon && break; echo "빌드 재시도 $i"; sleep 10; done; test -f build/libs/app.jar
 
 # ── 실행 (ARM64 / AMD64 공통) ──
 FROM eclipse-temurin:21-jre-noble
