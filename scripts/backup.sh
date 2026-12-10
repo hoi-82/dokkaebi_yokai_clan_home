@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # (서버 한 대 구성용) DB를 매일 백업한다 (14일 보관). 이미지도 DB 안에 있다.
-#   crontab -e  →  10 4 * * * /home/ubuntu/dokkaebi_Yokai_clan_home/scripts/backup.sh >> /home/ubuntu/yokai-backup.log 2>&1
+#   crontab -e  →  10 4 * * * /home/ubuntu/dokkaebi_yokai_clan_home/scripts/backup.sh >> /home/ubuntu/yokai-backup.log 2>&1
 set -euo pipefail
 cd "$(dirname "$0")/.."
 DIR=backups
