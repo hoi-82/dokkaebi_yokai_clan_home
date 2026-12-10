@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { api } from './api';
+import { api, cacheGet, cacheSet } from './api';
 
 export type Skill = { key: string; style: string; name: string; icon: string; ultimate: boolean };
 export type Style = { name: string; group: string; tagline: string; desc: string; glyph: string; glyphDark: string; skills: Skill[]; ultimate: Skill };
@@ -12,9 +12,9 @@ let cache: Promise<Catalog> | null = null;
 
 /** 도술 목록(백엔드 resources/skills/skills.json) */
 export function useCatalog(): Catalog | null {
-  const [c, setC] = useState<Catalog | null>(null);
+  const [c, setC] = useState<Catalog | null>(() => cacheGet<Catalog>('/api/skills/catalog'));
   useEffect(() => {
-    cache ??= api<Catalog>('/api/skills/catalog').catch((e) => { cache = null; throw e; });
+    cache ??= api<Catalog>('/api/skills/catalog').then((d) => { cacheSet('/api/skills/catalog', d); return d; }).catch((e) => { cache = null; throw e; });
     cache.then(setC).catch(() => {});
   }, []);
   return c;

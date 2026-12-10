@@ -5,6 +5,19 @@ spring:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/yokai}
     username: ${DB_USER:yokai}
     password: ${DB_PASSWORD:yokai}
+    # Neon 무료 DB는 5분간 쓰지 않으면 잠들어 컴퓨트 시간을 아낀다.
+    # 쉬는 연결을 붙잡고 있지 않도록 최소 연결 0, 30초 뒤 닫기.
+    hikari:
+      minimum-idle: 0
+      maximum-pool-size: 5
+      idle-timeout: 30000
+      connection-timeout: 30000
+  session:
+    # 로그인 세션을 DB에 저장 (서버 재시작 · 잠들기에도 로그인 유지)
+    jdbc:
+      initialize-schema: never
+      # 만료 세션 정리: 하루 한 번 (자주 돌리면 DB가 계속 깨어 있다)
+      cleanup-cron: "0 40 4 * * *"
   flyway:
     enabled: true
   servlet:
@@ -27,7 +40,8 @@ spring:
             client-id: ${DISCORD_CLIENT_ID:unset}
             client-secret: ${DISCORD_CLIENT_SECRET:unset}
             authorization-grant-type: authorization_code
-            redirect-uri: "{baseUrl}/login/oauth2/code/{registrationId}"
+            # 화면(Vercel)과 서버(Render) 주소가 다르므로 화면 주소 기준으로 고정한다
+            redirect-uri: ${DISCORD_REDIRECT_URI:{baseUrl}/login/oauth2/code/{registrationId}}
             scope: identify
             client-name: Discord
         provider:
@@ -38,7 +52,7 @@ spring:
             user-name-attribute: id
 
 server:
-  port: 8080
+  port: ${PORT:8080}
   forward-headers-strategy: framework
   servlet:
     session:
@@ -54,11 +68,14 @@ management:
     web:
       exposure:
         include: health
+  # 깨우기 핑(UptimeRobot)이 DB까지 깨우지 않도록 DB 상태 검사는 뺀다
+  health:
+    db:
+      enabled: false
 
 app:
   # 로그인 후 돌아갈 화면 주소 (같은 도메인이면 비워 둠)
   frontend-url: ${FRONTEND_URL:}
-  upload-dir: ${UPLOAD_DIR:./data/uploads}
   # 콤마로 구분한 디스코드 ID. 로그인하면 관리자(SUPER)·승인 상태가 됨
   bootstrap-admin-discord-ids: ${BOOTSTRAP_ADMIN_DISCORD_IDS:}
   # 개발용 로그인(디스코드 없이). 운영에서는 반드시 false
@@ -66,3 +83,5 @@ app:
   founded-at: ${GUILD_FOUNDED_AT:}
   tesseract-cmd: ${TESSERACT_CMD:tesseract}
   proof-retention-days: ${PROOF_RETENTION_DAYS:30}
+  # 무료 DB 용량 (관리 화면 경고 기준)
+  db-limit-mb: ${DB_LIMIT_MB:1024}

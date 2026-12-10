@@ -1,9 +1,7 @@
 package com.yokai.clan.files;
 
-import java.nio.file.Files;
 import java.util.concurrent.TimeUnit;
 
-import org.springframework.core.io.FileSystemResource;
 import org.springframework.http.CacheControl;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -33,7 +31,7 @@ public class FileController {
      * 전투력 캡처는 운영진만 볼 수 있다.
      */
     @GetMapping("/api/files/{id}")
-    public ResponseEntity<FileSystemResource> get(@PathVariable long id) {
+    public ResponseEntity<byte[]> get(@PathVariable long id) {
         StoredFile f = files.find(id).filter(x -> !x.deleted()).orElseThrow(() -> ApiException.notFound("파일이 없습니다."));
         boolean pub = FileService.CHAR.equals(f.kind());
         if (!pub) {
@@ -45,10 +43,10 @@ public class FileController {
             }
             if (!ok) throw ApiException.forbidden("볼 수 있는 권한이 없습니다.");
         }
-        var path = files.pathOf(f);
-        if (!Files.exists(path)) throw ApiException.notFound("파일이 없습니다.");
-        CacheControl cc = pub ? CacheControl.maxAge(30, TimeUnit.DAYS).cachePublic() : CacheControl.noStore();
-        return ResponseEntity.ok().cacheControl(cc).contentType(MediaType.parseMediaType(f.contentType()))
-                .body(new FileSystemResource(path));
+        byte[] data = files.data(id).orElseThrow(() -> ApiException.notFound("파일이 없습니다."));
+        // 파일 id는 바뀌지 않으므로 오래 캐시한다. 공개 이미지는 CDN(Vercel)도 캐시해 DB를 덜 깨운다.
+        CacheControl cc = pub ? CacheControl.maxAge(365, TimeUnit.DAYS).cachePublic().immutable()
+                : CacheControl.maxAge(1, TimeUnit.DAYS).cachePrivate();
+        return ResponseEntity.ok().cacheControl(cc).contentType(MediaType.parseMediaType(f.contentType())).body(data);
     }
 }

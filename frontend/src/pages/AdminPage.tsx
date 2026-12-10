@@ -4,6 +4,7 @@ import AdminView from '../views/AdminView';
 import { roleName, useAuth } from '../lib/auth';
 import { useApi } from '../lib/useApi';
 import { api, errMsg } from '../lib/api';
+import { shrinkSync } from '../lib/image';
 import { fmt, md, mdDowHm, RANK_COLOR, ymd, hm } from '../lib/fmt';
 import { asset, BT_LEGEND, btTone, GROUPS, levelTone, LV_LEGEND, useCatalog, type Style } from '../lib/skills';
 import { PageMessage, Shell, toast } from '../components/ui';
@@ -24,6 +25,7 @@ export default function AdminPage() {
   const [busy, setBusy] = useState(false);
 
   const apps = useApi<any[]>(isAdmin ? '/api/admin/applications' : null);
+  const stats = useApi<any>(isAdmin ? '/api/admin/stats' : null);
   const matching = useApi<any>(isAdmin ? '/api/admin/matching' : null);
   const sync = useApi<any>(isAdmin && tab === '전투력 동기화' ? '/api/admin/sync' : null);
   const members = useApi<any[]>(isAdmin && (tab === '문파원 권한' || tab === '포인트 조정') ? '/api/admin/members' : null);
@@ -36,6 +38,7 @@ export default function AdminPage() {
   // 동기화 화면 상태
   const [files, setFiles] = useState<{ file: File; url: string }[]>([]);
   const [dragging, setDragging] = useState(false);
+  const [progress, setProgress] = useState('');
   const [off, setOff] = useState<Record<string, boolean>>({});
   const [links, setLinks] = useState<Record<number, string>>({});
   const [edits, setEdits] = useState<Record<number, { nickname?: string; power?: number }>>({});
@@ -207,17 +210,23 @@ export default function AdminPage() {
   const lastDone = (sync.data?.history ?? []).find((h: any) => h.status === 'CONFIRMED');
   const syncVals = {
     shots, syncRows: rowsOut, summary, hasDraft: !!draft, checkedCount: rowsOut.filter((r) => r.checked).length, busy,
-    extractLabel: busy ? '처리 중…' : files.length ? `캡처 ${files.length}장에서 추출` : draft ? '캡처를 더 올리면 새로 추출합니다' : '캡처를 먼저 올려 주세요',
+    extractLabel: progress ? `인식 중… ${progress}` : busy ? '처리 중…' : files.length ? `캡처 ${files.length}장에서 추출` : draft ? '캡처를 더 올리면 새로 추출합니다' : '캡처를 먼저 올려 주세요',
     lastSync: lastDone ? `마지막 동기화: ${ymd(lastDone.confirmedAt)} ${hm(lastDone.confirmedAt)} · ${lastDone.by ?? '—'} · ${lastDone.records}명` : '아직 동기화 기록이 없습니다.',
     extract: () => {
       if (!files.length) return toast('캡처 이미지를 먼저 올려 주세요.', true);
       run(async () => {
-        const form = new FormData();
-        files.forEach((f) => form.append('files', f.file));
-        await api('/api/admin/sync', { form });
+        // 한 장씩 나눠 올린다 (화면 서버를 거치는 요청 크기 제한 대비). 첫 장으로 초안을 만들고 나머지는 붙인다.
+        let batchId: number | null = null;
+        for (let i = 0; i < files.length; i++) {
+          setProgress(`${i + 1}/${files.length}`);
+          const form = new FormData();
+          form.append('files', await shrinkSync(files[i].file).catch(() => files[i].file));
+          const r: any = await api(batchId ? `/api/admin/sync/${batchId}/files` : '/api/admin/sync', { form });
+          batchId = r.batchId;
+        }
         setFiles([]);
         await sync.reload();
-      }, '추출했습니다. 결과를 확인하고 반영해 주세요.');
+      }, '추출했습니다. 결과를 확인하고 반영해 주세요.').finally(() => setProgress(''));
     },
     pickFiles: (e: ChangeEvent<HTMLInputElement>) => { addFiles(e.target.files); e.target.value = ''; },
     dragOver: (e: DragEvent) => { e.preventDefault(); if (!dragging) setDragging(true); },
@@ -373,6 +382,12 @@ export default function AdminPage() {
   };
 
   const v: any = {
+    dbUsage: stats.data ? (() => {
+      const mb = (b: number) => (b / 1024 / 1024).toFixed(b < 100 * 1024 * 1024 ? 1 : 0);
+      const pct = Math.round((stats.data.dbBytes / stats.data.limitBytes) * 100);
+      return { text: `DB 사용량 ${mb(stats.data.dbBytes)}MB / ${mb(stats.data.limitBytes)}MB (${pct}%) · 이미지 ${mb(stats.data.imageBytes)}MB`
+        + (pct >= 80 ? ' · 무료 한도에 가까워요. 오래된 캡처를 정리하거나 보관 기간을 줄여 주세요.' : ''), color: pct >= 80 ? '#E2604E' : '#8F8A7E' };
+    })() : null,
     role: roleName(me), isAdmin, denied: !isAdmin, tabs,
     tabApply: tab === '가입 신청', tabRole: tab === '문파원 권한', tabPoint: tab === '포인트 조정', tabSync: tab === '전투력 동기화', tabMatch: tab === '기록 매칭', tabSkill: tab === '도술 현황',
     apps: appRows, appsEmpty: apps.data !== null && appRows.length === 0,

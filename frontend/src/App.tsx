@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { Route, Routes, useLocation } from 'react-router-dom';
-import { Toaster } from './components/ui';
+import { Toaster, WakeBanner } from './components/ui';
 import MainPage from './pages/MainPage';
 import MembersPage from './pages/MembersPage';
 import MemberDetailPage from './pages/MemberDetailPage';
@@ -40,6 +40,7 @@ export default function App() {
         <Route path="*" element={<NotFoundPage />} />
       </Routes>
       <Toaster />
+      <WakeBanner />
     </>
   );
 }

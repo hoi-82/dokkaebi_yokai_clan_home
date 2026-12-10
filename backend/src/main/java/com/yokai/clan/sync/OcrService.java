@@ -40,21 +40,11 @@ public class OcrService {
         this.cmd = props.tesseractCmd() == null || props.tesseractCmd().isBlank() ? "tesseract" : props.tesseractCmd();
     }
 
-    public List<Row> read(Path imagePath) {
-        try {
-            BufferedImage src = ImageIO.read(imagePath.toFile());
-            if (src == null) throw new IllegalArgumentException("이미지를 읽을 수 없습니다. (PNG · JPG)");
-            return read(src);
-        } catch (IOException e) {
-            throw new IllegalStateException("이미지 읽기 실패", e);
-        }
-    }
-
     private static final Pattern LINE_POWER = Pattern.compile("(\\d{1,3}(?:[,.]\\d{3})+)\\s*([가-힣A-Za-z0-9]*)");
     private static final Pattern LINE_RANK = Pattern.compile("부문주|문주|문파[원월]|파원");
 
     public List<Row> read(BufferedImage src) throws IOException {
-        String text = run(prep(src, 3), "kor+eng", 6, false);
+        String text = run(prep(src, scaleFor(src)), "kor+eng", 6, false);
         List<String> lines = new ArrayList<>();
         for (String l : text.split("\n")) if (!l.isBlank()) lines.add(l);
         List<Row> rows = new ArrayList<>();
@@ -91,9 +81,15 @@ public class OcrService {
     }
 
 
+    /** 작은 캡처는 3배까지 키우되, 큰 캡처는 메모리(무료 서버 512MB)를 넘지 않게 약 6MP 안으로 맞춘다. */
+    static double scaleFor(BufferedImage src) {
+        double px = (double) src.getWidth() * src.getHeight();
+        return Math.max(1.0, Math.min(3.0, Math.sqrt(6_000_000 / px)));
+    }
+
     /** 확대 + 흑백 + 반전 (어두운 배경의 밝은 글자 → 흰 바탕 검은 글자) */
-    static BufferedImage prep(BufferedImage src, int k) {
-        int w = src.getWidth() * k, h = src.getHeight() * k;
+    static BufferedImage prep(BufferedImage src, double k) {
+        int w = (int) Math.round(src.getWidth() * k), h = (int) Math.round(src.getHeight() * k);
         BufferedImage big = new BufferedImage(w, h, BufferedImage.TYPE_INT_RGB);
         Graphics2D g = big.createGraphics();
         g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);

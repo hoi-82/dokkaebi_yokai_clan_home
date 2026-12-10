@@ -5,6 +5,7 @@ import MemberDetailView from '../views/MemberDetailView';
 import { PageMessage, Shell, toast } from '../components/ui';
 import { roleName, useAuth } from '../lib/auth';
 import { useApi } from '../lib/useApi';
+import { shrinkChar } from '../lib/image';
 import { api, errMsg } from '../lib/api';
 import { fmt, md, RANK_COLOR, ymd } from '../lib/fmt';
 import { charInit, place, SAMPLE_CHAR, type CharImage } from '../lib/char';
@@ -137,9 +138,12 @@ export default function MemberDetailPage() {
   const patch = (p: Partial<CharImage>) => setDraft({ ...dr, ...p });
   const zoomTo = (ns: number) => { ns = Math.max(1, Math.min(8, Math.round(ns * 10) / 10)); const r = ns / dr.s; patch({ s: ns, x: Math.round(160 - (160 - dr.x) * r), y: Math.round(320 - (320 - dr.y) * r) }); };
   const nudge = (dx: number, dy: number) => patch({ x: dr.x + dx, y: dr.y + dy });
-  const loadChar = (file?: File) => {
-    if (!file || !file.type.startsWith('image/')) return;
-    if (file.size > 10 * 1024 * 1024) { toast('이미지는 10MB까지 올릴 수 있습니다.', true); return; }
+  const loadChar = async (file0?: File) => {
+    if (!file0 || !file0.type.startsWith('image/')) return;
+    if (file0.size > 20 * 1024 * 1024) { toast('이미지는 20MB까지 올릴 수 있습니다.', true); return; }
+    // 브라우저에서 먼저 줄인 뒤 그 크기를 기준으로 자르기 위치를 잡는다
+    const file = await shrinkChar(file0).catch(() => file0);
+    if (file.size > 3 * 1024 * 1024) { toast('이미지가 너무 큽니다. 3MB 이하로 올려 주세요.', true); return; }
     if (objUrl.current) URL.revokeObjectURL(objUrl.current);
     const url = URL.createObjectURL(file); objUrl.current = url;
     const img = new Image();

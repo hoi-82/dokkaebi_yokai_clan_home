@@ -3,91 +3,124 @@
 도깨비의 세계 · 소운1 서버 **요괴** 문파 홈페이지입니다.
 문파원 명부와 전투력 기록, 일정, 레이드 버스, 게시판, 주간 포인트, 관리 화면을 제공합니다.
 
-| 구성 | 기술 |
-|---|---|
-| 프론트엔드 | React 19 · TypeScript · Vite (`frontend/`) |
-| 백엔드 | Spring Boot 3.4 · Java 21 · PostgreSQL 16 · Flyway (`backend/`) |
-| 로그인 | 디스코드 OAuth (이름 · 프로필 사진 · ID만 받음) |
-| 전투력 인식 | Tesseract OCR (서버에서 처리, 운영진 검토 후 반영) |
-| 서버 | 오라클 클라우드 Always Free (ARM) + docker compose + Caddy (HTTPS 자동) |
+| 구성 | 기술 | 무료로 올리는 곳 |
+|---|---|---|
+| 화면 | React 19 · TypeScript · Vite (`frontend/`) | **Vercel** |
+| 서버 | Spring Boot 3.4 · Java 21 · Tesseract OCR (`backend/`) | **Render** (Docker, 싱가포르) |
+| DB · 이미지 | PostgreSQL · Flyway | **Neon** (싱가포르) |
+| 깨우기 | 5분마다 서버 확인 | **UptimeRobot** |
+| 로그인 | 디스코드 OAuth (이름 · 프로필 사진 · ID만 받음) | |
+
+```
+브라우저 ──▶ Vercel (화면)  ──/api · /oauth2 · /login/oauth2──▶ Render (서버) ──▶ Neon (DB + 이미지)
+                                                                  ▲
+                                                   UptimeRobot 이 5분마다 깨움
+```
+- 화면과 서버가 **같은 주소(Vercel)** 로 보이도록 Vercel이 `/api` 요청을 Render로 넘깁니다. 그래서 로그인 쿠키 문제가 없습니다.
+- 서버가 잠들어 있어도 화면은 바로 뜨고, **"서버를 깨우는 중이에요"** 안내와 함께 지난번 본 내용(홈 · 명부 · 게시판 · 일정 · 버스)을 먼저 보여 줍니다.
+- 이미지(캐릭터 · 탑승 인증 · 캡처)는 줄여서 **DB에 저장**합니다. Render 무료 서버는 디스크가 재시작 때 지워지기 때문입니다.
+- 로그인 세션도 DB에 저장해서 서버가 재시작돼도 로그인이 유지됩니다.
 
 ---
 
-## 1. 처음 배포하기
+## 1. 처음 배포하기 (약 30분)
 
-### 1-1. 오라클 서버 만들기
-1. 오라클 클라우드 > Compute > Instances > **Create instance**
-   - Image: **Ubuntu 24.04**, Shape: **VM.Standard.A1.Flex (Ampere ARM)** — 2 OCPU / 12GB 정도면 충분합니다 (무료 한도 4 OCPU / 24GB).
-   - SSH 키를 내려받아 둡니다.
-2. 인스턴스의 VCN > Security List > **Ingress Rules** 에 TCP 80, 443 (Source `0.0.0.0/0`) 추가.
-3. 서버 안 방화벽도 엽니다 (오라클 Ubuntu 이미지는 iptables가 막혀 있습니다).
-   ```bash
-   sudo iptables -I INPUT 6 -m state --state NEW -p tcp --dport 80 -j ACCEPT
-   sudo iptables -I INPUT 6 -m state --state NEW -p tcp --dport 443 -j ACCEPT
-   sudo netfilter-persistent save
-   ```
+모두 GitHub 계정으로 가입할 수 있고 카드 등록이 필요 없습니다. 아래 순서대로 하세요.
 
-### 1-2. 도메인 연결
-가장 싼 도메인(.xyz, .site 등 첫해 1~2천 원대)을 사서 DNS에 **A 레코드** `@ → 서버 공인 IP` 를 추가합니다.
-Caddy가 Let's Encrypt 인증서를 자동으로 받으므로 DNS가 먼저 연결돼 있어야 합니다.
+### 1-1. Neon (DB)
+1. https://neon.com 가입 → **New project**
+   - Region: **AWS Asia Pacific (Singapore)**
+   - 이름: `yokai` (아무거나)
+2. 프로젝트 화면 → **Connect** 를 눌러 연결 정보를 봅니다.
+   - **Connection pooling 은 끈 상태(direct)** 의 값을 씁니다.
+   - 예: `postgresql://neondb_owner:비밀번호@ep-xxxx.ap-southeast-1.aws.neon.tech/neondb?sslmode=require`
+3. 이 문자열을 나눠서 메모해 둡니다 (Render에 넣음).
+   | Render 환경변수 | 값 |
+   |---|---|
+   | `DB_URL` | `jdbc:postgresql://ep-xxxx.ap-southeast-1.aws.neon.tech/neondb?sslmode=require` |
+   | `DB_USER` | `neondb_owner` |
+   | `DB_PASSWORD` | 비밀번호 |
+   `channel_binding=require` 가 붙어 있으면 `DB_URL` 에서는 빼세요.
+4. (권장) Settings → Compute 에서 크기를 **0.25 CU** 로 고정하면 무료 컴퓨트 시간(월 100 CU-hours)을 오래 씁니다.
 
-### 1-3. 디스코드 앱 만들기
-1. https://discord.com/developers/applications > **New Application**
-2. OAuth2 > **Redirects** 에 `https://<도메인>/login/oauth2/code/discord` 추가
-3. Client ID / Client Secret 을 복사해 둡니다 (Secret은 `.env`에만 적고 어디에도 올리지 않기).
+### 1-2. Vercel (화면)
+1. https://vercel.com 가입 → **Add New → Project** → 이 저장소 Import
+2. **Root Directory: `frontend`** 로 바꾸고 Deploy (설정은 `frontend/vercel.json` 에 들어 있음)
+3. 배포가 끝나면 주소를 확인합니다. 예: `https://yokai-clan.vercel.app` → 이하 **화면 주소**
 
-### 1-4. 서버에 설치
-```bash
-# Docker 설치
-curl -fsSL https://get.docker.com | sudo sh
-sudo usermod -aG docker $USER && newgrp docker
+### 1-3. 디스코드 앱
+1. https://discord.com/developers/applications → **New Application**
+2. OAuth2 → **Redirects** 에 `화면 주소/login/oauth2/code/discord` 추가
+   (예: `https://yokai-clan.vercel.app/login/oauth2/code/discord`)
+3. **Client ID / Client Secret** 복사 (Secret은 Render에만 넣고 어디에도 올리지 않기)
 
-# 저장소 받기 (비공개 저장소라면 아래 '배포 키' 참고)
-git clone git@github.com:hoi-82/dokkaebi_Yokai_clan_home.git
-cd dokkaebi_Yokai_clan_home
+### 1-4. Render (서버)
+1. https://render.com 가입 → **New → Blueprint** → 이 저장소 선택 (`render.yaml` 을 읽어 서버를 만듭니다)
+2. 입력 칸을 채웁니다.
+   | 이름 | 값 |
+   |---|---|
+   | `DB_URL` · `DB_USER` · `DB_PASSWORD` | 1-1에서 메모한 값 |
+   | `DISCORD_CLIENT_ID` · `DISCORD_CLIENT_SECRET` | 1-3 값 |
+   | `FRONTEND_URL` | 화면 주소 (예: `https://yokai-clan.vercel.app`) |
+   | `DISCORD_REDIRECT_URI` | `화면 주소/login/oauth2/code/discord` |
+   | `BOOTSTRAP_ADMIN_DISCORD_IDS` | 처음 관리자가 될 디스코드 사용자 ID (쉼표로 여러 명). 디스코드 설정 → 고급 → 개발자 모드 켜고 내 프로필 → **ID 복사** |
+   | `GUILD_FOUNDED_AT` | 메인 "창설일" (예: `2025.03.02`) |
+3. 첫 빌드는 5~10분 걸립니다. 끝나면 서버 주소를 확인합니다.
+   - **`https://yokai-clan-api.onrender.com` 이 아니면** (이름이 이미 쓰이고 있으면 뒤에 글자가 붙음)
+     `frontend/vercel.json` 의 주소 3곳을 실제 주소로 바꿔 push 하세요.
+4. 확인: `https://yokai-clan-api.onrender.com/actuator/health` 가 `{"status":"UP"}`
 
-# 설정
-cp .env.example .env
-nano .env          # DOMAIN, DB_PASSWORD, DISCORD_CLIENT_ID/SECRET, BOOTSTRAP_ADMIN_DISCORD_IDS 채우기
+### 1-5. UptimeRobot (깨우기)
+Render 무료 서버는 15분 동안 요청이 없으면 잠들고, 깨는 데 1분 가까이 걸립니다.
+1. https://uptimerobot.com 가입 → **New monitor** → HTTP(s)
+2. URL: `https://yokai-clan-api.onrender.com/actuator/health`, 간격 **5분**
+   - 이 주소는 DB를 건드리지 않아서 Neon은 깨우지 않습니다.
+   - Render 무료 시간은 월 750시간이라 서버 **1개**를 24시간 켜 둘 수 있습니다. 무료 서버를 하나 더 만들면 시간이 모자랍니다.
 
-# 실행 (처음 빌드는 5~10분)
-docker compose up -d --build
-docker compose logs -f backend
-```
-`https://<도메인>` 에 접속해 디스코드로 로그인하면, `BOOTSTRAP_ADMIN_DISCORD_IDS` 에 적은 계정은 바로 **관리자**가 됩니다.
+### 1-6. 접속
+화면 주소로 들어가 디스코드로 로그인하면, `BOOTSTRAP_ADMIN_DISCORD_IDS` 에 적은 계정은 바로 **관리자**가 됩니다.
 
-**비공개 저장소 배포 키:** 서버에서 `ssh-keygen -t ed25519 -f ~/.ssh/id_ed25519 -N ""` → `cat ~/.ssh/id_ed25519.pub` 내용을
-GitHub 저장소 Settings > Deploy keys 에 (읽기 전용) 추가하면 서버가 저장소를 받을 수 있습니다.
+### 1-7. 백업 (권장)
+GitHub 저장소 → Settings → Secrets and variables → Actions → **New repository secret**
+- 이름 `NEON_DATABASE_URL`, 값: Neon의 `postgresql://...?sslmode=require` 연결 문자열 그대로
 
-### 1-5. 자동 배포 (선택)
-main 브랜치에 push하면 CI(빌드 · 테스트)가 돌고, 통과하면 서버에 접속해 새 버전을 띄웁니다.
-저장소 Settings > Secrets and variables > Actions 에 아래를 넣어 두세요.
+매주 일요일 새벽에 DB 전체(이미지 포함)를 백업해 Actions → **DB backup** 실행 결과에 4주 보관합니다.
+Actions 탭에서 **Run workflow** 로 바로 백업할 수도 있습니다.
+복원: 백업 파일(`yokai.dump`)을 받아 `pg_restore --clean --if-exists --no-owner -d "<DB 연결 문자열>" yokai.dump`
 
-| 이름 | 값 |
-|---|---|
-| `SSH_HOST` | 서버 공인 IP |
-| `SSH_USER` | `ubuntu` |
-| `SSH_KEY` | 서버 접속 개인키 전체 내용 (오라클에서 받은 키) |
-
-### 1-6. 백업
-```bash
-crontab -e
-# 매일 04:10 DB + 업로드 이미지 백업, 14일 보관
-10 4 * * * /home/ubuntu/dokkaebi_Yokai_clan_home/scripts/backup.sh >> /home/ubuntu/yokai-backup.log 2>&1
-```
-복원: `scripts/restore.sh backups/db-YYYYMMDD-HHMM.sql.gz [backups/uploads-YYYYMMDD-HHMM.tar.gz]`
-서버 디스크가 통째로 사라질 때를 대비해 `backups/` 를 가끔 내 PC로 내려받아 두는 것을 권합니다 (`scp`).
+### 1-8. 도메인 연결 (선택)
+1. 도메인 구매 → Vercel 프로젝트 → Settings → **Domains** 에 추가하고 안내대로 DNS 설정
+2. Render 환경변수 `FRONTEND_URL`, `DISCORD_REDIRECT_URI` 를 새 도메인으로 바꾸기
+3. 디스코드 앱 Redirects 에 새 주소 추가
 
 ---
 
-## 2. 운영 규칙 (코드에 들어 있는 값)
+## 2. 업데이트
+`main` 에 push 하면 자동으로 배포됩니다.
+- `frontend/` 가 바뀌면 Vercel, `backend/` 가 바뀌면 Render 가 다시 빌드합니다.
+- GitHub Actions 의 **CI** 가 빌드 · 테스트를 확인합니다.
+
+## 3. 무료 한도와 주의할 점
+
+| 서비스 | 무료 한도 | 넘으면 |
+|---|---|---|
+| Render | 월 750시간 · 메모리 512MB · 15분 무요청 시 잠듦 | 그달 남은 기간 서버 정지 |
+| Neon | 프로젝트당 저장 1GB · 컴퓨트 월 100 CU-hours · 5분 무사용 시 잠듦 | **그달 말까지 DB 정지 (사이트 전체가 멈춤)** |
+| Vercel | 개인 · 비상업용 무료 (Hobby) | |
+
+- 관리 화면 위쪽에 **DB 사용량**이 보입니다. 80%를 넘으면 빨갛게 경고합니다.
+- 탑승 인증 · 보상 · 동기화 캡처는 **30일 뒤 자동 삭제**됩니다 (`PROOF_RETENTION_DAYS`).
+- 무료 한도는 서비스 사정에 따라 바뀔 수 있습니다. 가끔 각 서비스의 요금 페이지를 확인하세요.
+
+---
+
+## 4. 운영 규칙 (코드에 들어 있는 값)
 
 - **주간 기준**: 매주 수요일 05:00 (KST) 시작 · 마감
 - **전투력 순위 포인트**: 1~10위 10P · 11~20위 8P · 21~30위 6P · 31~40위 4P · 41~50위 2P
 - **콘텐츠 참여**: 요신토별령 3P · 결계지방어 3P · 신기쟁탈전 1P · 미혹의정원 1P (기본 참여, 운영진이 미참여만 표시)
 - **레이드 버스**: 탑승 10P 차감(인증 캡처 필수) · 출발 전 취소 시 환불 · 운행 완료 시 기사 1명당 +1P
 - **주간 MVP**: 확정된 지난주 합계 상위 3명 (동점이면 전투력 순위가 높은 쪽)
-- **캡처 보관**: 탑승 인증 · 보상 · 동기화 캡처는 30일 뒤 자동 삭제 (`PROOF_RETENTION_DAYS`)
 - **권한**: 관리자(SUPER) · 문주 · 부문주 · 기사 · 문파원. 동기화 때 게임 직위(문주/부문주/문파원)에 맞춰 바뀌며, 관리자와 기사는 유지됩니다.
 
 포인트 값을 바꾸려면 `backend/src/main/java/com/yokai/clan/weekly/WeeklyService.java` 의 `CONTENTS`, `TIERS` 를 고칩니다.
@@ -97,21 +130,21 @@ crontab -e
 
 ---
 
-## 3. 로컬 개발
+## 5. 로컬 개발
 
 ```bash
 # DB
 docker run -d --name yokai-pg -e POSTGRES_DB=yokai -e POSTGRES_USER=yokai -e POSTGRES_PASSWORD=yokai -p 5432:5432 postgres:16-alpine
 
-# 백엔드 (개발용 로그인 켜기 — 디스코드 앱 없이 테스트)
+# 서버 (개발용 로그인 켜기 — 디스코드 앱 없이 테스트)
 cd backend
 DEV_LOGIN=true BOOTSTRAP_ADMIN_DISCORD_IDS=1000 ./gradlew bootRun
 
-# 프론트엔드 (http://localhost:5173, /api 는 8080으로 프록시)
+# 화면 (http://localhost:5173, /api 는 8080으로 넘김)
 cd frontend && npm install && npm run dev
 ```
 `DEV_LOGIN=true` 이면 로그인 화면에 **개발용 로그인** 칸이 나타납니다. 디스코드 ID `1000` 으로 들어가면 관리자입니다.
-운영 서버에서는 `docker-compose.yml` 이 항상 `DEV_LOGIN=false` 로 띄웁니다.
+Render 에서는 `render.yaml` 이 항상 `DEV_LOGIN=false` 로 띄웁니다.
 
 OCR을 로컬에서 쓰려면 `tesseract-ocr`, `tesseract-ocr-kor` 를 설치해야 합니다 (Docker 이미지에는 들어 있음).
 
@@ -120,5 +153,15 @@ OCR을 로컬에서 쓰려면 `tesseract-ocr`, `tesseract-ocr-kor` 를 설치해
 
 ---
 
-## 4. 저작권
+## 6. (선택) 서버 한 대에 전부 올리기
+오라클 클라우드 ARM 서버나 집 PC처럼 서버 한 대가 있으면 `docker-compose.yml` 로 DB · 서버 · 화면(Caddy, HTTPS 자동)을 함께 띄울 수 있습니다.
+```bash
+cp .env.example .env   # DOMAIN, DB_PASSWORD, DISCORD_* 채우기
+docker compose up -d --build
+```
+매일 백업: `scripts/backup.sh` (crontab 등록), 복원: `scripts/restore.sh`
+
+---
+
+## 7. 저작권
 비공식 팬 문파 페이지입니다. 게임 이미지 · 도술 아이콘 등 게임 자료의 권리는 SUPERCAT · Kakao Games 에 있습니다.

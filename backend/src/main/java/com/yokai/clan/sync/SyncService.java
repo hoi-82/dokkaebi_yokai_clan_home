@@ -61,17 +61,48 @@ public class SyncService {
     /** 업로드한 캡처들을 인식해 초안을 만든다. */
     @Transactional
     public Map<String, Object> upload(List<MultipartFile> images, long by) {
+        check(images);
+        long batchId = db.sql("INSERT INTO sync_batch (uploaded_by) VALUES (?) RETURNING id").param(by).query(Long.class).single();
+        return addFiles(batchId, images, by);
+    }
+
+    /** 검토 중인 초안에 캡처를 더 붙인다. (브라우저가 한 장씩 나눠 올릴 때) */
+    @Transactional
+    public Map<String, Object> append(long batchId, List<MultipartFile> images, long by) {
+        check(images);
+        String st = db.sql("SELECT status FROM sync_batch WHERE id = ?").param(batchId).query(String.class).optional()
+                .orElseThrow(() -> ApiException.notFound("동기화 기록이 없습니다."));
+        if (!"DRAFT".equals(st)) throw ApiException.conflict("이미 처리된 동기화입니다.");
+        int have = db.sql("SELECT count(*) FROM sync_batch_file WHERE batch_id = ?").param(batchId).query(Integer.class).single();
+        if (have + images.size() > 20) throw ApiException.bad("한 번에 20장까지 올릴 수 있습니다.");
+        return addFiles(batchId, images, by);
+    }
+
+    private static void check(List<MultipartFile> images) {
         if (images == null || images.isEmpty()) throw ApiException.bad("캡처 이미지를 올려 주세요.");
         if (images.size() > 10) throw ApiException.bad("한 번에 10장까지 올릴 수 있습니다.");
-        long batchId = db.sql("INSERT INTO sync_batch (uploaded_by) VALUES (?) RETURNING id").param(by).query(Long.class).single();
+    }
+
+    private Map<String, Object> addFiles(long batchId, List<MultipartFile> images, long by) {
+        // 이미 인식한 줄(보정 전 원래 글자 기준)에 새 캡처를 합친다
         Map<String, OcrService.Row> merged = new LinkedHashMap<>();
+        for (Map<String, Object> r : loadRows(batchId)) {
+            String n = (String) (r.get("ocrNickname") != null ? r.get("ocrNickname") : r.get("nickname"));
+            long p = ((Number) r.get("power")).longValue();
+            merged.putIfAbsent(n + "#" + p, new OcrService.Row(n, (String) r.get("gameRank"), p));
+        }
         for (MultipartFile f : images) {
-            StoredFile sf = files.storeImage(f, FileService.SYNC, by, batchId);
-            db.sql("INSERT INTO sync_batch_file (batch_id, file_id) VALUES (?, ?)").params(batchId, sf.id()).update();
-            for (OcrService.Row r : ocr.read(files.pathOf(sf))) {
-                // 캡처가 겹치면 같은 사람이 두 번 나온다: 닉네임+전투력으로 합친다
-                merged.putIfAbsent(r.nickname() + "#" + r.power(), r);
+            FileService.Upload up = files.read(f);
+            List<OcrService.Row> found;
+            try {
+                found = ocr.read(up.image());
+            } catch (java.io.IOException e) {
+                throw new IllegalStateException("OCR 실패", e);
             }
+            StoredFile sf = files.store(up, FileService.SYNC, by, batchId);
+            db.sql("INSERT INTO sync_batch_file (batch_id, file_id) VALUES (?, ?)").params(batchId, sf.id()).update();
+            // 캡처가 겹치면 같은 사람이 두 번 나온다: 닉네임+전투력으로 합친다
+            for (OcrService.Row r : found) merged.putIfAbsent(r.nickname() + "#" + r.power(), r);
         }
         List<Map<String, Object>> rows = new ArrayList<>();
         for (OcrService.Row r : merged.values()) {

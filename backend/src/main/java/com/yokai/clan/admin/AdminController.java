@@ -19,6 +19,7 @@ import org.springframework.web.multipart.MultipartFile;
 import com.yokai.clan.auth.Account;
 import com.yokai.clan.auth.CurrentUser;
 import com.yokai.clan.common.ApiException;
+import com.yokai.clan.common.AppProperties;
 import com.yokai.clan.common.Fmt;
 import com.yokai.clan.common.Roles;
 import com.yokai.clan.sync.OcrService;
@@ -30,11 +31,13 @@ public class AdminController {
     private final JdbcClient db;
     private final CurrentUser current;
     private final SyncService sync;
+    private final AppProperties props;
 
-    public AdminController(JdbcClient db, CurrentUser current, SyncService sync) {
+    public AdminController(JdbcClient db, CurrentUser current, SyncService sync, AppProperties props) {
         this.db = db;
         this.current = current;
         this.sync = sync;
+        this.props = props;
     }
 
     // ── 전투력 동기화 ──
@@ -43,6 +46,23 @@ public class AdminController {
     public Map<String, Object> upload(@RequestPart("files") List<MultipartFile> images) {
         Account me = current.requireAdmin();
         return sync.upload(images, me.id());
+    }
+
+    /** 검토 중인 초안에 캡처 추가 (한 장씩) */
+    @PostMapping("/api/admin/sync/{id}/files")
+    public Map<String, Object> append(@PathVariable long id, @RequestPart("files") List<MultipartFile> images) {
+        Account me = current.requireAdmin();
+        return sync.append(id, images, me.id());
+    }
+
+    /** DB 사용량 (무료 1GB를 넘으면 DB가 멈추므로 관리 화면에 표시) */
+    @GetMapping("/api/admin/stats")
+    public Map<String, Object> stats() {
+        current.requireAdmin();
+        long bytes = db.sql("SELECT pg_database_size(current_database())").query(Long.class).single();
+        long images = db.sql("SELECT COALESCE(sum(size_bytes), 0) FROM stored_file WHERE deleted_at IS NULL").query(Long.class).single();
+        int limitMb = props.dbLimitMb() > 0 ? props.dbLimitMb() : 1024;
+        return Map.of("dbBytes", bytes, "imageBytes", images, "limitBytes", (long) limitMb * 1024 * 1024);
     }
 
     @GetMapping("/api/admin/sync")

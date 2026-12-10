@@ -1,4 +1,5 @@
-# 요괴 문파 홈페이지 — 오라클 클라우드 무료 서버(ARM) 한 대에서 실행
+# (선택) 서버 한 대에 전부 올리는 구성 — 오라클 ARM · 집 PC 등.
+# 기본 배포는 Vercel + Render + Neon 이며 README 참고.
 #   docker compose up -d --build
 services:
   db:
@@ -35,9 +36,8 @@ services:
       GUILD_FOUNDED_AT: ${GUILD_FOUNDED_AT:-}
       PROOF_RETENTION_DAYS: ${PROOF_RETENTION_DAYS:-30}
       DEV_LOGIN: "false"
-      JAVA_OPTS: ${JAVA_OPTS:--Xms128m -Xmx512m}
-    volumes:
-      - uploads:/data/uploads
+      DISCORD_REDIRECT_URI: https://${DOMAIN}/login/oauth2/code/discord
+      JAVA_OPTS: ${JAVA_OPTS:--XX:+UseSerialGC -Xmx512m}
 
   web:
     build:
@@ -58,6 +58,5 @@ services:
 
 volumes:
   pgdata:
-  uploads:
   caddy_data:
   caddy_config:

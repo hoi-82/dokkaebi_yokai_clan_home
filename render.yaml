@@ -1,0 +1,51 @@
+# Render 블루프린트: 대시보드 > New > Blueprint 에서 이 저장소를 고르면 서버가 만들어진다.
+# 비밀 값(sync: false)은 만들 때 화면에서 직접 입력한다. 저장소에는 절대 적지 않는다.
+services:
+  - type: web
+    name: yokai-clan-api
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    healthCheckPath: /actuator/health
+    # 백엔드가 바뀐 커밋에서만 다시 배포
+    buildFilter:
+      paths:
+        - backend/**
+    envVars:
+      # Neon 연결 (Connection string 의 호스트 · DB 이름 · 사용자 · 비밀번호를 나눠 넣는다)
+      - key: DB_URL
+        sync: false
+      - key: DB_USER
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      # 디스코드 앱
+      - key: DISCORD_CLIENT_ID
+        sync: false
+      - key: DISCORD_CLIENT_SECRET
+        sync: false
+      # Vercel 화면 주소 (예: https://yokai.vercel.app 또는 구매한 도메인)
+      - key: FRONTEND_URL
+        sync: false
+      # 화면 주소 + /login/oauth2/code/discord
+      - key: DISCORD_REDIRECT_URI
+        sync: false
+      - key: BOOTSTRAP_ADMIN_DISCORD_IDS
+        sync: false
+      - key: GUILD_FOUNDED_AT
+        sync: false
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: DEV_LOGIN
+        value: "false"
+      - key: PROOF_RETENTION_DAYS
+        value: "30"
+      - key: DB_LIMIT_MB
+        value: "1024"
+      - key: TZ
+        value: Asia/Seoul
+      # 무료 서버 메모리(512MB)에 맞춘 값
+      - key: JAVA_OPTS
+        value: "-XX:+UseSerialGC -Xmx224m -Xss512k -XX:MaxMetaspaceSize=160m -XX:ReservedCodeCacheSize=64m -XX:TieredStopAtLevel=1"

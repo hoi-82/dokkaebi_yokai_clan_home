@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import BusView from '../views/BusView';
 import { roleName, useAuth } from '../lib/auth';
 import { useApi } from '../lib/useApi';
+import { shrinkProof } from '../lib/image';
 import { api, errMsg } from '../lib/api';
 import { DOWS, hm, kst, md, mdDow } from '../lib/fmt';
 import { toast } from '../components/ui';
@@ -41,10 +42,11 @@ export default function BusPage() {
   const fileUrl = useRef<string | null>(null);
   useEffect(() => () => { if (fileUrl.current) URL.revokeObjectURL(fileUrl.current); }, []);
 
-  const pickFile = (f?: File) => {
+  const pickFile = async (f0?: File) => {
     setDragging(false);
-    if (!f || !f.type.startsWith('image/')) return;
-    if (f.size > 10 * 1024 * 1024) { toast('이미지는 10MB까지 올릴 수 있습니다.', true); return; }
+    if (!f0 || !f0.type.startsWith('image/')) return;
+    if (f0.size > 20 * 1024 * 1024) { toast('이미지는 20MB까지 올릴 수 있습니다.', true); return; }
+    const f = await shrinkProof(f0).catch(() => f0);
     if (fileUrl.current) URL.revokeObjectURL(fileUrl.current);
     const url = URL.createObjectURL(f); fileUrl.current = url;
     setFile({ file: f, url });

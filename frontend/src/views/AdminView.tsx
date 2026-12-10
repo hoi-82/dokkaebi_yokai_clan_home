@@ -36,6 +36,7 @@ export default function AdminView({ v }: { v: any }) {
         {' '}
         {v.isAdmin ? (
           <>
+            {v.dbUsage ? <p style={{ margin: "0 0 12px", fontSize: "13px", textAlign: "right", color: v.dbUsage.color }}>{v.dbUsage.text}</p> : null}
             <div role="tablist" aria-label="관리 메뉴" style={{ display: "flex", flexWrap: "wrap", gap: "8px", borderBottom: "1px solid #2A2E3A", marginBottom: "32px" }}>
               {(v.tabs as any[]).map((t: any, i_t: number) => (
                 <Fragment key={i_t}>

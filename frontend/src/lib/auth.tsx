@@ -1,6 +1,6 @@
 /* eslint-disable react-refresh/only-export-components */
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
-import { api } from './api';
+import { api, cacheClear, cacheGet, cacheSet } from './api';
 
 export type Me = {
   loggedIn: boolean;
@@ -22,16 +22,20 @@ type Ctx = { me: Me | null; refresh: () => Promise<void>; logout: () => Promise<
 const AuthCtx = createContext<Ctx>({ me: null, refresh: async () => {}, logout: async () => {} });
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [me, setMe] = useState<Me | null>(null);
+  // 서버가 깨는 동안 헤더가 '로그인'으로 깜빡이지 않게 지난번 로그인 상태를 먼저 쓴다
+  const [me, setMe] = useState<Me | null>(() => cacheGet<Me>('me'));
   const refresh = useCallback(async () => {
     try {
-      setMe(await api<Me>('/api/auth/me'));
+      const m = await api<Me>('/api/auth/me');
+      setMe(m);
+      cacheSet('me', m);
     } catch {
-      setMe({ loggedIn: false });
+      setMe((cur) => cur ?? { loggedIn: false });
     }
   }, []);
   const logout = useCallback(async () => {
     await api('/api/auth/logout', { method: 'POST' }).catch(() => {});
+    cacheClear();
     await refresh();
   }, [refresh]);
   useEffect(() => {

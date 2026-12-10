@@ -16,3 +16,4 @@ a{color:#EDE6D6;text-decoration:none}
 body{margin:0;background:#101218}
 input,select,textarea{font:inherit}
 button:disabled{opacity:.5;cursor:not-allowed!important}
+@keyframes yk-pulse{0%,100%{opacity:.3}50%{opacity:1}}

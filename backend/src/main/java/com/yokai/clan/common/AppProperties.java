@@ -9,12 +9,12 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 @ConfigurationProperties("app")
 public record AppProperties(
         String frontendUrl,
-        String uploadDir,
         String bootstrapAdminDiscordIds,
         boolean devLogin,
         String foundedAt,
         String tesseractCmd,
-        int proofRetentionDays) {
+        int proofRetentionDays,
+        int dbLimitMb) {
 
     public Set<String> bootstrapIds() {
         if (bootstrapAdminDiscordIds == null) return Set.of();
