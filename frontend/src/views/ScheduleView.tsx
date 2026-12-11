@@ -6,14 +6,14 @@ import Header from '../components/Header';
 
 export default function ScheduleView({ v }: { v: any }) {
   return (
-    <div style={{ minHeight: "100vh", background: "#101218", color: "#EDE6D6", fontFamily: "'Noto Sans KR', sans-serif", fontSize: "16px", lineHeight: "1.6", display: "flex", flexDirection: "column" }}>
+    <div style={{ minHeight: "100vh", background: "#101218", color: "#EDE6D6", fontFamily: 'var(--font)', fontSize: "16px", lineHeight: "1.6", display: "flex", flexDirection: "column" }}>
       <Header active="일정" role={v.role} />
       {' '}
       <section style={{ borderBottom: "1px solid #2A2E3A" }}>
         <div style={{ maxWidth: "1240px", margin: "0 auto", padding: "56px 32px 40px", display: "flex", flexDirection: "column", gap: "10px" }}>
           <p style={{ margin: "0", fontSize: "13px", letterSpacing: "0.3em", color: "#F2B84B", fontWeight: "700" }}>SCHEDULE</p>
           {' '}
-          <h1 style={{ margin: "0", fontFamily: "'Noto Serif KR', serif", fontWeight: "900", fontSize: "44px", lineHeight: "1.2" }}>문파 일정</h1>
+          <h1 style={{ margin: "0", fontFamily: 'var(--font)', fontWeight: "900", fontSize: "44px", lineHeight: "1.2" }}>문파 일정</h1>
           {' '}
           <p style={{ margin: "0", maxWidth: "640px", color: "#B9B3A5" }}>레이드, 문파전, 레이드 버스, 친목 모임 일정을 한눈에 봅니다. 날짜를 누르면 오른쪽에 그날 일정이 나옵니다.</p>
         </div>
@@ -26,7 +26,7 @@ export default function ScheduleView({ v }: { v: any }) {
               <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
                 <button type="button" onClick={v.prevMonth} aria-label="이전 달" style={{ width: "44px", height: "44px", background: "transparent", border: "1px solid #4A5062", borderRadius: "6px", color: "#EDE6D6", cursor: "pointer", fontSize: "18px" }}>‹</button>
                 {' '}
-                <h2 style={{ margin: "0 12px", fontFamily: "'Noto Serif KR', serif", fontSize: "28px" }}>{v.monthTitle}</h2>
+                <h2 style={{ margin: "0 12px", fontFamily: 'var(--font)', fontSize: "28px" }}>{v.monthTitle}</h2>
                 {' '}
                 <button type="button" onClick={v.nextMonth} aria-label="다음 달" style={{ width: "44px", height: "44px", background: "transparent", border: "1px solid #4A5062", borderRadius: "6px", color: "#EDE6D6", cursor: "pointer", fontSize: "18px" }}>›</button>
               </div>
@@ -67,7 +67,7 @@ export default function ScheduleView({ v }: { v: any }) {
           </section>
           {' '}
           <aside style={{ flex: "1 1 320px", minWidth: "0", background: "#1A1D26", border: "1px solid #2A2E3A", borderRadius: "8px", padding: "24px" }}>
-            <h2 style={{ margin: "0 0 4px", fontFamily: "'Noto Serif KR', serif", fontSize: "22px" }}>{v.selMonth}월 {v.selDay}일 ({v.selDow})</h2>
+            <h2 style={{ margin: "0 0 4px", fontFamily: 'var(--font)', fontSize: "22px" }}>{v.selMonth}월 {v.selDay}일 ({v.selDow})</h2>
             {' '}
             <p style={{ margin: "0 0 16px", fontSize: "14px", color: "#8F8A7E" }}>{"일정 "}{v.selCount}건</p>
             {' '}

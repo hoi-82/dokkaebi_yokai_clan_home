@@ -21,7 +21,7 @@ export function Toaster() {
   }, [msg]);
   if (!msg) return null;
   return (
-    <div role="status" style={{ position: 'fixed', left: '50%', bottom: '32px', transform: 'translateX(-50%)', zIndex: 100, padding: '12px 20px', borderRadius: '8px', background: msg.err ? '#3A1A1A' : '#1E212B', border: `1px solid ${msg.err ? '#E2604E' : '#4FC1A6'}`, color: '#EDE6D6', fontFamily: "'Noto Sans KR', sans-serif", fontSize: '15px', boxShadow: '0 8px 24px rgba(0,0,0,.4)' }}>
+    <div role="status" style={{ position: 'fixed', left: '50%', bottom: '32px', transform: 'translateX(-50%)', zIndex: 100, padding: '12px 20px', borderRadius: '8px', background: msg.err ? '#3A1A1A' : '#1E212B', border: `1px solid ${msg.err ? '#E2604E' : '#4FC1A6'}`, color: '#EDE6D6', fontFamily: 'var(--font)', fontSize: '15px', boxShadow: '0 8px 24px rgba(0,0,0,.4)' }}>
       {msg.m}
     </div>
   );
@@ -30,7 +30,7 @@ export function Toaster() {
 /** 로딩 · 오류 · 권한 없음 화면 */
 export function PageMessage({ children }: { children: ReactNode }) {
   return (
-    <div style={{ maxWidth: '1240px', margin: '0 auto', padding: '120px 32px', textAlign: 'center', color: '#B9B3A5', fontFamily: "'Noto Sans KR', sans-serif" }}>{children}</div>
+    <div style={{ maxWidth: '1240px', margin: '0 auto', padding: '120px 32px', textAlign: 'center', color: '#B9B3A5', fontFamily: 'var(--font)' }}>{children}</div>
   );
 }
 
@@ -53,7 +53,7 @@ export function WakeBanner() {
   return (
     <div role="status" aria-live="polite" style={{ position: 'fixed', bottom: '96px', left: '50%', transform: 'translateX(-50%)', zIndex: 1000,
       display: 'flex', alignItems: 'center', gap: '10px', padding: '10px 18px', background: '#1A1D26', border: '1px solid #F2B84B',
-      borderRadius: '999px', color: '#EDE6D6', fontSize: '14px', fontFamily: "'Noto Sans KR', sans-serif", boxShadow: '0 6px 24px rgba(0,0,0,.4)' }}>
+      borderRadius: '999px', color: '#EDE6D6', fontSize: '14px', fontFamily: 'var(--font)', boxShadow: '0 6px 24px rgba(0,0,0,.4)' }}>
       <span aria-hidden="true" style={{ width: '10px', height: '10px', borderRadius: '50%', background: '#F2B84B', animation: 'yk-pulse 1s ease-in-out infinite' }} />
       서버를 깨우는 중이에요 · 최대 1분 정도 걸려요
     </div>

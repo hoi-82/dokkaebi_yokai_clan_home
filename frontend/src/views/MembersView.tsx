@@ -7,14 +7,14 @@ import Header from '../components/Header';
 
 export default function MembersView({ v }: { v: any }) {
   return (
-    <div style={{ minHeight: "100vh", background: "#101218", color: "#EDE6D6", fontFamily: "'Noto Sans KR', sans-serif", fontSize: "16px", lineHeight: "1.6", display: "flex", flexDirection: "column" }}>
+    <div style={{ minHeight: "100vh", background: "#101218", color: "#EDE6D6", fontFamily: 'var(--font)', fontSize: "16px", lineHeight: "1.6", display: "flex", flexDirection: "column" }}>
       <Header active="문파원" role={v.role} />
       {' '}
       <section style={{ borderBottom: "1px solid #2A2E3A" }}>
         <div style={{ maxWidth: "1240px", margin: "0 auto", padding: "56px 32px 40px", display: "flex", flexDirection: "column", gap: "10px" }}>
           <p style={{ margin: "0", fontSize: "13px", letterSpacing: "0.3em", color: "#F2B84B", fontWeight: "700" }}>MEMBERS</p>
           {' '}
-          <h1 style={{ margin: "0", fontFamily: "'Noto Serif KR', serif", fontWeight: "900", fontSize: "44px", lineHeight: "1.2" }}>문파원 명부</h1>
+          <h1 style={{ margin: "0", fontFamily: 'var(--font)', fontWeight: "900", fontSize: "44px", lineHeight: "1.2" }}>문파원 명부</h1>
           {' '}
           <p style={{ margin: "0", maxWidth: "640px", color: "#B9B3A5" }}>요괴 문파원의 전투력과 레이드 버스 포인트입니다.</p>
         </div>
@@ -24,7 +24,7 @@ export default function MembersView({ v }: { v: any }) {
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: "16px", marginBottom: "40px" }}>
           <div style={{ background: "#1A1D26", border: "1px solid #2A2E3A", borderRadius: "8px", padding: "20px 24px" }}>
             <div style={{ fontSize: "13px", color: "#8F8A7E" }}>문파원</div>
-            <div style={{ fontFamily: "'Noto Serif KR', serif", fontSize: "30px", fontWeight: "700" }}>
+            <div style={{ fontFamily: 'var(--font)', fontSize: "30px", fontWeight: "700" }}>
               {v.count}
               <span style={{ fontSize: "15px", color: "#8F8A7E" }}>{" 명"}</span>
             </div>
@@ -32,17 +32,17 @@ export default function MembersView({ v }: { v: any }) {
           {' '}
           <div style={{ background: "#1A1D26", border: "1px solid #2A2E3A", borderRadius: "8px", padding: "20px 24px" }}>
             <div style={{ fontSize: "13px", color: "#8F8A7E" }}>총 전투력</div>
-            <div style={{ fontFamily: "'Noto Serif KR', serif", fontSize: "30px", fontWeight: "700" }}>{v.total}</div>
+            <div style={{ fontFamily: 'var(--font)', fontSize: "30px", fontWeight: "700" }}>{v.total}</div>
           </div>
           {' '}
           <div style={{ background: "#1A1D26", border: "1px solid #2A2E3A", borderRadius: "8px", padding: "20px 24px" }}>
             <div style={{ fontSize: "13px", color: "#8F8A7E" }}>평균 전투력</div>
-            <div style={{ fontFamily: "'Noto Serif KR', serif", fontSize: "30px", fontWeight: "700" }}>{v.avg}</div>
+            <div style={{ fontFamily: 'var(--font)', fontSize: "30px", fontWeight: "700" }}>{v.avg}</div>
           </div>
           {' '}
           <div style={{ background: "#1A1D26", border: "1px solid #2A2E3A", borderRadius: "8px", padding: "20px 24px" }}>
             <div style={{ fontSize: "13px", color: "#8F8A7E" }}>보유 포인트 합계</div>
-            <div style={{ fontFamily: "'Noto Serif KR', serif", fontSize: "30px", fontWeight: "700", color: "#F2B84B" }}>{v.points}P</div>
+            <div style={{ fontFamily: 'var(--font)', fontSize: "30px", fontWeight: "700", color: "#F2B84B" }}>{v.points}P</div>
           </div>
         </div>
         {' '}
@@ -86,10 +86,10 @@ export default function MembersView({ v }: { v: any }) {
               {(v.rows as any[]).map((m: any, i_m: number) => (
                 <Fragment key={i_m}>
                   <tr>
-                    <td style={{ fontFamily: "'Noto Serif KR', serif", fontWeight: "700", color: "#8F8A7E" }}>{m.no}</td>
+                    <td style={{ fontFamily: 'var(--font)', fontWeight: "700", color: "#8F8A7E" }}>{m.no}</td>
                     <th scope="row" style={{ fontWeight: "700" }}>
                       <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-                        <span style={{ position: "relative", overflow: "hidden", flex: "none", width: "36px", height: "36px", borderRadius: "50%", background: "#3A1A1A", color: "#F2B84B", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "'Noto Serif KR', serif", fontSize: "14px" }}>{m.img ? <img src={m.img.src} alt="" style={{ position: "absolute", left: `${m.img.left}px`, top: `${m.img.top}px`, width: `${m.img.w}px`, height: `${m.img.h}px`, maxWidth: "none", imageRendering: "pixelated" }} /> : "妖"}</span>
+                        <span style={{ position: "relative", overflow: "hidden", flex: "none", width: "36px", height: "36px", borderRadius: "50%", background: "#3A1A1A", color: "#F2B84B", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: 'var(--font)', fontSize: "14px" }}>{m.img ? <img src={m.img.src} alt="" style={{ position: "absolute", left: `${m.img.left}px`, top: `${m.img.top}px`, width: `${m.img.w}px`, height: `${m.img.h}px`, maxWidth: "none", imageRendering: "pixelated" }} /> : "妖"}</span>
                         {v.loggedIn ? (
                           <>
                             <Link to={m.href}>{m.name}</Link>
@@ -105,7 +105,7 @@ export default function MembersView({ v }: { v: any }) {
                     <td>
                       <span style={{ fontSize: "13px", fontWeight: "700", color: m.rankColor }}>{m.rank}</span>
                     </td>
-                    <td style={{ textAlign: "right", fontFamily: "'Noto Serif KR', serif", fontWeight: "700", fontSize: "17px" }}>{m.power}</td>
+                    <td style={{ textAlign: "right", fontFamily: 'var(--font)', fontWeight: "700", fontSize: "17px" }}>{m.power}</td>
                     <td style={{ textAlign: "right", color: "#F2B84B", fontWeight: "700" }}>{m.points}P</td>
                     <td style={{ textAlign: "right", color: "#8F8A7E", fontSize: "14px" }}>{m.joined}</td>
                   </tr>

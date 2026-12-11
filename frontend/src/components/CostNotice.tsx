@@ -17,7 +17,7 @@ export default function CostNotice({ count, onConfirm, onCancel }: { count: numb
         style={{ width: '100%', maxWidth: '480px', boxSizing: 'border-box', background: '#1A1D26', border: '1px solid #4A5062', borderRadius: '12px', padding: '28px 32px', boxShadow: '0 24px 64px rgba(0, 0, 0, 0.5)', display: 'flex', flexDirection: 'column', gap: '18px', color: '#EDE6D6' }}>
         <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
           <span aria-hidden="true" style={{ flex: 'none', width: '36px', height: '36px', borderRadius: '50%', background: '#3A2A12', color: '#F2B84B', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 900, fontSize: '20px' }}>!</span>
-          <h2 id="cost-title" style={{ margin: 0, fontFamily: "'Noto Serif KR', serif", fontSize: '22px' }}>과금 안내</h2>
+          <h2 id="cost-title" style={{ margin: 0, fontFamily: 'var(--font)', fontSize: '22px' }}>과금 안내</h2>
         </div>
         <div id="cost-desc" style={{ fontSize: '15px', lineHeight: 1.6, color: '#D8D2C4' }}>
           <p style={{ margin: '0 0 12px' }}>

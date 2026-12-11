@@ -13,7 +13,10 @@
 .st{border-collapse:separate;border-spacing:0;overflow:clip;width:100%}
 a:hover{color:#F2B84B}
 a{color:#EDE6D6;text-decoration:none}
-body{margin:0;background:#101218}
+/* 로고 글자 妖 는 Pretendard에 없어 Pretendard JP(OFL)에서 그 글자가 든 조각만 가져온다 */
+@font-face{font-family:'Pretendard JP Variable';font-weight:45 920;font-style:normal;font-display:swap;src:url(./assets/fonts/PretendardJP-yo.woff2) format('woff2-variations');unicode-range:U+5996}
+:root{--font:'Pretendard Variable','Pretendard JP Variable',Pretendard,-apple-system,BlinkMacSystemFont,system-ui,'Apple SD Gothic Neo','Malgun Gothic',sans-serif}
+body{margin:0;background:#101218;font-family:var(--font)}
 input,select,textarea{font:inherit}
 button:disabled{opacity:.5;cursor:not-allowed!important}
 @keyframes yk-pulse{0%,100%{opacity:.3}50%{opacity:1}}

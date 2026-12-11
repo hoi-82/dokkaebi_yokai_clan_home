@@ -6,14 +6,14 @@ import Header from '../components/Header';
 
 export default function BoardView({ v }: { v: any }) {
   return (
-    <div style={{ minHeight: "100vh", background: "#101218", color: "#EDE6D6", fontFamily: "'Noto Sans KR', sans-serif", fontSize: "16px", lineHeight: "1.6", display: "flex", flexDirection: "column" }}>
+    <div style={{ minHeight: "100vh", background: "#101218", color: "#EDE6D6", fontFamily: 'var(--font)', fontSize: "16px", lineHeight: "1.6", display: "flex", flexDirection: "column" }}>
       <Header active="게시판" role={v.role} />
       {' '}
       <section style={{ borderBottom: "1px solid #2A2E3A" }}>
         <div style={{ maxWidth: "1240px", margin: "0 auto", padding: "56px 32px 40px", display: "flex", flexDirection: "column", gap: "10px" }}>
           <p style={{ margin: "0", fontSize: "13px", letterSpacing: "0.3em", color: "#F2B84B", fontWeight: "700" }}>BOARD · 공지 포함</p>
           {' '}
-          <h1 style={{ margin: "0", fontFamily: "'Noto Serif KR', serif", fontWeight: "900", fontSize: "44px", lineHeight: "1.2" }}>게시판</h1>
+          <h1 style={{ margin: "0", fontFamily: 'var(--font)', fontWeight: "900", fontSize: "44px", lineHeight: "1.2" }}>게시판</h1>
           {' '}
           <p style={{ margin: "0", maxWidth: "640px", color: "#B9B3A5" }}>공지와 문파원 글을 한곳에서 봅니다. 공지는 항상 맨 위에 고정됩니다. 글쓰기는 문주 · 부문주 · 관리자만 할 수 있습니다.</p>
         </div>
@@ -138,7 +138,7 @@ export default function BoardView({ v }: { v: any }) {
               <div style={{ borderTop: "2px solid #EDE6D6", borderBottom: "1px solid #2A2E3A", padding: "24px 0", display: "flex", flexDirection: "column", gap: "10px" }}>
                 <span style={{ alignSelf: "flex-start", fontSize: "12px", fontWeight: "700", color: v.cur.color, border: `1px solid ${v.cur.color}`, borderRadius: "4px", padding: "2px 10px" }}>{v.cur.cat}</span>
                 {' '}
-                <h2 style={{ margin: "0", fontFamily: "'Noto Serif KR', serif", fontSize: "30px", lineHeight: "1.35" }}>{v.cur.title}</h2>
+                <h2 style={{ margin: "0", fontFamily: 'var(--font)', fontSize: "30px", lineHeight: "1.35" }}>{v.cur.title}</h2>
                 {' '}
                 <div style={{ fontSize: "14px", color: "#8F8A7E" }}>{v.cur.author}{" · "}{v.cur.date}{" · 조회 "}{v.cur.views}</div>
               </div>

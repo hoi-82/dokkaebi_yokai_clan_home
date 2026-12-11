@@ -6,14 +6,14 @@ import Header from '../components/Header';
 
 export default function BusView({ v }: { v: any }) {
   return (
-    <div style={{ minHeight: "100vh", background: "#101218", color: "#EDE6D6", fontFamily: "'Noto Sans KR', sans-serif", fontSize: "16px", lineHeight: "1.6", display: "flex", flexDirection: "column" }}>
+    <div style={{ minHeight: "100vh", background: "#101218", color: "#EDE6D6", fontFamily: 'var(--font)', fontSize: "16px", lineHeight: "1.6", display: "flex", flexDirection: "column" }}>
       <Header active="레이드 버스" role={v.role} />
       {' '}
       <section style={{ borderBottom: "1px solid #2A2E3A" }}>
         <div style={{ maxWidth: "1240px", margin: "0 auto", padding: "56px 32px 40px", display: "flex", flexDirection: "column", gap: "10px" }}>
           <p style={{ margin: "0", fontSize: "13px", letterSpacing: "0.3em", color: "#F2B84B", fontWeight: "700" }}>RAID BUS</p>
           {' '}
-          <h1 style={{ margin: "0", fontFamily: "'Noto Serif KR', serif", fontWeight: "900", fontSize: "44px", lineHeight: "1.2" }}>레이드 버스</h1>
+          <h1 style={{ margin: "0", fontFamily: 'var(--font)', fontWeight: "900", fontSize: "44px", lineHeight: "1.2" }}>레이드 버스</h1>
           {' '}
           <p style={{ margin: "0", maxWidth: "640px", color: "#B9B3A5" }}>
             남은 레이드 횟수가 보이는 이미지를 올리고 10P로 탑승합니다. 버스는 1타임에 1판이고 기사는 최대 3명입니다. 운행이 끝나면 기사가 보상 화면을 올리고 완료 처리하며, 기사마다 1P를 받습니다.
@@ -25,7 +25,7 @@ export default function BusView({ v }: { v: any }) {
         <div style={{ display: "flex", flexWrap: "wrap", gap: "40px", alignItems: "flex-start" }}>
           <section style={{ flex: "999 1 640px", minWidth: "0" }}>
             <div style={{ display: "flex", flexWrap: "wrap", gap: "12px", justifyContent: "space-between", alignItems: "center", borderBottom: "2px solid #EDE6D6", paddingBottom: "12px" }}>
-              <h2 style={{ margin: "0", fontFamily: "'Noto Serif KR', serif", fontSize: "26px" }}>운행표</h2>
+              <h2 style={{ margin: "0", fontFamily: 'var(--font)', fontSize: "26px" }}>운행표</h2>
               {' '}
               <div style={{ display: "flex", alignItems: "center", gap: "16px" }}>
                 <span style={{ fontSize: "14px", color: "#8F8A7E" }}>탑승 1회 10P · 완료 시 기사 1인당 +1P</span>
@@ -43,7 +43,7 @@ export default function BusView({ v }: { v: any }) {
                 <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "16px 24px", padding: "18px 0", borderBottom: "1px solid #2A2E3A" }}>
                   <div style={{ flex: "none", width: "96px" }}>
                     <div style={{ fontSize: "13px", color: "#8F8A7E" }}>{b.day}</div>
-                    <div style={{ fontFamily: "'Noto Serif KR', serif", fontSize: "22px", fontWeight: "700" }}>{b.time}</div>
+                    <div style={{ fontFamily: 'var(--font)', fontSize: "22px", fontWeight: "700" }}>{b.time}</div>
                   </div>
                   {' '}
                   <div style={{ flex: "1 1 200px", minWidth: "0" }}>
@@ -87,7 +87,7 @@ export default function BusView({ v }: { v: any }) {
             <div style={{ background: "#1A1D26", border: "1px solid #2A2E3A", borderRadius: "8px", padding: "24px" }}>
               <div style={{ fontSize: "14px", color: "#8F8A7E" }}>{v.myName} 님의 포인트</div>
               {' '}
-              <div style={{ fontFamily: "'Noto Serif KR', serif", fontSize: "48px", fontWeight: "900", color: "#F2B84B", lineHeight: "1.2" }}>{v.myPoints}P</div>
+              <div style={{ fontFamily: 'var(--font)', fontSize: "48px", fontWeight: "900", color: "#F2B84B", lineHeight: "1.2" }}>{v.myPoints}P</div>
               {' '}
               <div style={{ fontSize: "14px", color: "#B9B3A5" }}>{"지금 "}{v.myRides}회 탑승할 수 있습니다.</div>
             </div>
@@ -116,7 +116,7 @@ export default function BusView({ v }: { v: any }) {
               <div role="dialog" aria-modal="true" aria-label="버스 개설" style={{ width: "100%", maxWidth: "560px", maxHeight: "calc(100vh - 48px)", overflowY: "auto", boxSizing: "border-box", background: "#1A1D26", border: "1px solid #4A5062", borderRadius: "12px", padding: "28px 32px", boxShadow: "0 24px 64px rgba(0, 0, 0, 0.5)", display: "flex", flexDirection: "column", gap: "20px" }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
                   <div>
-                    <h2 style={{ margin: "0", fontFamily: "'Noto Serif KR', serif", fontSize: "24px" }}>버스 개설</h2>
+                    <h2 style={{ margin: "0", fontFamily: 'var(--font)', fontSize: "24px" }}>버스 개설</h2>
                     <p style={{ margin: "2px 0 0", fontSize: "13px", color: "#8F8A7E" }}>기사 · 부문주 · 문주 · 관리자</p>
                   </div>
                   {' '}
@@ -251,7 +251,7 @@ export default function BusView({ v }: { v: any }) {
               <div role="dialog" aria-modal="true" aria-label="탑승 신청" style={{ width: "100%", maxWidth: "560px", maxHeight: "calc(100vh - 48px)", overflowY: "auto", boxSizing: "border-box", background: "#1A1D26", border: "1px solid #4A5062", borderRadius: "12px", padding: "28px 32px", boxShadow: "0 24px 64px rgba(0, 0, 0, 0.5)", display: "flex", flexDirection: "column", gap: "20px" }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
                   <div>
-                    <h2 style={{ margin: "0", fontFamily: "'Noto Serif KR', serif", fontSize: "24px" }}>탑승 신청</h2>
+                    <h2 style={{ margin: "0", fontFamily: 'var(--font)', fontSize: "24px" }}>탑승 신청</h2>
                     <p style={{ margin: "2px 0 0", fontSize: "13px", color: "#8F8A7E" }}>남은 레이드 횟수가 보이는 이미지를 올려 주세요</p>
                   </div>
                   {' '}
@@ -261,7 +261,7 @@ export default function BusView({ v }: { v: any }) {
                 </div>
                 {' '}
                 <div style={{ display: "flex", gap: "20px", alignItems: "center", padding: "14px 16px", background: "#101218", borderRadius: "8px" }}>
-                  <div style={{ fontFamily: "'Noto Serif KR', serif", fontSize: "20px", fontWeight: "700" }}>{v.cur.time}</div>
+                  <div style={{ fontFamily: 'var(--font)', fontSize: "20px", fontWeight: "700" }}>{v.cur.time}</div>
                   {' '}
                   <div style={{ fontSize: "14px" }}>
                     <div style={{ fontWeight: "700" }}>{v.cur.day}{" · "}{v.cur.raid}</div>
@@ -315,7 +315,7 @@ export default function BusView({ v }: { v: any }) {
               <div role="dialog" aria-modal="true" aria-label="운행 완료 처리" style={{ width: "100%", maxWidth: "560px", maxHeight: "calc(100vh - 48px)", overflowY: "auto", boxSizing: "border-box", background: "#1A1D26", border: "1px solid #4A5062", borderRadius: "12px", padding: "28px 32px", boxShadow: "0 24px 64px rgba(0, 0, 0, 0.5)", display: "flex", flexDirection: "column", gap: "20px" }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
                   <div>
-                    <h2 style={{ margin: "0", fontFamily: "'Noto Serif KR', serif", fontSize: "24px" }}>운행 완료 처리</h2>
+                    <h2 style={{ margin: "0", fontFamily: 'var(--font)', fontSize: "24px" }}>운행 완료 처리</h2>
                     <p style={{ margin: "2px 0 0", fontSize: "13px", color: "#8F8A7E" }}>기사 · 부문주 · 문주 · 관리자</p>
                   </div>
                   {' '}
@@ -325,7 +325,7 @@ export default function BusView({ v }: { v: any }) {
                 </div>
                 {' '}
                 <div style={{ display: "flex", gap: "20px", alignItems: "center", padding: "14px 16px", background: "#101218", borderRadius: "8px" }}>
-                  <div style={{ fontFamily: "'Noto Serif KR', serif", fontSize: "20px", fontWeight: "700" }}>{v.cur.time}</div>
+                  <div style={{ fontFamily: 'var(--font)', fontSize: "20px", fontWeight: "700" }}>{v.cur.time}</div>
                   {' '}
                   <div style={{ fontSize: "14px" }}>
                     <div style={{ fontWeight: "700" }}>{v.cur.day}{" · "}{v.cur.raid}</div>

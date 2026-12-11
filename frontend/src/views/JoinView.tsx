@@ -7,14 +7,14 @@ import Header from '../components/Header';
 
 export default function JoinView({ v }: { v: any }) {
   return (
-    <div style={{ minHeight: "100vh", background: "#101218", color: "#EDE6D6", fontFamily: "'Noto Sans KR', sans-serif", fontSize: "16px", lineHeight: "1.6", display: "flex", flexDirection: "column" }}>
+    <div style={{ minHeight: "100vh", background: "#101218", color: "#EDE6D6", fontFamily: 'var(--font)', fontSize: "16px", lineHeight: "1.6", display: "flex", flexDirection: "column" }}>
       <Header active="" />
       {' '}
       <section style={{ borderBottom: "1px solid #2A2E3A" }}>
         <div style={{ maxWidth: "1240px", margin: "0 auto", padding: "56px 32px 40px", display: "flex", flexDirection: "column", gap: "10px" }}>
           <p style={{ margin: "0", fontSize: "13px", letterSpacing: "0.3em", color: "#F2B84B", fontWeight: "700" }}>JOIN · 요괴</p>
           {' '}
-          <h1 style={{ margin: "0", fontFamily: "'Noto Serif KR', serif", fontWeight: "900", fontSize: "44px", lineHeight: "1.2" }}>함께 하실 도사를 모집합니다.</h1>
+          <h1 style={{ margin: "0", fontFamily: 'var(--font)', fontWeight: "900", fontSize: "44px", lineHeight: "1.2" }}>함께 하실 도사를 모집합니다.</h1>
           {' '}
           <p style={{ margin: "0", maxWidth: "640px", color: "#B9B3A5" }}>디스코드로 로그인한 뒤 신청서를 남기시면 운영진이 확인합니다. * 표시는 필수 항목입니다.</p>
         </div>
@@ -28,7 +28,7 @@ export default function JoinView({ v }: { v: any }) {
                 <section aria-labelledby="start-title" style={{ background: "#1A1D26", border: "1px solid #2A2E3A", borderRadius: "12px", padding: "48px 40px", display: "flex", flexDirection: "column", alignItems: "center", gap: "20px", textAlign: "center" }}>
                   <img src="/img/logo.png" alt="" width="64" height="64" style={{ width: "64px", height: "64px", borderRadius: "10px" }} />
                   {' '}
-                  <h2 id="start-title" style={{ margin: "0", fontFamily: "'Noto Serif KR', serif", fontSize: "26px" }}>가입 신청은 디스코드 계정으로 시작합니다</h2>
+                  <h2 id="start-title" style={{ margin: "0", fontFamily: 'var(--font)', fontSize: "26px" }}>가입 신청은 디스코드 계정으로 시작합니다</h2>
                   {' '}
                   <p style={{ margin: "0", maxWidth: "460px", color: "#B9B3A5" }}>디스코드로 로그인한 뒤 신청서를 쓰면 운영진이 확인합니다. 홈페이지 아이디와 비밀번호는 따로 만들지 않아요.</p>
                   {' '}
@@ -66,7 +66,7 @@ export default function JoinView({ v }: { v: any }) {
                     <button type="button" onClick={v.switchAccount} style={{ flex: "none", minHeight: "40px", padding: "0 14px", background: "transparent", border: "1px solid #4A5062", borderRadius: "6px", color: "#EDE6D6", fontSize: "14px", cursor: "pointer" }}>다른 계정으로</button>
                   </div>
                   {' '}
-                  <h3 style={{ margin: "8px 0 4px", fontFamily: "'Noto Serif KR', serif", fontSize: "20px", gridColumn: "1 / -1" }}>캐릭터 정보</h3>
+                  <h3 style={{ margin: "8px 0 4px", fontFamily: 'var(--font)', fontSize: "20px", gridColumn: "1 / -1" }}>캐릭터 정보</h3>
                   {' '}
                   <label style={{ display: "flex", flexDirection: "column", gap: "6px", fontSize: "14px", color: "#B9B3A5" }}>
                     캐릭터 닉네임 *
@@ -128,7 +128,7 @@ export default function JoinView({ v }: { v: any }) {
                     <span style={{ fontSize: "14px", color: "#8F8A7E" }}>{v.app.createdText}</span>
                   </div>
                   {' '}
-                  <h2 id="pending-title" style={{ margin: "0", fontFamily: "'Noto Serif KR', serif", fontSize: "26px" }}>신청서를 검토하고 있어요</h2>
+                  <h2 id="pending-title" style={{ margin: "0", fontFamily: 'var(--font)', fontSize: "26px" }}>신청서를 검토하고 있어요</h2>
                   {' '}
                   <p style={{ margin: "0", color: "#B9B3A5" }}>
                     운영진이 확인하고 승인하면 게임에서 문파 초대를 보내 드립니다. 승인되기 전에는 공개 페이지만 볼 수 있고, 승인되면 같은 디스코드 계정으로 문파원 기능을 바로 쓸 수 있어요.
@@ -165,7 +165,7 @@ export default function JoinView({ v }: { v: any }) {
           {' '}
           <aside style={{ flex: "1 1 320px", minWidth: "0", display: "flex", flexDirection: "column", gap: "32px" }}>
             <section>
-              <h2 style={{ margin: "0 0 12px", fontFamily: "'Noto Serif KR', serif", fontSize: "22px", borderBottom: "2px solid #EDE6D6", paddingBottom: "10px" }}>가입 조건</h2>
+              <h2 style={{ margin: "0 0 12px", fontFamily: 'var(--font)', fontSize: "22px", borderBottom: "2px solid #EDE6D6", paddingBottom: "10px" }}>가입 조건</h2>
               {' '}
               <ul style={{ margin: "0", paddingLeft: "20px", color: "#B9B3A5", display: "flex", flexDirection: "column", gap: "8px" }}>
                 {(v.conditions as string[]).map((c) => <li key={c}>{c}</li>)}
@@ -173,7 +173,7 @@ export default function JoinView({ v }: { v: any }) {
             </section>
             {' '}
             <section>
-              <h2 style={{ margin: "0 0 12px", fontFamily: "'Noto Serif KR', serif", fontSize: "22px", borderBottom: "2px solid #EDE6D6", paddingBottom: "10px" }}>가입 절차</h2>
+              <h2 style={{ margin: "0 0 12px", fontFamily: 'var(--font)', fontSize: "22px", borderBottom: "2px solid #EDE6D6", paddingBottom: "10px" }}>가입 절차</h2>
               {' '}
               <ol style={{ margin: "0", padding: "0", listStyle: "none" }}>
                 {(v.steps as any[]).map((s: any, i_s: number) => (

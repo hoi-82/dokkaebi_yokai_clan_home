@@ -8,14 +8,14 @@ import YoMark from '../components/YoMark';
 
 export default function MemberDetailView({ v }: { v: any }) {
   return (
-    <div style={{ minHeight: "100vh", background: "#101218", color: "#EDE6D6", fontFamily: "'Noto Sans KR', sans-serif", fontSize: "16px", lineHeight: "1.6", display: "flex", flexDirection: "column" }}>
+    <div style={{ minHeight: "100vh", background: "#101218", color: "#EDE6D6", fontFamily: 'var(--font)', fontSize: "16px", lineHeight: "1.6", display: "flex", flexDirection: "column" }}>
       <Header active="문파원" role={v.role} />
       {' '}
       <section style={{ borderBottom: "1px solid #2A2E3A" }}>
         <div style={{ maxWidth: "1240px", margin: "0 auto", padding: "56px 32px 40px", display: "flex", flexDirection: "column", gap: "10px" }}>
           <p style={{ margin: "0", fontSize: "13px", letterSpacing: "0.3em", color: "#F2B84B", fontWeight: "700" }}>MEMBER</p>
           {' '}
-          <h1 style={{ margin: "0", fontFamily: "'Noto Serif KR', serif", fontWeight: "900", fontSize: "44px", lineHeight: "1.2" }}>문파원 정보</h1>
+          <h1 style={{ margin: "0", fontFamily: 'var(--font)', fontWeight: "900", fontSize: "44px", lineHeight: "1.2" }}>문파원 정보</h1>
           {' '}
           <p style={{ margin: "0", maxWidth: "640px", color: "#B9B3A5" }}>전투력 추이와 도술 현황입니다. 본인은 계열 레벨과 가진 도술의 돌파 단계를 직접 입력하고 저장할 수 있습니다.</p>
         </div>
@@ -25,7 +25,7 @@ export default function MemberDetailView({ v }: { v: any }) {
         <>
           <main style={{ flex: "1", width: "100%", maxWidth: "1240px", boxSizing: "border-box", margin: "0 auto", padding: "48px 32px 96px" }}>
             <div role="alert" style={{ maxWidth: "560px", margin: "24px auto", padding: "40px 32px", background: "#1A1D26", border: "1px solid #2A2E3A", borderRadius: "12px", textAlign: "center", display: "flex", flexDirection: "column", alignItems: "center", gap: "12px" }}>
-              <h2 style={{ margin: "0", fontFamily: "'Noto Serif KR', serif", fontSize: "24px" }}>로그인이 필요합니다</h2>
+              <h2 style={{ margin: "0", fontFamily: 'var(--font)', fontSize: "24px" }}>로그인이 필요합니다</h2>
               {' '}
               <p style={{ margin: "0", color: "#B9B3A5" }}>문파원 상세 정보(전투력 추이 · 도술)는 로그인한 문파원만 볼 수 있습니다. 명부는 로그인 없이도 볼 수 있습니다.</p>
               {' '}
@@ -60,7 +60,7 @@ export default function MemberDetailView({ v }: { v: any }) {
                 {' '}
                 <div>
                   <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
-                    <span style={{ fontFamily: "'Noto Serif KR', serif", fontSize: "32px", fontWeight: "900" }}>{v.name}</span>
+                    <span style={{ fontFamily: 'var(--font)', fontSize: "32px", fontWeight: "900" }}>{v.name}</span>
                     <span style={{ fontSize: "12px", fontWeight: "700", padding: "2px 10px", borderRadius: "10px", background: v.roleColor, color: "#101218" }}>{v.roleLabel}</span>
                   </div>
                   {' '}
@@ -71,24 +71,24 @@ export default function MemberDetailView({ v }: { v: any }) {
               <div style={{ display: "flex", gap: "40px" }}>
                 <div>
                   <div style={{ fontSize: "13px", color: "#8F8A7E" }}>전투력</div>
-                  <div style={{ fontFamily: "'Noto Serif KR', serif", fontSize: "30px", fontWeight: "700" }}>{v.nowPower}</div>
+                  <div style={{ fontFamily: 'var(--font)', fontSize: "30px", fontWeight: "700" }}>{v.nowPower}</div>
                 </div>
                 {' '}
                 <div>
                   <div style={{ fontSize: "13px", color: "#8F8A7E" }}>문파 순위</div>
-                  <div style={{ fontFamily: "'Noto Serif KR', serif", fontSize: "30px", fontWeight: "700" }}>{v.rankText}</div>
+                  <div style={{ fontFamily: 'var(--font)', fontSize: "30px", fontWeight: "700" }}>{v.rankText}</div>
                 </div>
                 {' '}
                 <div>
                   <div style={{ fontSize: "13px", color: "#8F8A7E" }}>포인트</div>
-                  <div style={{ fontFamily: "'Noto Serif KR', serif", fontSize: "30px", fontWeight: "700", color: "#F2B84B" }}>{v.points}P</div>
+                  <div style={{ fontFamily: 'var(--font)', fontSize: "30px", fontWeight: "700", color: "#F2B84B" }}>{v.points}P</div>
                 </div>
               </div>
             </div>
             {' '}
             <section style={{ marginTop: "40px" }}>
               <div style={{ display: "flex", flexWrap: "wrap", gap: "12px", justifyContent: "space-between", alignItems: "baseline", marginBottom: "8px" }}>
-                <h2 style={{ margin: "0", fontFamily: "'Noto Serif KR', serif", fontSize: "24px" }}>
+                <h2 style={{ margin: "0", fontFamily: 'var(--font)', fontSize: "24px" }}>
                   {"전투력 추이 "}
                   <span style={{ fontSize: "14px", color: "#8F8A7E", fontWeight: "500" }}>동기화할 때마다 기록</span>
                 </h2>
@@ -133,7 +133,7 @@ export default function MemberDetailView({ v }: { v: any }) {
                       <div style={{ position: "absolute", transform: `translate(${v.hov.shift}, -110%)`, left: v.hov.left, top: v.hov.top, background: "#232734", border: "1px solid #4A5062", borderRadius: "6px", padding: "8px 12px", whiteSpace: "nowrap", pointerEvents: "none" }}>
                         <div style={{ fontSize: "12px", color: "#B9B3A5" }}>{v.hov.date}</div>
                         {' '}
-                        <div style={{ fontFamily: "'Noto Serif KR', serif", fontSize: "18px", fontWeight: "700" }}>{v.hov.value}</div>
+                        <div style={{ fontFamily: 'var(--font)', fontSize: "18px", fontWeight: "700" }}>{v.hov.value}</div>
                         {' '}
                         <div style={{ fontSize: "12px", color: "#B9B3A5" }}>{v.hov.delta}</div>
                       </div>
@@ -177,7 +177,7 @@ export default function MemberDetailView({ v }: { v: any }) {
             {' '}
             <section style={{ marginTop: "48px" }}>
               <div style={{ display: "flex", flexWrap: "wrap", gap: "12px", justifyContent: "space-between", alignItems: "center", borderBottom: "2px solid #EDE6D6", paddingBottom: "12px" }}>
-                <h2 style={{ margin: "0", fontFamily: "'Noto Serif KR', serif", fontSize: "24px" }}>
+                <h2 style={{ margin: "0", fontFamily: 'var(--font)', fontSize: "24px" }}>
                   {"도술 "}
                   <span style={{ fontSize: "14px", color: "#8F8A7E", fontWeight: "500" }}>{"보유 "}{v.ownedCount}{" / "}{v.totalCount}{" · 마지막 저장 "}{v.savedAt}</span>
                 </h2>
@@ -273,9 +273,9 @@ export default function MemberDetailView({ v }: { v: any }) {
                           </span>
                           {' '}
                           <div style={{ minWidth: "0" }}>
-                            <h3 style={{ margin: "0", fontFamily: "'Noto Serif KR', serif", fontSize: "21px", fontWeight: "700", lineHeight: "1.3" }}>
+                            <h3 style={{ margin: "0", fontFamily: 'var(--font)', fontSize: "21px", fontWeight: "700", lineHeight: "1.3" }}>
                               {st.name}{" "}
-                              <span style={{ fontFamily: "'Noto Sans KR', sans-serif", fontSize: "12px", fontWeight: "500", color: "#8F8A7E" }}>{st.group}</span>
+                              <span style={{ fontFamily: 'var(--font)', fontSize: "12px", fontWeight: "500", color: "#8F8A7E" }}>{st.group}</span>
                             </h3>
                             {' '}
                             <div style={{ fontSize: "13px", color: "#F2B84B", fontWeight: "700" }}>{st.tag}</div>
@@ -288,7 +288,7 @@ export default function MemberDetailView({ v }: { v: any }) {
                           <>
                             <div style={{ display: "flex", alignItems: "baseline", gap: "8px" }}>
                               <span style={{ fontSize: "13px", color: "#8F8A7E" }}>계열 레벨</span>
-                              <span style={{ fontFamily: "'Noto Serif KR', serif", fontSize: "26px", fontWeight: "700", color: st.lvColor }}>{st.levelText}</span>
+                              <span style={{ fontFamily: 'var(--font)', fontSize: "26px", fontWeight: "700", color: st.lvColor }}>{st.levelText}</span>
                               <span style={{ fontSize: "13px", color: "#B9B3A5" }}>{"· 보유 "}{st.owned}/{st.total}</span>
                             </div>
                           </>
@@ -376,7 +376,7 @@ export default function MemberDetailView({ v }: { v: any }) {
             </section>
             {' '}
             <section style={{ marginTop: "48px" }}>
-              <h2 style={{ margin: "0 0 8px", fontFamily: "'Noto Serif KR', serif", fontSize: "24px", borderBottom: "2px solid #EDE6D6", paddingBottom: "12px" }}>닉네임 이력</h2>
+              <h2 style={{ margin: "0 0 8px", fontFamily: 'var(--font)', fontSize: "24px", borderBottom: "2px solid #EDE6D6", paddingBottom: "12px" }}>닉네임 이력</h2>
               {' '}
               {(v.nicknames as any[]).map((n: any, i_n: number) => (
                 <div key={i_n} style={{ display: "flex", gap: "16px", padding: "12px 0", borderBottom: "1px solid #2A2E3A", fontSize: "14px" }}>
@@ -408,7 +408,7 @@ export default function MemberDetailView({ v }: { v: any }) {
                 <div role="dialog" aria-modal="true" aria-label="캐릭터 이미지" style={{ width: "100%", maxWidth: "760px", maxHeight: "calc(100vh - 48px)", overflowY: "auto", boxSizing: "border-box", background: "#1A1D26", border: "1px solid #4A5062", borderRadius: "12px", padding: "28px 32px", boxShadow: "0 24px 64px rgba(0, 0, 0, 0.5)", display: "flex", flexDirection: "column", gap: "20px" }}>
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
                     <div>
-                      <h2 style={{ margin: "0", fontFamily: "'Noto Serif KR', serif", fontSize: "24px" }}>캐릭터 이미지</h2>
+                      <h2 style={{ margin: "0", fontFamily: 'var(--font)', fontSize: "24px" }}>캐릭터 이미지</h2>
                       <p style={{ margin: "2px 0 0", fontSize: "13px", color: "#8F8A7E" }}>게임 화면을 캡처해 올리고, 캐릭터를 네모 안에 맞춰 주세요.</p>
                     </div>
                     {' '}

@@ -6,14 +6,14 @@ import Header from '../components/Header';
 
 export default function LoginView({ v }: { v: any }) {
   return (
-    <div style={{ minHeight: "100vh", background: "#101218", color: "#EDE6D6", fontFamily: "'Noto Sans KR', sans-serif", fontSize: "16px", lineHeight: "1.6", display: "flex", flexDirection: "column" }}>
+    <div style={{ minHeight: "100vh", background: "#101218", color: "#EDE6D6", fontFamily: 'var(--font)', fontSize: "16px", lineHeight: "1.6", display: "flex", flexDirection: "column" }}>
       <Header active="" />
       {' '}
       <section style={{ borderBottom: "1px solid #2A2E3A" }}>
         <div style={{ maxWidth: "1240px", margin: "0 auto", padding: "56px 32px 40px", display: "flex", flexDirection: "column", gap: "10px" }}>
           <p style={{ margin: "0", fontSize: "13px", letterSpacing: "0.3em", color: "#F2B84B", fontWeight: "700" }}>LOGIN</p>
           {' '}
-          <h1 style={{ margin: "0", fontFamily: "'Noto Serif KR', serif", fontWeight: "900", fontSize: "44px", lineHeight: "1.2" }}>로그인</h1>
+          <h1 style={{ margin: "0", fontFamily: 'var(--font)', fontWeight: "900", fontSize: "44px", lineHeight: "1.2" }}>로그인</h1>
           {' '}
           <p style={{ margin: "0", maxWidth: "640px", color: "#B9B3A5" }}>디스코드 계정으로 로그인합니다. 문파원 전용 기능(레이드 버스 신청, 문파원 상세 등)은 로그인 후 쓸 수 있습니다.</p>
         </div>
@@ -25,7 +25,7 @@ export default function LoginView({ v }: { v: any }) {
             <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "12px" }}>
               <img src="/img/logo.png" alt="요괴 문파 문장" width="72" height="72" style={{ width: "72px", height: "72px", borderRadius: "10px" }} />
               {' '}
-              <h2 id="login-title" style={{ margin: "0", fontFamily: "'Noto Serif KR', serif", fontSize: "24px", fontWeight: "900" }}>요괴 문파원 로그인</h2>
+              <h2 id="login-title" style={{ margin: "0", fontFamily: 'var(--font)', fontSize: "24px", fontWeight: "900" }}>요괴 문파원 로그인</h2>
             </div>
             {' '}
             {v.error ? <p role="alert" style={{ margin: "0", padding: "12px 16px", borderRadius: "8px", background: "#3A1A1A", border: "1px solid #E2604E", color: "#EDE6D6", fontSize: "14px" }}>{v.error}</p> : null}

@@ -8,7 +8,7 @@ import YoMark from '../components/YoMark';
 
 export default function MainView({ v }: { v: any }) {
   return (
-    <div style={{ minHeight: "100vh", background: "#101218", color: "#EDE6D6", fontFamily: "'Noto Sans KR', sans-serif", fontSize: "16px", lineHeight: "1.6" }}>
+    <div style={{ minHeight: "100vh", background: "#101218", color: "#EDE6D6", fontFamily: 'var(--font)', fontSize: "16px", lineHeight: "1.6" }}>
       <Header active="" role={v.role} />
       {' '}
       <section id="top" style={{ position: "relative", overflow: "hidden", borderBottom: "1px solid #2A2E3A" }}>
@@ -27,7 +27,7 @@ export default function MainView({ v }: { v: any }) {
             <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
               <p style={{ margin: "0", fontSize: "14px", letterSpacing: "0.3em", color: v.accent, fontWeight: "700" }}>도깨비의 세계 · 소운1 서버</p>
               {' '}
-              <h1 style={{ margin: "0", fontFamily: "'Noto Serif KR', serif", fontWeight: "900", fontSize: "clamp(40px, 5vw, 64px)", lineHeight: "1.15" }}>요괴 문파</h1>
+              <h1 style={{ margin: "0", fontFamily: 'var(--font)', fontWeight: "900", fontSize: "clamp(40px, 5vw, 64px)", lineHeight: "1.15" }}>요괴 문파</h1>
             </div>
           </div>
           {' '}
@@ -38,7 +38,7 @@ export default function MainView({ v }: { v: any }) {
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))", gap: "0", marginTop: "0", maxWidth: "880px", borderTop: "1px solid #2A2E3A" }}>
             <div style={{ padding: "20px 20px 0 0" }}>
               <div style={{ fontSize: "13px", color: "#8F8A7E" }}>문파원</div>
-              <div style={{ fontFamily: "'Noto Serif KR', serif", fontSize: "28px", fontWeight: "700" }}>
+              <div style={{ fontFamily: 'var(--font)', fontSize: "28px", fontWeight: "700" }}>
                 {v.stats.memberCount}
                 <span style={{ fontSize: "16px", color: "#8F8A7E" }}>{" 명"}</span>
               </div>
@@ -46,17 +46,17 @@ export default function MainView({ v }: { v: any }) {
             {' '}
             <div style={{ padding: "20px 20px 0 0" }}>
               <div style={{ fontSize: "13px", color: "#8F8A7E" }}>최고 전투력</div>
-              <div style={{ fontFamily: "'Noto Serif KR', serif", fontSize: "28px", fontWeight: "700" }}>{v.stats.topPower}</div>
+              <div style={{ fontFamily: 'var(--font)', fontSize: "28px", fontWeight: "700" }}>{v.stats.topPower}</div>
             </div>
             {' '}
             <div style={{ padding: "20px 20px 0 0" }}>
               <div style={{ fontSize: "13px", color: "#8F8A7E" }}>창설일</div>
-              <div style={{ fontFamily: "'Noto Serif KR', serif", fontSize: "28px", fontWeight: "700" }}>{v.stats.foundedAt}</div>
+              <div style={{ fontFamily: 'var(--font)', fontSize: "28px", fontWeight: "700" }}>{v.stats.foundedAt}</div>
             </div>
             {' '}
             <div style={{ padding: "20px 20px 0 0" }}>
               <div style={{ fontSize: "13px", color: "#8F8A7E" }}>문주</div>
-              <div style={{ fontFamily: "'Noto Serif KR', serif", fontSize: "28px", fontWeight: "700" }}>{v.stats.master}</div>
+              <div style={{ fontFamily: 'var(--font)', fontSize: "28px", fontWeight: "700" }}>{v.stats.master}</div>
             </div>
           </div>
         </div>
@@ -65,7 +65,7 @@ export default function MainView({ v }: { v: any }) {
       <main style={{ maxWidth: "1240px", margin: "0 auto", padding: "80px 32px", display: "flex", flexDirection: "column", gap: "96px" }}>
         <section id="mvp" aria-labelledby="mvp-title">
           <div style={{ display: "flex", flexWrap: "wrap", gap: "8px 24px", justifyContent: "space-between", alignItems: "baseline", borderBottom: "2px solid #EDE6D6", paddingBottom: "12px" }}>
-            <h2 id="mvp-title" style={{ margin: "0", fontFamily: "'Noto Serif KR', serif", fontSize: "28px" }}>주간 MVP</h2>
+            <h2 id="mvp-title" style={{ margin: "0", fontFamily: 'var(--font)', fontSize: "28px" }}>주간 MVP</h2>
             {' '}
             <span style={{ fontSize: "14px", color: "#8F8A7E" }}>
               {v.mvpPeriod}{" · 주간 획득 포인트 · 다음 집계 "}
@@ -153,10 +153,10 @@ export default function MainView({ v }: { v: any }) {
                         </div>
                       </div>
                       {' '}
-                      <span aria-hidden="true" style={{ position: "absolute", left: "50%", bottom: "-14px", width: "32px", height: "32px", marginLeft: "-16px", borderRadius: "50%", background: m.medal, color: "#101218", fontFamily: "'Noto Serif KR', serif", fontSize: "16px", fontWeight: "900", lineHeight: "32px", textAlign: "center", boxShadow: "0 0 0 3px #101218" }}>{m.place}</span>
+                      <span aria-hidden="true" style={{ position: "absolute", left: "50%", bottom: "-14px", width: "32px", height: "32px", marginLeft: "-16px", borderRadius: "50%", background: m.medal, color: "#101218", fontFamily: 'var(--font)', fontSize: "16px", fontWeight: "900", lineHeight: "32px", textAlign: "center", boxShadow: "0 0 0 3px #101218" }}>{m.place}</span>
                     </div>
                     {' '}
-                    <div style={{ fontFamily: "'Noto Serif KR', serif", fontSize: `${m.nameSize}px`, fontWeight: "900", lineHeight: "1.3", textAlign: "center", maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                    <div style={{ fontFamily: 'var(--font)', fontSize: `${m.nameSize}px`, fontWeight: "900", lineHeight: "1.3", textAlign: "center", maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                       <span style={{ position: "absolute", width: "1px", height: "1px", overflow: "hidden", clip: "rect(0 0 0 0)" }}>{m.place}{"위 "}</span>
                       {m.name}
                     </div>
@@ -164,7 +164,7 @@ export default function MainView({ v }: { v: any }) {
                     <div style={{ fontSize: "13px", fontWeight: "700", color: m.rankColor, marginBottom: "14px" }}>{m.rank}</div>
                     {' '}
                     <div style={{ width: "100%", height: `${m.ph}px`, boxSizing: "border-box", background: "#1E212B", border: "1px solid #2A2E3A", borderBottom: "0", borderTop: `3px solid ${m.medal}`, borderRadius: "10px 10px 0 0", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-start", paddingTop: "14px" }}>
-                      <span style={{ fontFamily: "'Noto Serif KR', serif", fontSize: `${m.ptSize}px`, fontWeight: "900", lineHeight: "1", color: m.ptColor }}>
+                      <span style={{ fontFamily: 'var(--font)', fontSize: `${m.ptSize}px`, fontWeight: "900", lineHeight: "1", color: m.ptColor }}>
                         {m.points}
                         <span style={{ fontSize: "0.55em", marginLeft: "2px" }}>P</span>
                       </span>
@@ -181,7 +181,7 @@ export default function MainView({ v }: { v: any }) {
         <div style={{ display: "flex", flexWrap: "wrap", gap: "48px" }}>
           <section id="notice" style={{ flex: "999 1 560px", minWidth: "0" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", borderBottom: "2px solid #EDE6D6", paddingBottom: "12px" }}>
-              <h2 style={{ margin: "0", fontFamily: "'Noto Serif KR', serif", fontSize: "28px" }}>공지사항</h2>
+              <h2 style={{ margin: "0", fontFamily: 'var(--font)', fontSize: "28px" }}>공지사항</h2>
               {' '}
               <Link to="/board" style={{ fontSize: "14px", color: "#B9B3A5" }}>전체 보기 →</Link>
             </div>
@@ -201,7 +201,7 @@ export default function MainView({ v }: { v: any }) {
           {' '}
           <section id="schedule" style={{ flex: "1 1 340px", minWidth: "0" }}>
             <div style={{ borderBottom: "2px solid #EDE6D6", paddingBottom: "12px" }}>
-              <h2 style={{ margin: "0", fontFamily: "'Noto Serif KR', serif", fontSize: "28px" }}><Link to="/schedule">이번 주 일정 →</Link></h2>
+              <h2 style={{ margin: "0", fontFamily: 'var(--font)', fontSize: "28px" }}><Link to="/schedule">이번 주 일정 →</Link></h2>
             </div>
             {' '}
             {(v.events as any[]).map((e: any, i_e: number) => (
@@ -210,7 +210,7 @@ export default function MainView({ v }: { v: any }) {
                   <div style={{ flex: "none", width: "56px", textAlign: "center", background: "#1A1D26", borderRadius: "6px", padding: "8px 0" }}>
                     <div style={{ fontSize: "12px", color: v.accent, fontWeight: "700" }}>{e.dow}</div>
                     {' '}
-                    <div style={{ fontFamily: "'Noto Serif KR', serif", fontSize: "24px", fontWeight: "700", lineHeight: "1.2" }}>{e.day}</div>
+                    <div style={{ fontFamily: 'var(--font)', fontSize: "24px", fontWeight: "700", lineHeight: "1.2" }}>{e.day}</div>
                   </div>
                   {' '}
                   <div style={{ minWidth: "0" }}>
@@ -226,7 +226,7 @@ export default function MainView({ v }: { v: any }) {
         {' '}
         <section id="bus">
           <div style={{ display: "flex", flexWrap: "wrap", gap: "16px", justifyContent: "space-between", alignItems: "baseline", borderBottom: "2px solid #EDE6D6", paddingBottom: "12px" }}>
-            <h2 style={{ margin: "0", fontFamily: "'Noto Serif KR', serif", fontSize: "28px" }}><Link to="/bus">레이드 버스 →</Link></h2>
+            <h2 style={{ margin: "0", fontFamily: 'var(--font)', fontSize: "28px" }}><Link to="/bus">레이드 버스 →</Link></h2>
             {' '}
             <span style={{ fontSize: "14px", color: "#B9B3A5" }}>
               {"내 포인트 "}
@@ -242,7 +242,7 @@ export default function MainView({ v }: { v: any }) {
                   <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "16px 24px", padding: "16px 0", borderBottom: "1px solid #2A2E3A" }}>
                     <div style={{ flex: "none", width: "96px" }}>
                       <div style={{ fontSize: "13px", color: "#8F8A7E" }}>{b.day}</div>
-                      <div style={{ fontFamily: "'Noto Serif KR', serif", fontSize: "22px", fontWeight: "700" }}>{b.time}</div>
+                      <div style={{ fontFamily: 'var(--font)', fontSize: "22px", fontWeight: "700" }}>{b.time}</div>
                     </div>
                     {' '}
                     <div style={{ flex: "1 1 200px", minWidth: "0" }}>
@@ -265,7 +265,7 @@ export default function MainView({ v }: { v: any }) {
         {' '}
         <section id="members">
           <div style={{ display: "flex", flexWrap: "wrap", gap: "16px", justifyContent: "space-between", alignItems: "baseline", borderBottom: "2px solid #EDE6D6", paddingBottom: "12px" }}>
-            <h2 style={{ margin: "0", fontFamily: "'Noto Serif KR', serif", fontSize: "28px" }}><Link to="/members">문파원 명부 →</Link></h2>
+            <h2 style={{ margin: "0", fontFamily: 'var(--font)', fontSize: "28px" }}><Link to="/members">문파원 명부 →</Link></h2>
             {' '}
             <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
               {(v.filters as any[]).map((f: any, i_f: number) => (
@@ -280,7 +280,7 @@ export default function MainView({ v }: { v: any }) {
             {(v.members as any[]).map((m: any, i_m: number) => (
               <Fragment key={i_m}>
                 <Link to={m.href} style={{ background: "#1A1D26", border: "1px solid #2A2E3A", borderRadius: "8px", padding: "20px", display: "flex", gap: "14px", alignItems: "center", color: "#EDE6D6" }}>
-                  <div style={{ position: "relative", overflow: "hidden", flex: "none", width: "48px", height: "48px", borderRadius: "50%", background: "#3A1A1A", alignSelf: "flex-start", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "'Noto Serif KR', serif", fontWeight: "700", color: v.accent }}>
+                  <div style={{ position: "relative", overflow: "hidden", flex: "none", width: "48px", height: "48px", borderRadius: "50%", background: "#3A1A1A", alignSelf: "flex-start", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: 'var(--font)', fontWeight: "700", color: v.accent }}>
                     {m.img ? <img src={m.img.src} alt="" style={{ position: "absolute", left: `${m.img.left}px`, top: `${m.img.top}px`, width: `${m.img.w}px`, height: `${m.img.h}px`, maxWidth: "none", imageRendering: "pixelated" }} /> : m.initial}
                   </div>
                   {' '}
@@ -292,7 +292,7 @@ export default function MainView({ v }: { v: any }) {
                     {' '}
                     <div style={{ fontSize: "13px", color: "#8F8A7E" }}>
                       {"전투력 "}
-                      <strong style={{ fontFamily: "'Noto Serif KR', serif", fontSize: "17px", color: "#EDE6D6" }}>{m.power}</strong>
+                      <strong style={{ fontFamily: 'var(--font)', fontSize: "17px", color: "#EDE6D6" }}>{m.power}</strong>
                     </div>
                     {' '}
                     <div style={{ fontSize: "13px", color: "#8F8A7E" }}>
@@ -308,7 +308,7 @@ export default function MainView({ v }: { v: any }) {
         {' '}
         <section id="join" style={{ background: "#1A1D26", border: "1px solid #2A2E3A", borderRadius: "12px", padding: "56px 48px", display: "flex", flexWrap: "wrap", gap: "32px", alignItems: "center", justifyContent: "space-between" }}>
           <div style={{ maxWidth: "620px" }}>
-            <h2 style={{ margin: "0 0 12px", fontFamily: "'Noto Serif KR', serif", fontSize: "34px" }}>함께 하실 도사를 모집합니다.</h2>
+            <h2 style={{ margin: "0 0 12px", fontFamily: 'var(--font)', fontSize: "34px" }}>함께 하실 도사를 모집합니다.</h2>
             {' '}
             <p style={{ margin: "0", color: "#B9B3A5" }}>{v.joinSummary}</p>
           </div>

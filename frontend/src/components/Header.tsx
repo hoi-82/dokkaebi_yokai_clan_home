@@ -15,7 +15,7 @@ export default function Header({ active = '' }: Props) {
   if (isAdmin) menu.push(['관리', '/admin']);
   const meName = pending ? me?.discordName : me?.nickname || me?.discordName;
   return (
-    <header style={{ background: '#101218', color: '#EDE6D6', fontFamily: "'Noto Sans KR', sans-serif", borderBottom: '1px solid #2A2E3A' }}>
+    <header style={{ background: '#101218', color: '#EDE6D6', fontFamily: 'var(--font)', borderBottom: '1px solid #2A2E3A' }}>
       <nav style={{ maxWidth: '1240px', margin: '0 auto', padding: '18px 32px', display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '16px' }}>
         <Link to="/" style={{ display: 'flex', alignItems: 'center', gap: '12px', color: '#EDE6D6', textDecoration: 'none' }}>
           <img src="/img/logo.png" alt="요괴 홈" width="40" height="40" style={{ width: '40px', height: '40px', borderRadius: '6px' }} />

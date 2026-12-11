@@ -7,14 +7,14 @@ import Header from '../components/Header';
 
 export default function AdminView({ v }: { v: any }) {
   return (
-    <div style={{ minHeight: "100vh", background: "#101218", color: "#EDE6D6", fontFamily: "'Noto Sans KR', sans-serif", fontSize: "16px", lineHeight: "1.6", display: "flex", flexDirection: "column" }}>
+    <div style={{ minHeight: "100vh", background: "#101218", color: "#EDE6D6", fontFamily: 'var(--font)', fontSize: "16px", lineHeight: "1.6", display: "flex", flexDirection: "column" }}>
       <Header active="관리" role={v.role} />
       {' '}
       <section style={{ borderBottom: "1px solid #2A2E3A" }}>
         <div style={{ maxWidth: "1240px", margin: "0 auto", padding: "56px 32px 40px", display: "flex", flexDirection: "column", gap: "10px" }}>
           <p style={{ margin: "0", fontSize: "13px", letterSpacing: "0.3em", color: "#F2B84B", fontWeight: "700" }}>ADMIN · 문주 · 부문주 · 관리자</p>
           {' '}
-          <h1 style={{ margin: "0", fontFamily: "'Noto Serif KR', serif", fontWeight: "900", fontSize: "44px", lineHeight: "1.2" }}>문파 관리</h1>
+          <h1 style={{ margin: "0", fontFamily: 'var(--font)', fontWeight: "900", fontSize: "44px", lineHeight: "1.2" }}>문파 관리</h1>
           {' '}
           <p style={{ margin: "0", maxWidth: "640px", color: "#B9B3A5" }}>전투력 동기화와 기록 매칭, 문파원 도술 현황, 가입 승인, 권한과 포인트 관리를 합니다.</p>
         </div>
@@ -24,7 +24,7 @@ export default function AdminView({ v }: { v: any }) {
         {v.denied ? (
           <>
             <div style={{ maxWidth: "520px", margin: "40px auto", textAlign: "center", background: "#1A1D26", border: "1px solid #2A2E3A", borderRadius: "12px", padding: "48px 32px" }}>
-              <div style={{ fontFamily: "'Noto Serif KR', serif", fontSize: "24px", fontWeight: "700", marginBottom: "8px" }}>접근 권한이 없습니다</div>
+              <div style={{ fontFamily: 'var(--font)', fontSize: "24px", fontWeight: "700", marginBottom: "8px" }}>접근 권한이 없습니다</div>
               {' '}
               <p style={{ margin: "0", color: "#B9B3A5" }}>
                 {"관리 페이지는 문주 · 부문주 · 관리자만 볼 수 있습니다. 현재 권한: "}
@@ -63,7 +63,7 @@ export default function AdminView({ v }: { v: any }) {
                           </span>
                           {' '}
                           <div style={{ minWidth: "0" }}>
-                            <div style={{ fontFamily: "'Noto Serif KR', serif", fontSize: "20px", fontWeight: "700" }}>{a.name}</div>
+                            <div style={{ fontFamily: 'var(--font)', fontSize: "20px", fontWeight: "700" }}>{a.name}</div>
                             {' '}
                             <div style={{ fontSize: "14px", color: "#8F8A7E" }}>{"디스코드 "}{a.discord}{" · 신청 "}{a.date}</div>
                           </div>
@@ -71,7 +71,7 @@ export default function AdminView({ v }: { v: any }) {
                         {' '}
                         <div style={{ flex: "none", width: "140px" }}>
                           <div style={{ fontSize: "12px", color: "#8F8A7E" }}>전투력</div>
-                          <div style={{ fontFamily: "'Noto Serif KR', serif", fontWeight: "700", fontSize: "18px" }}>{a.power}</div>
+                          <div style={{ fontFamily: 'var(--font)', fontWeight: "700", fontSize: "18px" }}>{a.power}</div>
                         </div>
                         {' '}
                         <div style={{ flex: "1 1 260px", minWidth: "0", fontSize: "14px", color: "#B9B3A5" }}>
@@ -195,7 +195,7 @@ export default function AdminView({ v }: { v: any }) {
                                 <td style={{ textAlign: "right", fontSize: "14px" }}>
                                   <span style={{ color: "#8F8A7E" }}>{r.prev}</span>
                                   {" → "}
-                                  <strong style={{ fontFamily: "'Noto Serif KR', serif", fontSize: "16px" }}>{r.power}</strong>
+                                  <strong style={{ fontFamily: 'var(--font)', fontSize: "16px" }}>{r.power}</strong>
                                   {' '}
                                   <span style={{ fontSize: "12px", color: r.diffColor }}>{r.diff}</span>
                                 </td>
@@ -245,7 +245,7 @@ export default function AdminView({ v }: { v: any }) {
                 {' '}
                 <div style={{ display: "flex", flexWrap: "wrap", gap: "32px", alignItems: "flex-start" }}>
                   <section style={{ flex: "999 1 560px", minWidth: "0" }}>
-                    <h2 style={{ margin: "0 0 8px", fontFamily: "'Noto Serif KR', serif", fontSize: "22px", borderBottom: "2px solid #EDE6D6", paddingBottom: "10px" }}>
+                    <h2 style={{ margin: "0 0 8px", fontFamily: 'var(--font)', fontSize: "22px", borderBottom: "2px solid #EDE6D6", paddingBottom: "10px" }}>
                       {"미연결 게임 기록 "}
                       <span style={{ fontSize: "14px", color: "#8F8A7E", fontWeight: "500" }}>{v.unlinkedCount}건</span>
                     </h2>
@@ -475,7 +475,7 @@ export default function AdminView({ v }: { v: any }) {
                       </span>
                       {' '}
                       <div style={{ flex: "1 1 320px", minWidth: "0" }}>
-                        <h2 style={{ margin: "0", fontFamily: "'Noto Serif KR', serif", fontSize: "24px" }}>
+                        <h2 style={{ margin: "0", fontFamily: 'var(--font)', fontSize: "24px" }}>
                           {v.type.n}{" "}
                           <span style={{ fontSize: "16px", color: "#F2B84B" }}>{"| "}{v.type.tag}</span>
                         </h2>
@@ -486,17 +486,17 @@ export default function AdminView({ v }: { v: any }) {
                       <div style={{ display: "flex", gap: "24px", fontSize: "13px", color: "#8F8A7E" }}>
                         <div>
                           보유 문파원
-                          <div style={{ fontFamily: "'Noto Serif KR', serif", fontSize: "24px", fontWeight: "700", color: "#EDE6D6" }}>{v.typeOwners}명</div>
+                          <div style={{ fontFamily: 'var(--font)', fontSize: "24px", fontWeight: "700", color: "#EDE6D6" }}>{v.typeOwners}명</div>
                         </div>
                         {' '}
                         <div>
                           평균 계열 Lv
-                          <div style={{ fontFamily: "'Noto Serif KR', serif", fontSize: "24px", fontWeight: "700", color: "#EDE6D6" }}>{v.typeAvgLv}</div>
+                          <div style={{ fontFamily: 'var(--font)', fontSize: "24px", fontWeight: "700", color: "#EDE6D6" }}>{v.typeAvgLv}</div>
                         </div>
                         {' '}
                         <div>
                           평균 돌파
-                          <div style={{ fontFamily: "'Noto Serif KR', serif", fontSize: "24px", fontWeight: "700", color: "#EDE6D6" }}>{v.typeAvgBt}</div>
+                          <div style={{ fontFamily: 'var(--font)', fontSize: "24px", fontWeight: "700", color: "#EDE6D6" }}>{v.typeAvgBt}</div>
                         </div>
                       </div>
                     </div>
@@ -615,7 +615,7 @@ export default function AdminView({ v }: { v: any }) {
                         <Fragment key={i_m}>
                           <tr>
                             <th scope="row" style={{ fontWeight: "700" }}>{m.name}</th>
-                            <td style={{ textAlign: "right", fontFamily: "'Noto Serif KR', serif", fontWeight: "700" }}>{m.power}</td>
+                            <td style={{ textAlign: "right", fontFamily: 'var(--font)', fontWeight: "700" }}>{m.power}</td>
                             <td style={{ textAlign: "right", color: "#F2B84B", fontWeight: "700" }}>{m.points}P</td>
                             <td>
                               <div style={{ display: "flex", flexWrap: "wrap", gap: "6px" }}>
@@ -661,7 +661,7 @@ export default function AdminView({ v }: { v: any }) {
                   <div style={{ display: "flex", alignItems: "center", gap: "16px" }}>
                     <span style={{ fontSize: "14px", color: "#B9B3A5" }}>
                       {"지급 예정 "}
-                      <strong style={{ fontFamily: "'Noto Serif KR', serif", fontSize: "22px", color: "#F2B84B" }}>{v.wkGrand}P</strong>
+                      <strong style={{ fontFamily: 'var(--font)', fontSize: "22px", color: "#F2B84B" }}>{v.wkGrand}P</strong>
                       {" · "}{v.wkMemberCount}명
                     </span>
                     {' '}
@@ -714,12 +714,12 @@ export default function AdminView({ v }: { v: any }) {
                         {(v.wkPowerRows as any[]).map((r: any, i_r: number) => (
                           <Fragment key={i_r}>
                             <tr style={{ borderTop: r.sepTop }}>
-                              <td style={{ fontFamily: "'Noto Serif KR', serif", fontWeight: "700", color: "#8F8A7E", borderTop: `2px solid ${r.sep}` }}>{r.place}</td>
+                              <td style={{ fontFamily: 'var(--font)', fontWeight: "700", color: "#8F8A7E", borderTop: `2px solid ${r.sep}` }}>{r.place}</td>
                               <th scope="row" style={{ fontWeight: "700", borderTop: `2px solid ${r.sep}` }}>
                                 {r.name}{" "}
                                 <span style={{ fontSize: "12px", fontWeight: "700", color: r.rankColor }}>{r.rank}</span>
                               </th>
-                              <td style={{ textAlign: "right", fontFamily: "'Noto Serif KR', serif", borderTop: `2px solid ${r.sep}` }}>{r.power}</td>
+                              <td style={{ textAlign: "right", fontFamily: 'var(--font)', borderTop: `2px solid ${r.sep}` }}>{r.power}</td>
                               <td style={{ textAlign: "right", fontWeight: "700", color: r.ptColor, borderTop: `2px solid ${r.sep}` }}>{r.pt}P</td>
                             </tr>
                           </Fragment>
@@ -733,9 +733,9 @@ export default function AdminView({ v }: { v: any }) {
                   <>
                     <div style={{ display: "flex", flexWrap: "wrap", gap: "12px 24px", alignItems: "center", justifyContent: "space-between", marginBottom: "16px" }}>
                       <div>
-                        <h2 style={{ margin: "0", fontFamily: "'Noto Serif KR', serif", fontSize: "22px" }}>
+                        <h2 style={{ margin: "0", fontFamily: 'var(--font)', fontSize: "22px" }}>
                           {v.wkC.name}{" "}
-                          <span style={{ fontFamily: "'Noto Sans KR', sans-serif", fontSize: "14px", fontWeight: "500", color: "#8F8A7E" }}>{"참여 "}{v.wkC.p}P · 미참여 0P</span>
+                          <span style={{ fontFamily: 'var(--font)', fontSize: "14px", fontWeight: "500", color: "#8F8A7E" }}>{"참여 "}{v.wkC.p}P · 미참여 0P</span>
                         </h2>
                         {' '}
                         <p style={{ margin: "2px 0 0", fontSize: "14px", color: "#B9B3A5" }}>
@@ -812,7 +812,7 @@ export default function AdminView({ v }: { v: any }) {
                           <Fragment key={i_r}>
                             <tr>
                               <td>
-                                <span style={{ display: "inline-block", minWidth: "28px", height: "28px", lineHeight: "28px", textAlign: "center", borderRadius: "50%", fontFamily: "'Noto Serif KR', serif", fontWeight: "700", background: r.medalBg, color: r.medalFg }}>{r.place}</span>
+                                <span style={{ display: "inline-block", minWidth: "28px", height: "28px", lineHeight: "28px", textAlign: "center", borderRadius: "50%", fontFamily: 'var(--font)', fontWeight: "700", background: r.medalBg, color: r.medalFg }}>{r.place}</span>
                               </td>
                               <th scope="row" style={{ fontWeight: "700" }}>
                                 {r.name}{" "}
@@ -825,7 +825,7 @@ export default function AdminView({ v }: { v: any }) {
                                 </Fragment>
                               ))}
                               <td style={{ textAlign: "right", color: "#B9B3A5" }}>{r.bus}</td>
-                              <td style={{ textAlign: "right", fontFamily: "'Noto Serif KR', serif", fontSize: "18px", fontWeight: "700", color: "#F2B84B" }}>{r.total}P</td>
+                              <td style={{ textAlign: "right", fontFamily: 'var(--font)', fontSize: "18px", fontWeight: "700", color: "#F2B84B" }}>{r.total}P</td>
                             </tr>
                           </Fragment>
                         ))}
@@ -840,7 +840,7 @@ export default function AdminView({ v }: { v: any }) {
               <>
                 <div style={{ display: "flex", flexWrap: "wrap", gap: "40px", alignItems: "flex-start" }}>
                   <form style={{ flex: "1 1 360px", background: "#1A1D26", border: "1px solid #2A2E3A", borderRadius: "8px", padding: "24px", display: "flex", flexDirection: "column", gap: "16px" }}>
-                    <h2 style={{ margin: "0", fontFamily: "'Noto Serif KR', serif", fontSize: "22px" }}>포인트 수동 조정</h2>
+                    <h2 style={{ margin: "0", fontFamily: 'var(--font)', fontSize: "22px" }}>포인트 수동 조정</h2>
                     {' '}
                     <label style={{ display: "flex", flexDirection: "column", gap: "6px", fontSize: "14px", color: "#B9B3A5" }}>
                       대상 문파원
@@ -874,7 +874,7 @@ export default function AdminView({ v }: { v: any }) {
                   </form>
                   {' '}
                   <section style={{ flex: "999 1 520px", minWidth: "0" }}>
-                    <h2 style={{ margin: "0 0 8px", fontFamily: "'Noto Serif KR', serif", fontSize: "22px", borderBottom: "2px solid #EDE6D6", paddingBottom: "10px" }}>최근 포인트 변동</h2>
+                    <h2 style={{ margin: "0 0 8px", fontFamily: 'var(--font)', fontSize: "22px", borderBottom: "2px solid #EDE6D6", paddingBottom: "10px" }}>최근 포인트 변동</h2>
                     {' '}
                     {v.plogEmpty ? <p style={{ margin: "0", color: "#8F8A7E" }}>아직 변동 기록이 없습니다.</p> : null}
                     {(v.plog as any[]).map((l: any, i_l: number) => (
