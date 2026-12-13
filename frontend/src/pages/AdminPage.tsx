@@ -207,8 +207,6 @@ export default function AdminPage() {
       fModes: [['모두', '모두 맞아야'], ['하나라도', '하나라도 맞으면']].map(([val, label]) => { const on = val === fMode;
         return { label, on: on ? 'true' : 'false', pick: () => setFMode(val), bg: on ? '#F2B84B' : 'transparent', fg: on ? '#101218' : '#B9B3A5', weight: on ? 700 : 500 }; }),
       fAdd: () => setFConds((cs) => [...cs, mk('타입 보유 개수', '절명', 3)]),
-      fPresets: ([['강타 4개↑ + 강인 Lv40↑', () => [mk('타입 보유 개수', '강타', 4), mk('타입 레벨', '강인', 40)]], ['파멸 3개↑', () => [mk('타입 보유 개수', '파멸', 3)]], ['헌신 Lv30↑ 힐러 후보', () => [mk('타입 레벨', '헌신', 30)]]] as [string, () => Cond[]][])
-        .map(([label, make]) => ({ label, pick: () => { setFConds(make()); setFMode('모두'); setFSavedMsg(''); } })),
       fRows, fHitCount: inputs.filter(fMatch).length, fTotal: inputs.length, fMissing: SK.length - inputs.length, fNone: inputs.length > 0 && !inputs.some(fMatch),
       fShowAll, fToggleAll: () => setFShowAll(!fShowAll),
       fSaveOff: !condsN.length, fSaveBtnBorder: condsN.length ? '#F2B84B' : '#2A2E3A', fSaveBtnFg: condsN.length ? '#F2B84B' : '#4A5062', fSaveBtnCursor: condsN.length ? 'pointer' : 'default',

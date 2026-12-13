@@ -560,16 +560,6 @@ export default function AdminView({ v }: { v: any }) {
                           </Fragment>
                         ))}
                       </div>
-                      {' '}
-                      <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", alignItems: "center" }}>
-                        <span style={{ fontSize: "13px", color: "#8F8A7E", minWidth: "84px" }}>자주 쓰는 조합</span>
-                        {' '}
-                        {(v.fPresets as any[]).map((p: any, i_p: number) => (
-                          <Fragment key={i_p}>
-                            <button type="button" onClick={p.pick} style={{ minHeight: "34px", padding: "0 12px", borderRadius: "17px", background: "transparent", border: "1px solid #3A3F4D", color: "#B9B3A5", fontSize: "13px", cursor: "pointer" }}>{p.label}</button>
-                          </Fragment>
-                        ))}
-                      </div>
                     </section>
                     {' '}
                     <div style={{ display: "flex", flexWrap: "wrap", gap: "12px 24px", alignItems: "center", justifyContent: "space-between", marginBottom: "12px" }}>
