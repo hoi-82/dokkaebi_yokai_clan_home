@@ -963,7 +963,7 @@ export default function AdminView({ v }: { v: any }) {
                       </div>
                     </div>
                     {' '}
-                    <button type="button" aria-label="다음 주" onClick={v.nextWeek} disabled={v.atLatest} style={{ width: "40px", height: "40px", background: "transparent", border: "1px solid #2A2E3A", borderRadius: "6px", color: "#4A5062", cursor: "default" }}>
+                    <button type="button" aria-label="다음 주" onClick={v.nextWeek} disabled={v.atLatest} style={{ width: "40px", height: "40px", background: "transparent", border: `1px solid ${v.atLatest ? "#2A2E3A" : "#4A5062"}`, borderRadius: "6px", color: v.atLatest ? "#4A5062" : "#EDE6D6", cursor: v.atLatest ? "default" : "pointer" }}>
                       <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 3 L11 8 L6 13"></path></svg>
                     </button>
                   </div>

@@ -32,8 +32,6 @@ export default function PlaygroundView({ v }: { v: any }) {
             <div style={{ fontSize: "13px", color: "#8F8A7E" }}>내 포인트</div>
             {' '}
             <div style={{ fontFamily: 'var(--font)', fontSize: "34px", fontWeight: "700", color: "#F2B84B", lineHeight: "1.3" }}>{v.myPoints}P</div>
-            {' '}
-            <div style={{ fontSize: "13px", color: "#8F8A7E" }}>레이드 버스 운행으로 모은 포인트를 그대로 씁니다.</div>
           </div>
         </div>
       </section>

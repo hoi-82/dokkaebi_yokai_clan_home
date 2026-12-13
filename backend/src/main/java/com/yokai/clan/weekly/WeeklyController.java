@@ -32,7 +32,7 @@ public class WeeklyController {
     @GetMapping("/api/admin/weekly")
     public Map<String, Object> view(@RequestParam(required = false) LocalDate weekStart) {
         current.requireAdmin();
-        LocalDate ws = weekStart != null ? weekStart : Week.startOf(Instant.now()).minusDays(7);
+        LocalDate ws = weekStart != null ? weekStart : Week.startOf(Instant.now()); // 기본은 이번 주
         return weekly.view(ws);
     }
 
