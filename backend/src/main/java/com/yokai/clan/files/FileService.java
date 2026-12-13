@@ -30,7 +30,7 @@ import com.yokai.clan.common.ApiException;
  */
 @Service
 public class FileService {
-    public static final String CHAR = "CHAR", PROOF = "PROOF", REWARD = "REWARD", SYNC = "SYNC", NOTICE = "NOTICE";
+    public static final String CHAR = "CHAR", PROOF = "PROOF", REWARD = "REWARD", SYNC = "SYNC", NOTICE = "NOTICE", PRIZE = "PRIZE";
     private static final Set<String> TYPES = Set.of("image/png", "image/jpeg", "image/webp", "image/gif");
     private static final long MAX_UPLOAD = 10L * 1024 * 1024;
     private static final long MAX_CHAR = 3L * 1024 * 1024;

@@ -33,7 +33,7 @@ public class FileController {
     @GetMapping("/api/files/{id}")
     public ResponseEntity<byte[]> get(@PathVariable long id) {
         StoredFile f = files.find(id).filter(x -> !x.deleted()).orElseThrow(() -> ApiException.notFound("파일이 없습니다."));
-        boolean pub = FileService.CHAR.equals(f.kind()) || FileService.NOTICE.equals(f.kind());
+        boolean pub = FileService.CHAR.equals(f.kind()) || FileService.NOTICE.equals(f.kind()) || FileService.PRIZE.equals(f.kind());
         if (!pub) {
             Account me = current.require();
             boolean ok = me.admin() || (f.uploaderId() != null && f.uploaderId() == me.id());

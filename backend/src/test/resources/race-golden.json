@@ -1,0 +1,147 @@
+[
+ {
+  "seed": 4,
+  "counts": [
+   34,
+   27,
+   21,
+   20,
+   15,
+   12,
+   10,
+   8,
+   20
+  ],
+  "skills": [
+   "push",
+   "clone",
+   "zhonya",
+   "fire",
+   "swap"
+  ],
+  "every": 2.5,
+  "rule": "first",
+  "n": 1,
+  "winner": 4,
+  "winIdx": 0,
+  "winT": 28.766666666665355,
+  "fingerprint": "9B9F-859E",
+  "finished": 9,
+  "marbles": 175
+ },
+ {
+  "seed": 4,
+  "counts": [
+   34,
+   27,
+   21,
+   20,
+   15,
+   12,
+   10,
+   8,
+   20
+  ],
+  "skills": [
+   "push",
+   "clone",
+   "zhonya",
+   "fire",
+   "swap"
+  ],
+  "every": 2.5,
+  "rule": "nth",
+  "n": 10,
+  "winner": 3,
+  "winIdx": 9,
+  "winT": 34.77916666666738,
+  "fingerprint": "1504-96E9",
+  "finished": 29,
+  "marbles": 179
+ },
+ {
+  "seed": 123456789,
+  "counts": [
+   5,
+   3,
+   9
+  ],
+  "skills": [
+   "push",
+   "swap"
+  ],
+  "every": 1.5,
+  "rule": "last",
+  "n": 0,
+  "winner": 2,
+  "winIdx": 16,
+  "winT": 92.179166666665,
+  "fingerprint": "EC8C-F287",
+  "finished": 17,
+  "marbles": 17
+ },
+ {
+  "seed": 2147483000,
+  "counts": [
+   40,
+   60,
+   1,
+   2
+  ],
+  "skills": [],
+  "every": 3,
+  "rule": "nth",
+  "n": 500,
+  "winner": 1,
+  "winIdx": 102,
+  "winT": 85.90833333333737,
+  "fingerprint": "9E3F-4072",
+  "finished": 103,
+  "marbles": 103
+ },
+ {
+  "seed": 77,
+  "counts": [
+   12,
+   12
+  ],
+  "skills": [
+   "clone",
+   "fire",
+   "zhonya"
+  ],
+  "every": 5,
+  "rule": "last",
+  "n": 0,
+  "winner": 0,
+  "winIdx": 55,
+  "winT": 85.90833333333737,
+  "fingerprint": "5CAC-1F60",
+  "finished": 56,
+  "marbles": 56
+ },
+ {
+  "seed": 99991,
+  "counts": [
+   80,
+   70,
+   30
+  ],
+  "skills": [
+   "push",
+   "clone",
+   "zhonya",
+   "fire",
+   "swap"
+  ],
+  "every": 2,
+  "rule": "first",
+  "n": 1,
+  "winner": 1,
+  "winIdx": 0,
+  "winT": 28.449999999998706,
+  "fingerprint": "58C3-7EB9",
+  "finished": 21,
+  "marbles": 196
+ }
+]
