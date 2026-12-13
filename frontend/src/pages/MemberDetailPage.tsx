@@ -5,16 +5,16 @@ import MemberDetailView from '../views/MemberDetailView';
 import { PageMessage, Shell, toast } from '../components/ui';
 import { roleName, useAuth } from '../lib/auth';
 import { useApi } from '../lib/useApi';
-import { shrinkChar } from '../lib/image';
+import { CLIP_BLOCKED, CLIP_EMPTY, pastedImages, readClipboardImages, shrinkChar } from '../lib/image';
 import { api, errMsg } from '../lib/api';
-import { fmt, md, RANK_COLOR, ymd } from '../lib/fmt';
+import { fmt, md, pt, RANK_COLOR, ymd } from '../lib/fmt';
 import { charInit, place, SAMPLE_CHAR, type CharImage } from '../lib/char';
 import { asset, BT_LEGEND, btTone, GROUPS, useCatalog } from '../lib/skills';
 
 const DAY = 86400000;
 
 export default function MemberDetailPage() {
-  const { me } = useAuth();
+  const { me, refresh } = useAuth();
   const params = useParams();
   const id = params.id ?? (me?.id ? String(me.id) : null);
   const allowed = me?.status === 'ACTIVE';
@@ -36,6 +36,23 @@ export default function MemberDetailPage() {
   const [draftFile, setDraftFile] = useState<File | null>(null);
   const [drag, setDrag] = useState<{ px: number; py: number; x0: number; y0: number } | null>(null);
   const objUrl = useRef<string | null>(null);
+  const [clipMsg, setClipMsg] = useState('');
+  const loadCharRef = useRef<(f?: File) => void>(() => {});
+  // 닉네임 수정
+  const [nickEdit, setNickEdit] = useState(false);
+  const [nickDraft, setNickDraft] = useState('');
+  const [nickSaved, setNickSaved] = useState(false);
+  const [nickFade, setNickFade] = useState(false);
+  const [nickBusy, setNickBusy] = useState(false);
+  const nickTimers = useRef<number[]>([]);
+  const others = useApi<any[]>(nickEdit ? '/api/members' : null);
+  useEffect(() => () => nickTimers.current.forEach((t) => clearTimeout(t)), []);
+  useEffect(() => {
+    if (!cropOpen) return;
+    const onPaste = (e: ClipboardEvent) => { const fs = pastedImages(e); if (!fs.length) return; e.preventDefault(); loadCharRef.current(fs[0]); };
+    document.addEventListener('paste', onPaste);
+    return () => document.removeEventListener('paste', onPaste);
+  }, [cropOpen]);
 
   useEffect(() => {
     if (d && !editing) {
@@ -149,7 +166,9 @@ export default function MemberDetailPage() {
     const img = new Image();
     img.onload = () => { const c = charInit(url, img.naturalWidth, img.naturalHeight); setDraft(c); setDraftBase(c); setDraftFile(file); };
     img.src = url;
+    setClipMsg('');
   };
+  loadCharRef.current = loadChar;
   const saveCrop = async () => {
     if (!d.charImage && !draftFile) { toast('캐릭터 이미지를 먼저 올려 주세요.', true); return; }
     const f = new FormData();
@@ -165,13 +184,34 @@ export default function MemberDetailPage() {
     }
   };
 
-  const nicknames = (d.nicknames ?? []).map((n: any) => ({ date: ymd(n.at), old: n.old, new: n.new }));
+  const nicknames = (d.nicknames ?? []).map((n: any) => ({ date: ymd(n.at), old: n.old, new: n.new, self: !!n.self }));
+  // ── 닉네임 수정 ──
+  const nd = nickDraft.trim();
+  const taken = (others.data ?? []).some((m: any) => m.id !== d.id && String(m.nickname ?? '').toLowerCase() === nd.toLowerCase());
+  const nickState = !nd ? 'empty' : nd === d.nickname ? 'same' : /[\s<>]/.test(nd) ? 'bad' : taken ? 'taken' : 'ok';
+  const NS: Record<string, [string, string]> = {
+    empty: ['새 닉네임을 적어 주세요.', '#8F8A7E'], same: ['지금 닉네임과 같아요.', '#8F8A7E'],
+    bad: ['띄어쓰기나 < > 는 넣을 수 없어요.', '#E2604E'], taken: ['이미 다른 문파원이 쓰는 닉네임이에요.', '#E2604E'], ok: ['쓸 수 있는 닉네임이에요.', '#4FC1A6'],
+  };
+  const nickOk = nickState === 'ok' && !nickBusy;
+  const nickSave = async (e: any) => {
+    e.preventDefault();
+    if (!nickOk) return;
+    setNickBusy(true);
+    try {
+      await api('/api/me/nickname', { method: 'PUT', body: { nickname: nd } });
+      setNickEdit(false); setNickSaved(true); setNickFade(false);
+      nickTimers.current.forEach((t) => clearTimeout(t));
+      nickTimers.current = [window.setTimeout(() => setNickFade(true), 2000), window.setTimeout(() => { setNickSaved(false); setNickFade(false); }, 2600)];
+      await Promise.all([reload(), refresh()]);
+    } catch (err) { toast(errMsg(err), true); } finally { setNickBusy(false); }
+  };
   const firstName = nicknames.length ? nicknames[nicknames.length - 1].old : d.nickname;
   const subline = ['가입 ' + (ymd(d.joinedAt) || '—'), nicknames.length ? '이전 닉네임 ' + nicknames.map((n: any) => n.old).join(', ') : null].filter(Boolean).join(' · ');
 
   const v = {
     role, denied: false, allowed: true, name: d.nickname, roleLabel: d.roleLabel, roleColor: RANK_COLOR[d.roleLabel] ?? '#B9B3A5', subline,
-    rankText: d.powerRank ? `${d.powerRank}위` : '—', points: d.points, nowPower: fmt(d.power),
+    rankText: d.powerRank ? `${d.powerRank}위` : '—', points: pt(d.points), nowPower: fmt(d.power),
     ranges, rangeText, noHistory, ariaLabel: '전투력 추이 꺾은선 그래프, ' + range, yTicks, gridPath, linePts,
     last: noHistory ? { left: '0%', top: '0%' } : pos(vals.length - 1), pts, hov: hov || (noHistory ? { left: '0%', top: '0%' } : pos(0)), hasHover: !!hov, leave: () => setHover(null),
     xLabels: xi.map((i) => ds[i]),
@@ -195,6 +235,17 @@ export default function MemberDetailPage() {
     dragEnd: () => drag && setDrag(null),
     fileOver: (e: any) => e.preventDefault(), fileDrop: (e: any) => { e.preventDefault(); loadChar(e.dataTransfer.files[0]); },
     filePick: (e: any) => loadChar(e.target.files[0]),
+    nickView: !(isMe && nickEdit), nickEditing: isMe && nickEdit, isMeNick: isMe,
+    nickOpen: () => { nickTimers.current.forEach((t) => clearTimeout(t)); setNickDraft(d.nickname ?? ''); setNickSaved(false); setNickFade(false); setNickEdit(true); },
+    nickCancel: () => setNickEdit(false), nickInput: (e: any) => setNickDraft(e.target.value), nickSave, nickDraft,
+    nickCheck: NS[nickState][0], nickCheckColor: NS[nickState][1], nickBlocked: !nickOk,
+    nickBorder: nickState === 'ok' ? '#4FC1A6' : nickState === 'taken' || nickState === 'bad' ? '#E2604E' : '#4A5062',
+    nickBtnBg: nickOk ? '#F2B84B' : '#2A2E3A', nickBtnFg: nickOk ? '#101218' : '#5A5E6B', nickBtnCursor: nickOk ? 'pointer' : 'not-allowed',
+    nickSavedOn: nickSaved, nickSavedO: nickFade ? 0 : 1,
+    clipMsgOn: !!clipMsg, clipMsg,
+    clipChar: async () => {
+      try { const fs = await readClipboardImages('캐릭터 캡처.png'); if (fs.length) loadChar(fs[0]); else setClipMsg(CLIP_EMPTY); } catch { setClipMsg(CLIP_BLOCKED); }
+    },
     resetDraft: () => setDraft(draftBase && draftBase.src === dr.src ? draftBase : saved),
   };
   return <MemberDetailView v={v} />;

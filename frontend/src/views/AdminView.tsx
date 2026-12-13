@@ -118,10 +118,31 @@ export default function AdminView({ v }: { v: any }) {
                       {' '}
                       <strong>문파원 목록 캡처 올리기</strong>
                       {' '}
-                      <span style={{ fontSize: "14px", color: "#B9B3A5" }}>여러 장을 한 번에 끌어다 놓거나 눌러서 고르세요</span>
+                      <span style={{ fontSize: "14px", color: "#B9B3A5" }}>
+                        {"여러 장을 한 번에 끌어다 놓거나 눌러서 고르세요 · "}
+                        <kbd style={{ fontFamily: "inherit", padding: "1px 6px", border: "1px solid #4A5062", borderRadius: "4px", fontSize: "12px" }}>Ctrl</kbd>
+                        +
+                        <kbd style={{ fontFamily: "inherit", padding: "1px 6px", border: "1px solid #4A5062", borderRadius: "4px", fontSize: "12px" }}>V</kbd>
+                        로 바로 붙여넣기
+                      </span>
                       {' '}
                       <span style={{ fontSize: "12px", color: "#8F8A7E" }}>스크롤하며 찍은 겹치는 캡처도 괜찮습니다 · 중복은 자동으로 합칩니다</span>
                     </label>
+                    {' '}
+                    <button type="button" onClick={v.syncClip} style={{ minHeight: "44px", background: "transparent", border: "1px solid #4A5062", borderRadius: "6px", fontSize: "14px", color: "#EDE6D6", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: "8px" }}>
+                      <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                        <rect x="6" y="4" width="12" height="17" rx="2"></rect>
+                        <path d="M9 4 V3 H15 V4"></path>
+                        <path d="M9 11 H15 M9 15 H13"></path>
+                      </svg>
+                      클립보드에서 붙여넣기
+                    </button>
+                    {' '}
+                    {v.syncClipMsgOn ? (
+                      <>
+                        <p role="status" style={{ margin: "0", fontSize: "13px", color: "#F2B84B" }}>{v.syncClipMsg}</p>
+                      </>
+                    ) : null}
                     {' '}
                     <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: "8px" }}>
                       {(v.shots as any[]).map((s: any, i_s: number) => (
@@ -249,7 +270,6 @@ export default function AdminView({ v }: { v: any }) {
                       {"미연결 게임 기록 "}
                       <span style={{ fontSize: "14px", color: "#8F8A7E", fontWeight: "500" }}>{v.unlinkedCount}건</span>
                     </h2>
-                    {' '}
                     {v.unlinkedEmpty ? <p style={{ margin: "0", padding: "32px 0", textAlign: "center", color: "#8F8A7E" }}>연결할 기록이 없습니다.</p> : null}
                     {(v.unlinked as any[]).map((u: any, i_u: number) => (
                       <Fragment key={i_u}>
@@ -332,9 +352,7 @@ export default function AdminView({ v }: { v: any }) {
                 {v.viewLevel ? (
                   <>
                     <div style={{ display: "flex", flexWrap: "wrap", gap: "16px 24px", alignItems: "flex-end", justifyContent: "space-between", marginBottom: "16px" }}>
-                      <p style={{ margin: "0", color: "#B9B3A5", maxWidth: "620px" }}>
-                        문파원별 12계열 레벨(0~50)입니다. 칸 아래 숫자는 그 계열에서 가진 일반 도술 수입니다. 궁극기는 돌파가 없어 도술 현황에서 뺐습니다.
-                      </p>
+                      <p style={{ margin: "0", color: "#B9B3A5", maxWidth: "620px" }}>문파원별 12계열 레벨(0~50)입니다. 궁극기는 돌파가 없어 도술 현황에서 뺐습니다.</p>
                       {' '}
                       <div style={{ display: "flex", flexWrap: "wrap", gap: "16px", alignItems: "flex-end" }}>
                         <label style={{ display: "flex", flexDirection: "column", gap: "4px", fontSize: "13px", color: "#8F8A7E" }}>
@@ -394,14 +412,13 @@ export default function AdminView({ v }: { v: any }) {
                             <Fragment key={i_m}>
                               <tr>
                                 <th scope="row" style={{ fontWeight: "700" }}>
-                                  <Link to="/me">{m.name}</Link>
+                                  <Link to={m.href}>{m.name}</Link>
                                   <div style={{ fontSize: "12px", color: "#8F8A7E", fontWeight: "400" }}>{m.power}</div>
                                 </th>
                                 {(m.cells as any[]).map((c: any, i_c: number) => (
                                   <Fragment key={i_c}>
                                     <td style={{ textAlign: "center", background: c.colBg, borderLeft: c.sep }}>
                                       <span title={c.tip} style={{ display: "block", padding: "4px 0", borderRadius: "4px", fontWeight: "700", fontSize: "14px", background: c.bg, color: c.fg }}>{c.text}</span>
-                                      <span style={{ display: "block", fontSize: "11px", color: "#8F8A7E", marginTop: "2px" }}>{c.sub}</span>
                                     </td>
                                   </Fragment>
                                 ))}
@@ -436,6 +453,225 @@ export default function AdminView({ v }: { v: any }) {
                     <p style={{ margin: "12px 0 0", fontSize: "13px", color: "#8F8A7E" }}>
                       평균은 레벨을 올린 문파원만 셉니다. 30일 넘게 갱신하지 않은 입력일은 붉게 표시합니다.
                     </p>
+                  </>
+                ) : null}
+                {' '}
+                {v.viewFilter ? (
+                  <>
+                    <section aria-labelledby="flt-title" style={{ background: "#1A1D26", border: "1px solid #2A2E3A", borderRadius: "10px", padding: "20px 24px", marginBottom: "20px", display: "flex", flexDirection: "column", gap: "14px" }}>
+                      <div style={{ display: "flex", flexWrap: "wrap", gap: "12px 24px", alignItems: "center", justifyContent: "space-between" }}>
+                        <h2 id="flt-title" style={{ margin: "0", fontSize: "18px" }}>조건</h2>
+                        {' '}
+                        <div role="radiogroup" aria-label="조건을 묶는 방식" style={{ display: "flex", gap: "4px", padding: "4px", background: "#101218", border: "1px solid #2A2E3A", borderRadius: "8px" }}>
+                          {(v.fModes as any[]).map((o: any, i_o: number) => (
+                            <Fragment key={i_o}>
+                              <button type="button" role="radio" aria-checked={o.on} onClick={o.pick} style={{ minHeight: "34px", padding: "0 14px", border: "0", borderRadius: "6px", fontSize: "13px", cursor: "pointer", background: o.bg, color: o.fg, fontWeight: o.weight }}>{o.label}</button>
+                            </Fragment>
+                          ))}
+                        </div>
+                      </div>
+                      {' '}
+                      <ol style={{ listStyle: "none", margin: "0", padding: "0", display: "flex", flexDirection: "column", gap: "8px" }}>
+                        {(v.fConds as any[]).map((c: any, i_c: number) => (
+                          <Fragment key={i_c}>
+                            <li style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "8px", padding: "10px 12px", borderRadius: "8px", background: "#101218", border: "1px solid #2A2E3A" }}>
+                              <span style={{ flex: "none", minWidth: "52px", fontSize: "12px", fontWeight: "700", color: "#8F8A7E" }}>{c.join}</span>
+                              {' '}
+                              <select onChange={c.setKind} aria-label="조건 종류" style={{ height: "40px", boxSizing: "border-box", padding: "0 10px", background: "#101218", border: "1px solid #4A5062", borderRadius: "6px", color: "#EDE6D6", fontSize: "14px" }} value={(c.kindOpts as any[]).find((o: any) => o.selected)?.value ?? ""}>
+                                {(c.kindOpts as any[]).map((o: any, i_o: number) => (
+                                  <Fragment key={i_o}>
+                                    <option value={o.value}>{o.value}</option>
+                                  </Fragment>
+                                ))}
+                              </select>
+                              {' '}
+                              <select onChange={c.setStyle} aria-label="도술 타입" style={{ height: "40px", boxSizing: "border-box", padding: "0 10px", background: "#101218", border: "1px solid #4A5062", borderRadius: "6px", color: "#EDE6D6", fontSize: "14px" }} value={(c.styleOpts as any[]).find((o: any) => o.selected)?.value ?? ""}>
+                                {(c.styleOpts as any[]).map((o: any, i_o: number) => (
+                                  <Fragment key={i_o}>
+                                    <option value={o.value}>{o.value}</option>
+                                  </Fragment>
+                                ))}
+                              </select>
+                              {' '}
+                              {c.isSkill ? (
+                                <>
+                                  <select onChange={c.setSkill} aria-label="도술" style={{ height: "40px", boxSizing: "border-box", padding: "0 10px", background: "#101218", border: "1px solid #4A5062", borderRadius: "6px", color: "#EDE6D6", fontSize: "14px" }} value={(c.skillOpts as any[]).find((o: any) => o.selected)?.value ?? ""}>
+                                    {(c.skillOpts as any[]).map((o: any, i_o: number) => (
+                                      <Fragment key={i_o}>
+                                        <option value={o.value}>{o.value}</option>
+                                      </Fragment>
+                                    ))}
+                                  </select>
+                                </>
+                              ) : null}
+                              {' '}
+                              <span style={{ fontSize: "14px", color: "#B9B3A5" }}>{c.pre}</span>
+                              {' '}
+                              <input type="number" value={c.n} min={c.min} max={c.max} onInput={c.setN} aria-label={c.nLabel} style={{ width: "72px", height: "40px", boxSizing: "border-box", padding: "0 10px", background: "#101218", border: "1px solid #4A5062", borderRadius: "6px", color: "#EDE6D6", fontSize: "14px" }} />
+                              {' '}
+                              <span style={{ fontSize: "14px", color: "#B9B3A5" }}>{c.post}</span>
+                              {' '}
+                              <span style={{ flex: "1" }}></span>
+                              {' '}
+                              <span style={{ fontSize: "13px", color: "#8F8A7E" }}>{c.hit}명</span>
+                              {' '}
+                              <button type="button" onClick={c.remove} aria-label="이 조건 빼기" style={{ width: "36px", height: "36px", border: "0", borderRadius: "6px", background: "#232734", color: "#B9B3A5", cursor: "pointer" }}>×</button>
+                            </li>
+                          </Fragment>
+                        ))}
+                      </ol>
+                      {' '}
+                      <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", alignItems: "center" }}>
+                        <button type="button" onClick={v.fAdd} style={{ minHeight: "40px", padding: "0 16px", background: "transparent", border: "1px dashed #4A5062", borderRadius: "6px", color: "#EDE6D6", fontSize: "14px", cursor: "pointer" }}>+ 조건 추가</button>
+                        {' '}
+                        <button type="button" onClick={v.fSaveOpenFn} disabled={v.fSaveOff} style={{ minHeight: "40px", padding: "0 16px", display: "inline-flex", alignItems: "center", gap: "6px", background: "transparent", border: `1px solid ${v.fSaveBtnBorder}`, borderRadius: "6px", color: v.fSaveBtnFg, fontSize: "14px", fontWeight: "700", cursor: v.fSaveBtnCursor }}>
+                          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                            <path d="M5 3h11l3 3v15H5z"></path>
+                            <path d="M8 3v6h8V3M8 21v-7h8v7"></path>
+                          </svg>
+                          조건 저장
+                        </button>
+                        {' '}
+                        {v.fSavedMsgOn ? (
+                          <>
+                            <span role="status" style={{ fontSize: "13px", fontWeight: "700", color: "#4FC1A6" }}>{v.fSavedMsg}</span>
+                          </>
+                        ) : null}
+                      </div>
+                      {' '}
+                      <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", alignItems: "center", paddingTop: "12px", borderTop: "1px solid #2A2E3A" }}>
+                        <span style={{ fontSize: "13px", color: "#8F8A7E", minWidth: "84px" }}>저장한 조건</span>
+                        {' '}
+                        {v.fNoSaved ? (
+                          <>
+                            <span style={{ fontSize: "13px", color: "#8F8A7E" }}>아직 없어요. 조건을 맞춘 뒤 ‘조건 저장’을 눌러 보세요.</span>
+                          </>
+                        ) : null}
+                        {' '}
+                        {(v.fSaved as any[]).map((v: any, i_v: number) => (
+                          <Fragment key={i_v}>
+                            <span style={{ display: "inline-flex", alignItems: "center", borderRadius: "17px", border: `1px solid ${v.border}`, background: v.bg, overflow: "hidden" }}>
+                              <button type="button" onClick={v.pick} title={v.tip} aria-pressed={v.on} style={{ minHeight: "34px", padding: "0 6px 0 12px", border: "0", background: "transparent", color: v.fg, fontSize: "13px", fontWeight: "700", cursor: "pointer" }}>
+                                {v.name}{" "}
+                                <span style={{ fontWeight: "400", color: "#8F8A7E" }}>{"· "}{v.count}개 조건</span>
+                              </button>
+                              <button type="button" onClick={v.remove} aria-label={v.removeLabel} style={{ width: "30px", minHeight: "34px", border: "0", background: "transparent", color: "#8F8A7E", cursor: "pointer" }}>×</button>
+                            </span>
+                          </Fragment>
+                        ))}
+                      </div>
+                      {' '}
+                      <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", alignItems: "center" }}>
+                        <span style={{ fontSize: "13px", color: "#8F8A7E", minWidth: "84px" }}>자주 쓰는 조합</span>
+                        {' '}
+                        {(v.fPresets as any[]).map((p: any, i_p: number) => (
+                          <Fragment key={i_p}>
+                            <button type="button" onClick={p.pick} style={{ minHeight: "34px", padding: "0 12px", borderRadius: "17px", background: "transparent", border: "1px solid #3A3F4D", color: "#B9B3A5", fontSize: "13px", cursor: "pointer" }}>{p.label}</button>
+                          </Fragment>
+                        ))}
+                      </div>
+                    </section>
+                    {' '}
+                    <div style={{ display: "flex", flexWrap: "wrap", gap: "12px 24px", alignItems: "center", justifyContent: "space-between", marginBottom: "12px" }}>
+                      <p style={{ margin: "0", color: "#B9B3A5" }}>
+                        {"조건에 맞는 문파원 "}
+                        <strong style={{ fontSize: "22px", color: "#F2B84B" }}>{v.fHitCount}명</strong>
+                        {' '}
+                        <span style={{ fontSize: "14px" }}>{"/ 도술 현황 입력 "}{v.fTotal}{"명 · 미입력 "}{v.fMissing}명은 제외</span>
+                      </p>
+                      {' '}
+                      <label style={{ display: "inline-flex", alignItems: "center", gap: "8px", fontSize: "14px", color: "#B9B3A5", cursor: "pointer" }}>
+                        <input type="checkbox" checked={v.fShowAll} onChange={v.fToggleAll} style={{ width: "18px", height: "18px", accentColor: "#F2B84B" }} />
+                        맞지 않는 문파원도 흐리게 보기
+                      </label>
+                    </div>
+                    {' '}
+                    <div style={{ overflowX: "auto" }}>
+                      <table className="at">
+                        <thead>
+                          <tr>
+                            <th scope="col">문파원</th>
+                            <th scope="col" style={{ textAlign: "right" }}>전투력</th>
+                            {(v.fHeads as any[]).map((h: any, i_h: number) => (
+                              <Fragment key={i_h}>
+                                <th scope="col" style={{ textAlign: "center" }}>{h}</th>
+                              </Fragment>
+                            ))}
+                            <th scope="col" style={{ textAlign: "center" }}>결과</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {(v.fRows as any[]).map((r: any, i_r: number) => (
+                            <Fragment key={i_r}>
+                              <tr style={{ opacity: r.op }}>
+                                <th scope="row" style={{ fontWeight: "700" }}>{r.name}</th>
+                                <td style={{ textAlign: "right", color: "#B9B3A5" }}>{r.power}</td>
+                                {(r.cells as any[]).map((x: any, i_x: number) => (
+                                  <Fragment key={i_x}>
+                                    <td style={{ textAlign: "center" }}>
+                                      <span style={{ display: "inline-block", minWidth: "56px", padding: "2px 8px", borderRadius: "4px", fontSize: "13px", fontWeight: "700", background: x.bg, color: x.fg }}>{x.text}</span>
+                                    </td>
+                                  </Fragment>
+                                ))}
+                                <td style={{ textAlign: "center" }}>
+                                  <span style={{ fontSize: "13px", fontWeight: "700", color: r.resColor }}>{r.res}</span>
+                                </td>
+                              </tr>
+                            </Fragment>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                    {' '}
+                    {v.fNone ? (
+                      <>
+                        <p style={{ margin: "0", padding: "32px 0", textAlign: "center", color: "#8F8A7E" }}>조건에 맞는 문파원이 없어요. 숫자를 낮추거나 ‘하나라도 맞으면’으로 바꿔 보세요.</p>
+                      </>
+                    ) : null}
+                    {' '}
+                    <p style={{ margin: "12px 0 0", fontSize: "13px", color: "#8F8A7E" }}>돌파 조건은 그 도술을 가진 경우만 셉니다. 보유 개수는 궁극기를 빼고 셉니다.</p>
+                    {' '}
+                    {v.fSaveOpen ? (
+                      <>
+                        <div style={{ position: "fixed", inset: "0", zIndex: "60", background: "rgba(6,7,10,0.78)", display: "flex", alignItems: "flex-start", justifyContent: "center", padding: "96px 24px 24px", boxSizing: "border-box" }}>
+                          <form role="dialog" aria-modal="true" aria-labelledby="fs-title" onSubmit={v.fSaveSubmit} style={{ width: "100%", maxWidth: "480px", maxHeight: "calc(100vh - 120px)", overflowY: "auto", boxSizing: "border-box", background: "#1A1D26", border: "1px solid #4A5062", borderRadius: "12px", padding: "28px 32px", boxShadow: "0 24px 64px rgba(0,0,0,0.55)", display: "flex", flexDirection: "column", gap: "16px" }}>
+                            <div>
+                              <h2 id="fs-title" style={{ margin: "0", fontSize: "22px", lineHeight: "1.35" }}>조건 저장</h2>
+                              {' '}
+                              <p style={{ margin: "4px 0 0", fontSize: "14px", color: "#B9B3A5" }}>이름을 붙여 두면 ‘저장한 조건’에서 눌러 바로 불러올 수 있어요.</p>
+                            </div>
+                            {' '}
+                            <div style={{ padding: "12px 14px", borderRadius: "8px", background: "#101218", display: "flex", flexDirection: "column", gap: "6px" }}>
+                              <span style={{ fontSize: "12px", fontWeight: "700", color: "#8F8A7E" }}>{v.fSaveModeText}</span>
+                              {' '}
+                              <div style={{ display: "flex", flexWrap: "wrap", gap: "6px" }}>
+                                {(v.fHeads as any[]).map((h: any, i_h: number) => (
+                                  <Fragment key={i_h}>
+                                    <span style={{ fontSize: "13px", fontWeight: "700", padding: "2px 10px", borderRadius: "12px", background: "#22252F", color: "#EDE6D6" }}>{h}</span>
+                                  </Fragment>
+                                ))}
+                              </div>
+                            </div>
+                            {' '}
+                            <label style={{ display: "flex", flexDirection: "column", gap: "6px", fontSize: "14px", color: "#B9B3A5" }}>
+                              조건 이름
+                              <input type="text" value={v.fSaveName} onInput={v.fSaveInput} maxLength={20} placeholder="예: 레이드 딜러 후보" autoComplete="off" style={{ height: "44px", boxSizing: "border-box", padding: "0 12px", background: "#101218", border: `1px solid ${v.fSaveInputBorder}`, borderRadius: "6px", color: "#EDE6D6", fontSize: "15px" }} />
+                            </label>
+                            {' '}
+                            <div style={{ display: "flex", justifyContent: "space-between", gap: "8px", marginTop: "-8px", fontSize: "13px" }}>
+                              <span style={{ color: v.fSaveHintColor }}>{v.fSaveHint}</span>
+                              <span style={{ color: "#8F8A7E" }}>{v.fSaveLen}/20</span>
+                            </div>
+                            {' '}
+                            <div style={{ display: "flex", justifyContent: "flex-end", gap: "8px" }}>
+                              <button type="button" onClick={v.fSaveCancel} style={{ minHeight: "44px", padding: "0 18px", background: "transparent", border: "1px solid #4A5062", borderRadius: "6px", color: "#EDE6D6", cursor: "pointer" }}>취소</button>
+                              {' '}
+                              <button type="submit" disabled={v.fSaveBlocked} style={{ minHeight: "44px", padding: "0 20px", border: "0", borderRadius: "6px", fontWeight: "700", background: v.fSaveSubmitBg, color: v.fSaveSubmitFg, cursor: v.fSaveSubmitCursor }}>{v.fSaveSubmitLabel}</button>
+                            </div>
+                          </form>
+                        </div>
+                      </>
+                    ) : null}
                   </>
                 ) : null}
                 {' '}
@@ -551,7 +787,7 @@ export default function AdminView({ v }: { v: any }) {
                             <Fragment key={i_m}>
                               <tr>
                                 <th scope="row" style={{ fontWeight: "700" }}>
-                                  <Link to="/me">{m.name}</Link>
+                                  <Link to={m.href}>{m.name}</Link>
                                   <div style={{ fontSize: "12px", color: "#8F8A7E", fontWeight: "400" }}>{m.power}</div>
                                 </th>
                                 <td style={{ textAlign: "center", fontWeight: "700", color: "#F2B84B" }}>{m.lv}</td>
@@ -591,7 +827,7 @@ export default function AdminView({ v }: { v: any }) {
                     </div>
                     {' '}
                     <p style={{ margin: "12px 0 0", fontSize: "13px", color: "#8F8A7E" }}>
-                      이 계열 도술을 하나 이상 가진 문파원만 보여 줍니다{v.typeHidden}. 평균 돌파는 보유자 기준입니다. 문파원 값은 [예시 데이터]입니다.
+                      이 계열 도술을 하나 이상 가진 문파원만 보여 줍니다{v.typeHidden}. 평균 돌파는 보유자 기준입니다.
                     </p>
                   </>
                 ) : null}
@@ -600,22 +836,48 @@ export default function AdminView({ v }: { v: any }) {
             {' '}
             {v.tabRole ? (
               <>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: "12px 24px", alignItems: "center", justifyContent: "space-between", marginBottom: "16px" }}>
+                  <p style={{ margin: "0", color: "#B9B3A5" }}>
+                    {"문파원 "}
+                    <strong style={{ color: "#EDE6D6" }}>{v.memberCount}명</strong>
+                    {" · 권한을 바꾸거나, 탈퇴한 문파원의 기록을 삭제합니다."}
+                  </p>
+                  {' '}
+                  <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
+                    <label htmlFor="mq" style={{ fontSize: "14px", color: "#8F8A7E" }}>검색</label>
+                    <input id="mq" type="search" placeholder="닉네임" value={v.mq} onChange={v.setMq} style={{ width: "200px", height: "40px", boxSizing: "border-box", padding: "0 12px", background: "#1A1D26", border: "1px solid #4A5062", borderRadius: "6px", color: "#EDE6D6" }} />
+                  </div>
+                </div>
+                {' '}
+                {v.delDoneOn ? (
+                  <>
+                    <div role="status" style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "16px", padding: "12px 16px", borderRadius: "8px", background: "#16241F", border: "1px solid #2F5A4E", fontSize: "14px" }}>
+                      <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#4FC1A6" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12 L10 17 L19 7"></path></svg>
+                      {v.delDone}
+                    </div>
+                  </>
+                ) : null}
+                {' '}
                 <div style={{ overflowX: "auto" }}>
                   <table className="at">
                     <thead>
                       <tr>
-                        <th scope="col" style={{ width: "30%" }}>닉네임</th>
-                        <th scope="col" style={{ width: "20%", textAlign: "right" }}>전투력</th>
-                        <th scope="col" style={{ width: "14%", textAlign: "right" }}>포인트</th>
-                        <th scope="col" style={{ width: "36%" }}>권한</th>
+                        <th scope="col" style={{ width: "26%" }}>닉네임</th>
+                        <th scope="col" style={{ width: "14%", textAlign: "right" }}>전투력</th>
+                        <th scope="col" style={{ width: "12%", textAlign: "right" }}>포인트</th>
+                        <th scope="col" style={{ width: "34%" }}>권한</th>
+                        <th scope="col" style={{ width: "14%", textAlign: "right" }}>관리</th>
                       </tr>
                     </thead>
                     <tbody>
                       {(v.members as any[]).map((m: any, i_m: number) => (
                         <Fragment key={i_m}>
                           <tr>
-                            <th scope="row" style={{ fontWeight: "700" }}>{m.name}</th>
-                            <td style={{ textAlign: "right", fontFamily: 'var(--font)', fontWeight: "700" }}>{m.power}</td>
+                            <th scope="row" style={{ fontWeight: "700" }}>
+                              {m.name}
+                              <span style={{ display: "block", fontSize: "12px", fontWeight: "400", color: "#8F8A7E" }}>{"가입 "}{m.joined}{" · "}{m.account}</span>
+                            </th>
+                            <td style={{ textAlign: "right", fontWeight: "700" }}>{m.power}</td>
                             <td style={{ textAlign: "right", color: "#F2B84B", fontWeight: "700" }}>{m.points}P</td>
                             <td>
                               <div style={{ display: "flex", flexWrap: "wrap", gap: "6px" }}>
@@ -626,6 +888,14 @@ export default function AdminView({ v }: { v: any }) {
                                 ))}
                               </div>
                             </td>
+                            <td style={{ textAlign: "right" }}>
+                              <button type="button" onClick={m.del} disabled={m.delOff} title={m.delTip} aria-label={`${m.name} 삭제`} style={{ minHeight: "36px", padding: "0 12px", display: "inline-flex", alignItems: "center", gap: "6px", borderRadius: "6px", fontSize: "13px", fontWeight: "700", background: "transparent", border: `1px solid ${m.delBorder}`, color: m.delFg, cursor: m.delCursor }}>
+                                <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                  <path d="M4 7 H20 M9 7 V4 H15 V7 M6 7 L7 20 H17 L18 7"></path>
+                                </svg>
+                                삭제
+                              </button>
+                            </td>
                           </tr>
                         </Fragment>
                       ))}
@@ -633,7 +903,57 @@ export default function AdminView({ v }: { v: any }) {
                   </table>
                 </div>
                 {' '}
-                <p style={{ margin: "16px 0 0", fontSize: "13px", color: "#8F8A7E" }}>관리자(SUPER)는 이 화면에서 줄 수 없습니다. 데이터베이스에서 직접 지정합니다.</p>
+                <p style={{ margin: "16px 0 0", fontSize: "13px", color: "#8F8A7E" }}>문주는 다른 사람에게 문주를 넘긴 뒤에 삭제할 수 있어요.</p>
+                {' '}
+                {v.delOpen ? (
+                  <>
+                    <div style={{ position: "fixed", inset: "0", zIndex: "60", background: "rgba(6,7,10,0.78)", display: "flex", alignItems: "flex-start", justifyContent: "center", padding: "96px 24px 24px", boxSizing: "border-box" }}>
+                      <form role="alertdialog" aria-modal="true" aria-labelledby="del-title" aria-describedby="del-desc" onSubmit={v.delConfirm} style={{ width: "100%", maxWidth: "520px", maxHeight: "calc(100vh - 120px)", overflowY: "auto", boxSizing: "border-box", background: "#1A1D26", border: "1px solid #6A2E28", borderRadius: "12px", padding: "28px 32px", boxShadow: "0 24px 64px rgba(0,0,0,0.55)", display: "flex", flexDirection: "column", gap: "16px" }}>
+                        <div style={{ display: "flex", gap: "14px", alignItems: "flex-start" }}>
+                          <span aria-hidden="true" style={{ flex: "none", width: "44px", height: "44px", borderRadius: "50%", background: "#3A1F1C", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#E2604E" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                              <path d="M12 3 L22 20 H2 Z"></path>
+                              <path d="M12 10 V14 M12 17 V17.5"></path>
+                            </svg>
+                          </span>
+                          {' '}
+                          <div>
+                            <h2 id="del-title" style={{ margin: "0", fontSize: "22px", lineHeight: "1.35" }}>{v.delTarget.name}{" 문파원을 삭제할까요?"}</h2>
+                            {' '}
+                            <p id="del-desc" style={{ margin: "4px 0 0", fontSize: "14px", color: "#B9B3A5" }}>
+                              {"탈퇴한 문파원의 기록을 "}
+                              <strong style={{ color: "#E2604E" }}>모두 지웁니다. 되돌릴 수 없어요.</strong>
+                            </p>
+                          </div>
+                        </div>
+                        {' '}
+                        <ul style={{ margin: "0", padding: "14px 16px 14px 34px", borderRadius: "8px", background: "#101218", fontSize: "14px", color: "#D6D0C2", display: "flex", flexDirection: "column", gap: "4px" }}>
+                          {(v.delItems as any[]).map((d: any, i_d: number) => (
+                            <Fragment key={i_d}>
+                              <li>
+                                {d.label}{" "}
+                                <span style={{ color: "#8F8A7E" }}>{d.n}</span>
+                              </li>
+                            </Fragment>
+                          ))}
+                        </ul>
+                        {' '}
+                        <label style={{ display: "flex", flexDirection: "column", gap: "6px", fontSize: "14px", color: "#B9B3A5" }}>
+                          {"확인을 위해 닉네임 "}
+                          <strong style={{ color: "#EDE6D6" }}>{v.delTarget.name}</strong>
+                          {" 을(를) 그대로 입력하세요"}
+                          <input type="text" value={v.delTyped} onInput={v.delInput} autoComplete="off" style={{ height: "44px", boxSizing: "border-box", padding: "0 12px", background: "#101218", border: `1px solid ${v.delInputBorder}`, borderRadius: "6px", color: "#EDE6D6" }} />
+                        </label>
+                        {' '}
+                        <div style={{ display: "flex", justifyContent: "flex-end", gap: "8px" }}>
+                          <button type="button" onClick={v.delCancel} style={{ minHeight: "44px", padding: "0 18px", background: "transparent", border: "1px solid #4A5062", borderRadius: "6px", color: "#EDE6D6", cursor: "pointer" }}>취소</button>
+                          {' '}
+                          <button type="submit" disabled={v.delBlocked} style={{ minHeight: "44px", padding: "0 20px", border: "0", borderRadius: "6px", fontWeight: "700", background: v.delBtnBg, color: v.delBtnFg, cursor: v.delBtnCursor }}>기록 모두 삭제</button>
+                        </div>
+                      </form>
+                    </div>
+                  </>
+                ) : null}
               </>
             ) : null}
             {' '}
@@ -684,9 +1004,7 @@ export default function AdminView({ v }: { v: any }) {
                   <>
                     <div style={{ display: "flex", flexWrap: "wrap", gap: "12px 24px", alignItems: "center", justifyContent: "space-between", marginBottom: "12px" }}>
                       <p style={{ margin: "0", color: "#B9B3A5" }}>
-                        {"마지막 전투력 동기화 "}
-                        <strong style={{ color: "#EDE6D6" }}>[12.09 22:10]</strong>
-                        {" 순위로 자동 계산합니다."}
+                        {"그 주 마감 전 마지막 전투력 기록 순위로 자동 계산합니다."}
                       </p>
                       {' '}
                       <div style={{ display: "flex", flexWrap: "wrap", gap: "6px" }}>
@@ -731,52 +1049,271 @@ export default function AdminView({ v }: { v: any }) {
                 {' '}
                 {v.wkIsContent ? (
                   <>
-                    <div style={{ display: "flex", flexWrap: "wrap", gap: "12px 24px", alignItems: "center", justifyContent: "space-between", marginBottom: "16px" }}>
+                    <div style={{ display: "flex", flexWrap: "wrap", gap: "12px 24px", alignItems: "flex-end", justifyContent: "space-between", marginBottom: "16px" }}>
                       <div>
-                        <h2 style={{ margin: "0", fontFamily: 'var(--font)', fontSize: "22px" }}>
+                        <h2 style={{ margin: "0", fontSize: "22px" }}>
                           {v.wkC.name}{" "}
-                          <span style={{ fontFamily: 'var(--font)', fontSize: "14px", fontWeight: "500", color: "#8F8A7E" }}>{"참여 "}{v.wkC.p}P · 미참여 0P</span>
+                          <span style={{ fontSize: "14px", fontWeight: "500", color: "#8F8A7E" }}>{"만점 "}{v.wkC.pLabel}P · 참여한 비율만큼 지급</span>
                         </h2>
                         {' '}
-                        <p style={{ margin: "2px 0 0", fontSize: "14px", color: "#B9B3A5" }}>
-                          {"기본은 모두 참여입니다. 참여하지 않은 문파원만 눌러 "}
-                          <strong style={{ color: "#EDE6D6" }}>미참여</strong>
-                          로 바꾸세요.
-                        </p>
+                        <p style={{ margin: "4px 0 0", fontSize: "14px", color: "#B9B3A5" }}>{v.wkC.desc}</p>
+                      </div>
+                      {' '}
+                      {v.wkC.retry ? (
+                        <>
+                          <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+                            <span id="wk-att-label" style={{ fontSize: "14px", color: "#B9B3A5" }}>이번 주 문파 도전 횟수</span>
+                            {' '}
+                            <div role="radiogroup" aria-labelledby="wk-att-label" style={{ display: "flex", gap: "4px", padding: "4px", background: "#1A1D26", border: "1px solid #2A2E3A", borderRadius: "8px" }}>
+                              {(v.wkC.attemptOpts as any[]).map((o: any, i_o: number) => (
+                                <Fragment key={i_o}>
+                                  <button type="button" role="radio" aria-checked={o.on} onClick={o.pick} style={{ minWidth: "56px", minHeight: "36px", padding: "0 12px", border: "0", borderRadius: "6px", fontSize: "14px", cursor: "pointer", background: o.bg, color: o.fg, fontWeight: o.weight }}>{o.label}</button>
+                                </Fragment>
+                              ))}
+                            </div>
+                          </div>
+                        </>
+                      ) : null}
+                      {' '}
+                      {v.wkC.noRetry ? (
+                        <>
+                          <span style={{ fontSize: "13px", padding: "6px 12px", borderRadius: "999px", background: "#1A1D26", border: "1px solid #2A2E3A", color: "#B9B3A5" }}>재도전 없음 · 1회</span>
+                        </>
+                      ) : null}
+                    </div>
+                    {' '}
+                    <div style={{ display: "grid", gridTemplateColumns: `repeat(${v.wkC.cardCols}, minmax(0, 1fr))`, gap: "12px", marginBottom: "12px" }}>
+                      {(v.wkC.cards as any[]).map((a: any, i_a: number) => (
+                        <Fragment key={i_a}>
+                          <section aria-label={`${a.label} 결과 캡처`} style={{ display: "flex", flexDirection: "column", gap: "12px", padding: "16px", background: "#1A1D26", border: `1px solid ${a.ring}`, borderRadius: "10px", minWidth: "0" }}>
+                            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "8px" }}>
+                              <strong style={{ fontSize: "16px" }}>{a.label}</strong>
+                              {' '}
+                              <span style={{ display: "inline-flex", alignItems: "center", gap: "6px", fontSize: "13px", fontWeight: "700", color: a.statusColor }}>
+                                <span style={{ width: "8px", height: "8px", borderRadius: "50%", background: a.statusColor }}></span>
+                                {a.statusText}
+                              </span>
+                            </div>
+                            {' '}
+                            {a.has ? (
+                              <>
+                                <div style={{ display: "flex", gap: "12px", alignItems: "flex-start" }}>
+                                  <div style={{ flex: "none", width: "112px" }}>
+                                    {a.hasUrl ? (
+                                      <>
+                                        <img src={a.url} alt={`${a.label} 결과 캡처`} style={{ display: "block", width: "112px", height: "84px", objectFit: "cover", borderRadius: "6px", background: "#2A2E3A" }} />
+                                      </>
+                                    ) : null}
+                                    {' '}
+                                    {a.noUrl ? (
+                                      <>
+                                        <div aria-hidden="true" style={{ width: "112px", height: "84px", boxSizing: "border-box", padding: "10px", borderRadius: "6px", background: "#2B2D36", display: "flex", gap: "8px" }}>
+                                          <span style={{ flex: "none", width: "18px", height: "18px", borderRadius: "50%", background: "#5865F2" }}></span>
+                                          <span style={{ flex: "1", display: "flex", flexDirection: "column", gap: "6px" }}>
+                                            <span style={{ height: "6px", width: "60%", borderRadius: "3px", background: "#6D6F78" }}></span>
+                                            <span style={{ height: "5px", borderRadius: "3px", background: "#4E5058" }}></span>
+                                            <span style={{ height: "5px", width: "85%", borderRadius: "3px", background: "#4E5058" }}></span>
+                                            <span style={{ height: "5px", width: "70%", borderRadius: "3px", background: "#4E5058" }}></span>
+                                          </span>
+                                        </div>
+                                      </>
+                                    ) : null}
+                                    {' '}
+                                    <span style={{ display: "block", marginTop: "4px", fontSize: "12px", color: "#8F8A7E", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{a.fileName}</span>
+                                  </div>
+                                  {' '}
+                                  <div style={{ flex: "1", minWidth: "0", display: "flex", flexDirection: "column", gap: "8px" }}>
+                                    <div>
+                                      <div style={{ fontSize: "12px", color: "#8F8A7E", marginBottom: "4px" }}>
+                                        {"미참여 "}
+                                        <strong style={{ color: "#E2604E" }}>{a.outN}</strong>
+                                      </div>
+                                      {' '}
+                                      <div style={{ display: "flex", flexWrap: "wrap", gap: "4px" }}>
+                                        {(a.outs as any[]).map((n: any, i_n: number) => (
+                                          <Fragment key={i_n}>
+                                            <span style={{ fontSize: "12px", padding: "2px 8px", borderRadius: "999px", background: "#3A1F1C", color: "#F08A7A" }}>{n}</span>
+                                          </Fragment>
+                                        ))}
+                                        {a.noOuts ? (
+                                          <>
+                                            <span style={{ fontSize: "12px", color: "#5A5E6B" }}>없음</span>
+                                          </>
+                                        ) : null}
+                                      </div>
+                                    </div>
+                                    {' '}
+                                    {a.unmatchedOn ? <div style={{ fontSize: "12px", color: "#F2B84B" }}>{"이름을 못 맞춤: "}{a.unmatched}</div> : null}
+                                    <div>
+                                      <div style={{ fontSize: "12px", color: "#8F8A7E", marginBottom: "4px" }}>
+                                        {"분신 "}
+                                        <strong style={{ color: "#C58BE8" }}>{a.cloneN}</strong>
+                                        {' '}
+                                        <span style={{ color: "#5A5E6B" }}>· 미참여로 계산</span>
+                                      </div>
+                                      {' '}
+                                      <div style={{ display: "flex", flexWrap: "wrap", gap: "4px" }}>
+                                        {(a.clones as any[]).map((n: any, i_n: number) => (
+                                          <Fragment key={i_n}>
+                                            <span style={{ fontSize: "12px", padding: "2px 8px", borderRadius: "999px", background: "#2E2240", color: "#D7B0F0" }}>{n}</span>
+                                          </Fragment>
+                                        ))}
+                                        {a.noClones ? (
+                                          <>
+                                            <span style={{ fontSize: "12px", color: "#5A5E6B" }}>없음</span>
+                                          </>
+                                        ) : null}
+                                      </div>
+                                    </div>
+                                  </div>
+                                </div>
+                                {' '}
+                                <div style={{ display: "flex", gap: "8px" }}>
+                                  <label style={{ position: "relative", flex: "1", minHeight: "36px", display: "flex", alignItems: "center", justifyContent: "center", border: "1px solid #4A5062", borderRadius: "6px", fontSize: "13px", color: "#EDE6D6", cursor: "pointer" }}>
+                                    다시 올리기
+                                    <input type="file" accept="image/*" onChange={a.pick} style={{ position: "absolute", width: "1px", height: "1px", opacity: "0" }} />
+                                  </label>
+                                  {' '}
+                                  <button type="button" onClick={a.clip} style={{ flex: "1", minHeight: "36px", background: "transparent", border: "1px solid #4A5062", borderRadius: "6px", fontSize: "13px", color: "#EDE6D6", cursor: "pointer" }}>클립보드로 바꾸기</button>
+                                </div>
+                              </>
+                            ) : null}
+                            {' '}
+                            {a.none ? (
+                              <>
+                                <label onClick={a.target} onDragOver={a.dragOver} onDragLeave={a.dragLeave} onDrop={a.drop} style={{ position: "relative", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: "6px", minHeight: "148px", boxSizing: "border-box", padding: "16px", border: `2px dashed ${a.dzBorder}`, borderRadius: "8px", background: a.dzBg, cursor: "pointer", textAlign: "center" }}>
+                                  <input type="file" accept="image/*" onChange={a.pick} style={{ position: "absolute", width: "1px", height: "1px", opacity: "0" }} />
+                                  {' '}
+                                  <svg width="32" height="32" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#F2B84B" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+                                    <path d="M12 16 V4"></path>
+                                    <path d="M7 9 L12 4 L17 9"></path>
+                                    <path d="M4 16 V19 A1 1 0 0 0 5 20 H19 A1 1 0 0 0 20 19 V16"></path>
+                                  </svg>
+                                  {' '}
+                                  <strong style={{ fontSize: "15px" }}>결과 캡처 올리기</strong>
+                                  {' '}
+                                  <span style={{ fontSize: "13px", color: "#B9B3A5" }}>
+                                    {"끌어다 놓기 · 눌러서 고르기 · "}
+                                    <kbd style={{ fontFamily: "inherit", padding: "1px 6px", border: "1px solid #4A5062", borderRadius: "4px", fontSize: "12px" }}>Ctrl</kbd>
+                                    +
+                                    <kbd style={{ fontFamily: "inherit", padding: "1px 6px", border: "1px solid #4A5062", borderRadius: "4px", fontSize: "12px" }}>V</kbd>
+                                  </span>
+                                  {' '}
+                                  {a.isTarget ? (
+                                    <>
+                                      <span style={{ position: "absolute", top: "8px", right: "8px", fontSize: "11px", fontWeight: "700", padding: "2px 8px", borderRadius: "999px", background: "#F2B84B", color: "#101218" }}>붙여넣기 위치</span>
+                                    </>
+                                  ) : null}
+                                </label>
+                                {' '}
+                                <button type="button" onClick={a.clip} style={{ minHeight: "40px", background: "transparent", border: "1px solid #4A5062", borderRadius: "6px", fontSize: "14px", color: "#EDE6D6", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: "8px" }}>
+                                  <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                                    <rect x="6" y="4" width="12" height="17" rx="2"></rect>
+                                    <path d="M9 4 V3 H15 V4"></path>
+                                    <path d="M9 11 H15 M9 15 H13"></path>
+                                  </svg>
+                                  클립보드에서 붙여넣기
+                                </button>
+                              </>
+                            ) : null}
+                          </section>
+                        </Fragment>
+                      ))}
+                    </div>
+                    {' '}
+                    <p style={{ margin: "0 0 4px", fontSize: "13px", color: "#8F8A7E" }}>
+                      {"디스코드 봇의 집계 메시지를 캡처해 올리면 "}
+                      <strong style={{ color: "#E2604E" }}>미참여</strong>
+                      {"와 "}
+                      <strong style={{ color: "#C58BE8" }}>분신으로만 참여</strong>
+                      한 인원을 읽어 모두 미참여로 표시합니다. 이름은 문파원 닉네임과 자동으로 맞춥니다.
+                    </p>
+                    {' '}
+                    {v.wkC.clipMsgOn ? (
+                      <>
+                        <p role="status" style={{ margin: "0 0 4px", fontSize: "13px", color: "#F2B84B" }}>{v.wkC.clipMsg}</p>
+                      </>
+                    ) : null}
+                    {' '}
+                    {v.wkC.hasPending ? (
+                      <>
+                        <div role="note" style={{ display: "flex", gap: "10px", alignItems: "center", margin: "12px 0 0", padding: "12px 16px", borderRadius: "8px", background: "#2A2620", border: "1px solid #5A4A2A", fontSize: "14px", color: "#EDE6D6" }}>
+                          <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#F2B84B" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                            <path d="M12 3 L22 20 H2 Z"></path>
+                            <path d="M12 10 V14 M12 17 V17.5"></path>
+                          </svg>
+                          <span>{v.wkC.pendingText}</span>
+                        </div>
+                      </>
+                    ) : null}
+                    {' '}
+                    <div style={{ display: "flex", flexWrap: "wrap", gap: "12px 24px", alignItems: "center", justifyContent: "space-between", margin: "24px 0 12px" }}>
+                      <div style={{ display: "flex", flexWrap: "wrap", gap: "12px", fontSize: "13px", color: "#B9B3A5" }}>
+                        <span style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
+                          <span style={{ width: "14px", height: "14px", borderRadius: "4px", border: "1px solid #4FC1A6", background: "#1F3A33" }}></span>
+                          참여
+                        </span>
+                        {' '}
+                        <span style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
+                          <span style={{ width: "14px", height: "14px", borderRadius: "4px", border: "1px solid #E2604E", background: "#3A1F1C" }}></span>
+                          미참여
+                        </span>
+                        {' '}
+                        <span style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
+                          <span style={{ width: "14px", height: "14px", borderRadius: "4px", border: "1px solid #C58BE8", background: "#2E2240" }}></span>
+                          분신 (미참여로 계산)
+                        </span>
+                        {' '}
+                        <span style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
+                          <span style={{ width: "14px", height: "14px", boxSizing: "border-box", borderRadius: "4px", border: "1px dashed #5A5E6B" }}></span>
+                          캡처 전 (참여로 계산)
+                        </span>
                       </div>
                       {' '}
                       <div style={{ display: "flex", alignItems: "center", gap: "16px" }}>
                         <span style={{ fontSize: "14px", color: "#B9B3A5" }}>
-                          {"참여 "}
-                          <strong style={{ color: "#4FC1A6" }}>{v.wkC.inCount}명</strong>
-                          {" · 미참여 "}
-                          <strong style={{ color: "#E2604E" }}>{v.wkC.outCount}명</strong>
+                          {"만점 "}
+                          <strong style={{ color: "#4FC1A6" }}>{v.wkC.fullN}명</strong>
+                          {" · 일부 "}
+                          <strong style={{ color: "#F2B84B" }}>{v.wkC.partN}명</strong>
+                          {" · 0P "}
+                          <strong style={{ color: "#E2604E" }}>{v.wkC.zeroN}명</strong>
                           {" · 지급 "}
                           <strong style={{ color: "#F2B84B" }}>{v.wkC.sum}P</strong>
                         </span>
                         {' '}
-                        <button type="button" onClick={v.wkC.resetAll} style={{ minHeight: "40px", padding: "0 14px", background: "transparent", border: "1px solid #4A5062", borderRadius: "6px", color: "#EDE6D6", fontSize: "14px", cursor: "pointer" }}>모두 참여로</button>
+                        <button type="button" onClick={v.wkC.resetAll} disabled={v.wkC.locked} style={{ minHeight: "40px", padding: "0 14px", background: "transparent", border: "1px solid #4A5062", borderRadius: "6px", color: "#EDE6D6", fontSize: "14px", cursor: "pointer" }}>인식 결과로 되돌리기</button>
                       </div>
                     </div>
                     {' '}
-                    <ul style={{ listStyle: "none", margin: "0", padding: "0", display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))", gap: "8px" }}>
+                    <p style={{ margin: "0 0 12px", fontSize: "13px", color: "#8F8A7E" }}>
+                      {"인식이 틀렸으면 회차 칸을 눌러 참여 ↔ 미참여를 바꾸세요. 점수 = "}{v.wkC.pLabel}P × 참여 횟수 ÷ 도전 횟수, 소수점 둘째 자리 반올림.
+                    </p>
+                    {' '}
+                    <ul style={{ listStyle: "none", margin: "0", padding: "0", display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: "8px" }}>
                       {(v.wkC.rows as any[]).map((r: any, i_r: number) => (
                         <Fragment key={i_r}>
-                          <li>
-                            <button type="button" role="switch" aria-checked={r.checked} onClick={r.toggle} aria-label={r.label} style={{ width: "100%", minHeight: "52px", display: "flex", alignItems: "center", gap: "12px", padding: "8px 12px", boxSizing: "border-box", background: r.bg, border: `1px solid ${r.border}`, borderRadius: "8px", color: r.fg, textAlign: "left", cursor: "pointer" }}>
-                              <span style={{ flex: "1", minWidth: "0", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontWeight: "700" }}>
-                                {r.name}{" "}
-                                <span style={{ fontSize: "12px", color: r.rankColor }}>{r.rank}</span>
-                              </span>
-                              {' '}
-                              <span style={{ flex: "none", fontSize: "13px", fontWeight: "700", color: r.ptColor, width: "32px", textAlign: "right" }}>{r.pt}P</span>
-                              {' '}
-                              <span aria-hidden="true" style={{ flex: "none", position: "relative", width: "40px", height: "22px", borderRadius: "11px", background: r.track }}>
-                                <span style={{ position: "absolute", top: "3px", left: `${r.knob}px`, width: "16px", height: "16px", borderRadius: "50%", background: "#EDE6D6" }}></span>
-                              </span>
-                              {' '}
-                              <span style={{ flex: "none", width: "40px", fontSize: "13px", color: r.stateColor }}>{r.state}</span>
-                            </button>
+                          <li style={{ display: "flex", alignItems: "center", gap: "10px", minHeight: "52px", padding: "8px 12px", boxSizing: "border-box", background: r.bg, border: `1px solid ${r.border}`, borderRadius: "8px" }}>
+                            <span style={{ flex: "1", minWidth: "0", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontWeight: "700", color: r.fg }}>
+                              {r.name}{" "}
+                              <span style={{ fontSize: "12px", color: r.rankColor }}>{r.rank}</span>
+                            </span>
+                            {' '}
+                            <span style={{ flex: "none", display: "flex", gap: "4px" }}>
+                              {(r.marks as any[]).map((k: any, i_k: number) => (
+                                <Fragment key={i_k}>
+                                  <button type="button" onClick={k.toggle} aria-label={k.label} title={k.label} disabled={k.disabled} style={{ width: "40px", height: "30px", padding: "0", boxSizing: "border-box", borderRadius: "6px", border: `1px ${k.borderStyle} ${k.border}`, background: k.bg, color: k.fg, fontSize: "12px", fontWeight: "700", cursor: k.cursor }}>
+                                    {k.num}
+                                    <span style={{ fontWeight: "500", marginLeft: "2px" }}>{k.short}</span>
+                                  </button>
+                                </Fragment>
+                              ))}
+                            </span>
+                            {' '}
+                            <span style={{ flex: "none", width: "54px", textAlign: "right" }}>
+                              <span style={{ display: "block", fontSize: "14px", fontWeight: "700", color: r.ptColor }}>{r.pt}P</span>
+                              <span style={{ display: "block", fontSize: "11px", color: "#8F8A7E" }}>{r.frac}</span>
+                            </span>
                           </li>
                         </Fragment>
                       ))}
@@ -789,7 +1326,7 @@ export default function AdminView({ v }: { v: any }) {
                     <p style={{ margin: "0 0 12px", color: "#B9B3A5" }}>
                       {"확정하면 각 문파원 포인트에 더해지고, 합계 1~3위가 홈 화면 "}
                       <strong style={{ color: "#EDE6D6" }}>주간 MVP</strong>
-                      에 올라갑니다. 레이드 버스 운행 포인트(기사 +1P)도 합계에 들어갑니다.
+                      에 올라갑니다. 레이드 버스 운행 포인트(기사 +1P)도 합계에 들어갑니다. 콘텐츠 점수는 참여 비율로 계산해 소수점 둘째 자리까지 표시합니다.
                     </p>
                     {' '}
                     <table className="at">
@@ -861,7 +1398,7 @@ export default function AdminView({ v }: { v: any }) {
                       {' '}
                       <label style={{ display: "flex", flexDirection: "column", gap: "6px", fontSize: "14px", color: "#B9B3A5", flex: "1" }}>
                         포인트
-                        <input type="number" min="1" value={v.pf.amount} onChange={(e) => v.setPf("amount", e.target.value)} style={{ height: "44px", boxSizing: "border-box", padding: "0 12px", background: "#101218", border: "1px solid #4A5062", borderRadius: "6px", color: "#EDE6D6" }} />
+                        <input type="number" min="0.01" step="0.01" value={v.pf.amount} onChange={(e) => v.setPf("amount", e.target.value)} inputMode="decimal" style={{ height: "44px", boxSizing: "border-box", padding: "0 12px", background: "#101218", border: "1px solid #4A5062", borderRadius: "6px", color: "#EDE6D6" }} />
                       </label>
                     </div>
                     {' '}
@@ -875,8 +1412,8 @@ export default function AdminView({ v }: { v: any }) {
                   {' '}
                   <section style={{ flex: "999 1 520px", minWidth: "0" }}>
                     <h2 style={{ margin: "0 0 8px", fontFamily: 'var(--font)', fontSize: "22px", borderBottom: "2px solid #EDE6D6", paddingBottom: "10px" }}>최근 포인트 변동</h2>
-                    {' '}
                     {v.plogEmpty ? <p style={{ margin: "0", color: "#8F8A7E" }}>아직 변동 기록이 없습니다.</p> : null}
+                    {' '}
                     {(v.plog as any[]).map((l: any, i_l: number) => (
                       <Fragment key={i_l}>
                         <div style={{ display: "flex", gap: "16px", alignItems: "baseline", padding: "12px 0", borderBottom: "1px solid #2A2E3A", fontSize: "14px" }}>
@@ -886,7 +1423,7 @@ export default function AdminView({ v }: { v: any }) {
                           {' '}
                           <span style={{ flex: "1", minWidth: "0", color: "#B9B3A5" }}>{l.text}</span>
                           {' '}
-                          <span style={{ flex: "none", width: "48px", textAlign: "right", fontWeight: "700", color: l.color }}>{l.delta}</span>
+                          <span style={{ flex: "none", width: "64px", textAlign: "right", fontWeight: "700", color: l.color }}>{l.delta}</span>
                         </div>
                       </Fragment>
                     ))}

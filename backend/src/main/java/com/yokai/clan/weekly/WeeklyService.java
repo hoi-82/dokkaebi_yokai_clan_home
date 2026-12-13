@@ -1,50 +1,70 @@
 package com.yokai.clan.weekly;
 
+import java.io.IOException;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.yokai.clan.common.ApiException;
 import com.yokai.clan.common.Fmt;
 import com.yokai.clan.common.Roles;
 import com.yokai.clan.common.Week;
+import com.yokai.clan.files.FileService;
 import com.yokai.clan.member.MemberService;
 import com.yokai.clan.point.PointService;
+import com.yokai.clan.sync.OcrService;
 
 /**
  * 주간 포인트 적립 (수요일 05:00 ~ 다음 수요일 05:00)
  * - 전투력 순위: 1~10위 10P, 11~20위 8P, 21~30위 6P, 31~40위 4P, 41~50위 2P
- * - 콘텐츠 참여: 요신토별령 3P, 결계지방어 3P, 신기쟁탈전 1P, 미혹의정원 1P (기본 참여, 미참여만 표시)
- * - 버스 운행 포인트는 완료 때 이미 지급되므로, 확정 시에는 전투력 + 콘텐츠만 지급하고 합계(MVP)에만 더한다.
+ * - 콘텐츠: 요신토벌령 · 결계지방어(재도전 최대 3회) · 신기쟁탈전 · 미혹의정원(1회), 만점 2.5P
+ *   점수 = 2.5P × 참여 회차 ÷ 도전 횟수 (소수점 둘째 자리 반올림)
+ *   회차마다 디스코드 봇 집계 캡처를 올리면 미참여 · 분신 인원을 읽어 미참여로 계산한다. 캡처 전 회차는 모두 참여로 본다.
+ * - 버스 운행 포인트는 운행 때 이미 지급되므로, 확정 시에는 전투력 + 콘텐츠만 지급하고 합계(MVP)에만 더한다.
  */
 @Service
 public class WeeklyService {
-    public record Content(String key, String name, int points) {}
+    private static final Logger log = LoggerFactory.getLogger(WeeklyService.class);
 
+    public record Content(String key, String name, BigDecimal points, boolean retry) {}
+
+    public static final BigDecimal FULL = new BigDecimal("2.5");
     public static final List<Content> CONTENTS = List.of(
-            new Content("YOSIN", "요신토별령", 3), new Content("GYEOLGYE", "결계지방어", 3),
-            new Content("SINGI", "신기쟁탈전", 1), new Content("MIHOK", "미혹의정원", 1));
+            new Content("YOSIN", "요신토벌령", FULL, true), new Content("GYEOLGYE", "결계지방어", FULL, true),
+            new Content("SINGI", "신기쟁탈전", FULL, false), new Content("MIHOK", "미혹의정원", FULL, false));
     public static final int[][] TIERS = {{1, 10, 10}, {11, 20, 8}, {21, 30, 6}, {31, 40, 4}, {41, 50, 2}};
+    public static final int MAX_ATTEMPTS = 3;
 
     private final JdbcClient db;
     private final PointService points;
+    private final FileService files;
+    private final OcrService ocr;
+    private final ObjectMapper om;
 
-    public WeeklyService(JdbcClient db, PointService points) {
+    public WeeklyService(JdbcClient db, PointService points, FileService files, OcrService ocr, ObjectMapper om) {
         this.db = db;
         this.points = points;
+        this.files = files;
+        this.ocr = ocr;
+        this.om = om;
     }
 
     public static int tierPoints(int place) {
@@ -54,6 +74,14 @@ public class WeeklyService {
 
     public static Content content(String key) {
         return CONTENTS.stream().filter(c -> c.key().equals(key)).findFirst().orElseThrow(() -> ApiException.bad("없는 콘텐츠: " + key));
+    }
+
+    static BigDecimal round2(BigDecimal x) { return x.setScale(2, RoundingMode.HALF_UP); }
+
+    /** 2.5P × 참여 ÷ 도전 */
+    public static BigDecimal score(BigDecimal full, int attended, int attempts) {
+        if (attempts <= 0) return round2(full);
+        return full.multiply(BigDecimal.valueOf(attended)).divide(BigDecimal.valueOf(attempts), 2, RoundingMode.HALF_UP);
     }
 
     record Settlement(long id, LocalDate weekStart, String status, Instant confirmedAt) {}
@@ -67,6 +95,13 @@ public class WeeklyService {
     long ensure(LocalDate weekStart) {
         db.sql("INSERT INTO weekly_settlement (week_start) VALUES (?) ON CONFLICT (week_start) DO NOTHING").param(weekStart).update();
         return settlement(weekStart).orElseThrow().id();
+    }
+
+    long open(LocalDate weekStart) {
+        check(weekStart);
+        var st = settlement(weekStart);
+        if (st.isPresent() && "CONFIRMED".equals(st.get().status())) throw ApiException.bad("이미 확정된 주입니다.");
+        return ensure(weekStart);
     }
 
     public static LocalDate check(LocalDate weekStart) {
@@ -94,19 +129,51 @@ public class WeeklyService {
                 .sorted(Comparator.comparingLong(Member::power).reversed().thenComparingLong(Member::id)).toList();
     }
 
-    Map<Long, Integer> busPoints(Instant begin, Instant end) {
-        Map<Long, Integer> m = new HashMap<>();
+    Map<Long, BigDecimal> busPoints(Instant begin, Instant end) {
+        Map<Long, BigDecimal> m = new HashMap<>();
         db.sql("SELECT account_id, sum(amount) FROM point_tx WHERE type = 'BUS_DRIVE' AND created_at >= ? AND created_at < ? GROUP BY account_id")
-                .params(Fmt.ts(begin), Fmt.ts(end)).query((rs, i) -> m.put(rs.getLong(1), rs.getInt(2))).list();
+                .params(Fmt.ts(begin), Fmt.ts(end)).query((rs, i) -> m.put(rs.getLong(1), rs.getBigDecimal(2))).list();
         return m;
     }
 
-    Map<String, Set<Long>> absences(long settlementId) {
-        Map<String, Set<Long>> m = new HashMap<>();
-        CONTENTS.forEach(c -> m.put(c.key(), new HashSet<>()));
-        db.sql("SELECT content_key, account_id FROM weekly_absence WHERE settlement_id = ?").param(settlementId)
-                .query((rs, i) -> m.computeIfAbsent(rs.getString(1), k -> new HashSet<>()).add(rs.getLong(2))).list();
-        return m;
+    /** 콘텐츠별 회차 수, 회차별 캡처, 회차별 미참여 표시 */
+    record Board(Map<String, Integer> attempts, Map<String, Map<Integer, Map<String, Object>>> captures,
+                 Map<String, Map<Integer, Map<Long, String>>> marks) {
+        int n(Content c) { return c.retry() ? attempts.getOrDefault(c.key(), 1) : 1; }
+        boolean captured(Content c, int no) { return captures.getOrDefault(c.key(), Map.of()).containsKey(no); }
+        /** in / out / clone / wait */
+        String mark(Content c, int no, long accountId) {
+            if (!captured(c, no)) return "wait";
+            String k = marks.getOrDefault(c.key(), Map.of()).getOrDefault(no, Map.of()).get(accountId);
+            return k == null ? "in" : "CLONE".equals(k) ? "clone" : "out";
+        }
+        int attended(Content c, long accountId) {
+            int a = 0;
+            for (int no = 1; no <= n(c); no++) { String k = mark(c, no, accountId); if (k.equals("in") || k.equals("wait")) a++; }
+            return a;
+        }
+    }
+
+    Board board(Long sid) {
+        Map<String, Integer> att = new HashMap<>();
+        Map<String, Map<Integer, Map<String, Object>>> caps = new HashMap<>();
+        Map<String, Map<Integer, Map<Long, String>>> marks = new HashMap<>();
+        if (sid == null) return new Board(att, caps, marks);
+        db.sql("SELECT content_key, attempts FROM weekly_attempts WHERE settlement_id = ?").param(sid)
+                .query((rs, i) -> att.put(rs.getString(1), rs.getInt(2))).list();
+        db.sql("SELECT content_key, attempt_no, file_id, file_name, parsed_json FROM weekly_capture WHERE settlement_id = ?").param(sid)
+                .query((rs, i) -> {
+                    Map<String, Object> c = new HashMap<>();
+                    long fid = rs.getLong("file_id");
+                    c.put("fileId", rs.wasNull() ? null : fid);
+                    c.put("fileName", rs.getString("file_name"));
+                    c.put("parsed", rs.getString("parsed_json"));
+                    return caps.computeIfAbsent(rs.getString(1), k -> new HashMap<>()).put(rs.getInt(2), c);
+                }).list();
+        db.sql("SELECT content_key, attempt_no, account_id, kind FROM weekly_absence WHERE settlement_id = ?").param(sid)
+                .query((rs, i) -> marks.computeIfAbsent(rs.getString(1), k -> new HashMap<>())
+                        .computeIfAbsent(rs.getInt(2), k -> new HashMap<>()).put(rs.getLong(3), rs.getString(4))).list();
+        return new Board(att, caps, marks);
     }
 
     /** 집계 화면 데이터. 확정된 주는 저장된 결과를 보여준다. */
@@ -115,6 +182,7 @@ public class WeeklyService {
         Instant begin = Week.begin(weekStart), end = Week.end(weekStart);
         var st = settlement(weekStart);
         boolean confirmed = st.isPresent() && "CONFIRMED".equals(st.get().status());
+        Board bd = board(st.map(Settlement::id).orElse(null));
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("weekStart", weekStart);
         out.put("begin", begin);
@@ -122,97 +190,207 @@ public class WeeklyService {
         out.put("ended", !Instant.now().isBefore(end));
         out.put("confirmed", confirmed);
         out.put("confirmedAt", st.map(Settlement::confirmedAt).orElse(null));
-        out.put("contents", CONTENTS);
         out.put("tiers", TIERS);
-        List<Map<String, Object>> rows = new ArrayList<>();
-        if (confirmed) {
-            Map<String, Set<Long>> abs = absences(st.get().id());
-            db.sql("""
-                    SELECT r.*, COALESCE(c.nickname, a.nickname, a.discord_name) AS name, a.role, c.game_rank,
-                        COALESCE((SELECT p.power FROM power_record p WHERE p.character_id = a.character_id AND p.recorded_at < ?
-                                  ORDER BY p.recorded_at DESC LIMIT 1), c.power, a.declared_power, 0) AS power
-                    FROM weekly_result r JOIN account a ON a.id = r.account_id LEFT JOIN game_character c ON c.id = a.character_id
-                    WHERE r.settlement_id = ? ORDER BY r.power_rank NULLS LAST
-                    """).params(Fmt.ts(end), st.get().id()).query((rs, i) -> {
-                        long id = rs.getLong("account_id");
-                        Map<String, Object> m = new LinkedHashMap<>();
-                        m.put("accountId", id);
-                        m.put("name", rs.getString("name"));
-                        String role = Roles.publicRole(rs.getString("role"), rs.getString("game_rank"));
-                        m.put("role", role);
-                        m.put("roleLabel", Roles.label(role));
-                        m.put("power", rs.getLong("power"));
-                        m.put("place", rs.getInt("power_rank"));
-                        m.put("powerPoints", rs.getInt("power_points"));
-                        Map<String, Boolean> att = new LinkedHashMap<>();
-                        CONTENTS.forEach(c -> att.put(c.key(), !abs.get(c.key()).contains(id)));
-                        m.put("attend", att);
-                        m.put("busPoints", rs.getInt("bus_points"));
-                        m.put("total", rs.getInt("total_points"));
-                        return rows.add(m);
-                    }).list();
-        } else {
-            Map<String, Set<Long>> abs = st.map(s -> absences(s.id())).orElseGet(() -> {
-                Map<String, Set<Long>> m = new HashMap<>();
-                CONTENTS.forEach(c -> m.put(c.key(), new HashSet<>()));
-                return m;
-            });
-            Map<Long, Integer> bus = busPoints(begin, end);
-            List<Member> ms = membersAt(end);
-            for (int i = 0; i < ms.size(); i++) {
-                Member mb = ms.get(i);
-                int place = i + 1;
-                int pp = mb.power() > 0 ? tierPoints(place) : 0;
-                Map<String, Object> m = new LinkedHashMap<>();
-                m.put("accountId", mb.id());
-                m.put("name", mb.name());
-                m.put("role", mb.role());
-                m.put("roleLabel", Roles.label(mb.role()));
-                m.put("power", mb.power());
-                m.put("place", place);
-                m.put("powerPoints", pp);
-                Map<String, Boolean> att = new LinkedHashMap<>();
-                int cp = 0;
-                for (Content c : CONTENTS) {
-                    boolean in = !abs.get(c.key()).contains(mb.id());
-                    att.put(c.key(), in);
-                    if (in) cp += c.points();
-                }
-                m.put("attend", att);
-                int bp = bus.getOrDefault(mb.id(), 0);
-                m.put("busPoints", bp);
-                m.put("total", pp + cp + bp);
-                rows.add(m);
+
+        List<Member> ms = membersAt(end);
+        Map<Long, String> names = new HashMap<>();
+        ms.forEach(m -> names.put(m.id(), m.name()));
+        List<Map<String, Object>> contents = new ArrayList<>();
+        for (Content c : CONTENTS) {
+            Map<String, Object> cm = new LinkedHashMap<>();
+            cm.put("key", c.key());
+            cm.put("name", c.name());
+            cm.put("points", c.points());
+            cm.put("retry", c.retry());
+            int n = bd.n(c);
+            cm.put("attempts", n);
+            List<Map<String, Object>> caps = new ArrayList<>();
+            for (int no = 1; no <= n; no++) {
+                Map<String, Object> cap = bd.captures().getOrDefault(c.key(), Map.of()).get(no);
+                if (cap == null) { caps.add(null); continue; }
+                Map<String, Object> x = new LinkedHashMap<>();
+                x.put("fileId", cap.get("fileId"));
+                x.put("fileName", cap.get("fileName"));
+                List<String> outs = new ArrayList<>(), clones = new ArrayList<>();
+                bd.marks().getOrDefault(c.key(), Map.of()).getOrDefault(no, Map.of()).forEach((id, k) -> {
+                    String nm = names.getOrDefault(id, "#" + id);
+                    if ("CLONE".equals(k)) clones.add(nm); else outs.add(nm);
+                });
+                outs.sort(String::compareTo);
+                clones.sort(String::compareTo);
+                x.put("outs", outs);
+                x.put("clones", clones);
+                x.put("unmatched", unmatched(cap.get("parsed")));
+                caps.add(x);
             }
+            cm.put("captures", caps);
+            contents.add(cm);
+        }
+        out.put("contents", contents);
+
+        List<Map<String, Object>> rows = new ArrayList<>();
+        Map<Long, BigDecimal> bus = busPoints(begin, end);
+        Map<Long, Object[]> saved = new HashMap<>();
+        if (confirmed) {
+            db.sql("SELECT account_id, power_rank, power_points, bus_points, total_points FROM weekly_result WHERE settlement_id = ?")
+                    .param(st.get().id()).query((rs, i) -> saved.put(rs.getLong(1),
+                            new Object[]{rs.getInt(2), rs.getBigDecimal(3), rs.getBigDecimal(4), rs.getBigDecimal(5)})).list();
+        }
+        List<Member> list = ms;
+        if (confirmed) {
+            // 확정된 주는 그때 저장한 사람 · 순위 그대로 보여 준다
+            list = new ArrayList<>(ms.stream().filter(m -> saved.containsKey(m.id())).toList());
+            list.sort(Comparator.comparingInt(m -> (Integer) saved.get(m.id())[0]));
+        }
+        for (int i = 0; i < list.size(); i++) {
+            Member mb = list.get(i);
+            Object[] sv = saved.get(mb.id());
+            int place = confirmed ? (Integer) sv[0] : i + 1;
+            BigDecimal pp = confirmed ? (BigDecimal) sv[1] : BigDecimal.valueOf(mb.power() > 0 ? tierPoints(place) : 0);
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("accountId", mb.id());
+            m.put("name", mb.name());
+            m.put("role", mb.role());
+            m.put("roleLabel", Roles.label(mb.role()));
+            m.put("power", mb.power());
+            m.put("place", place);
+            m.put("powerPoints", round2(pp));
+            Map<String, Object> cs = new LinkedHashMap<>();
+            BigDecimal cp = BigDecimal.ZERO;
+            for (Content c : CONTENTS) {
+                int n = bd.n(c), a = bd.attended(c, mb.id());
+                List<String> marks = new ArrayList<>();
+                for (int no = 1; no <= n; no++) marks.add(bd.mark(c, no, mb.id()));
+                BigDecimal s = score(c.points(), a, n);
+                cp = cp.add(s);
+                cs.put(c.key(), Map.of("marks", marks, "attended", a, "attempts", n, "points", s));
+            }
+            m.put("contents", cs);
+            BigDecimal bp = confirmed ? (BigDecimal) sv[2] : bus.getOrDefault(mb.id(), BigDecimal.ZERO);
+            m.put("busPoints", round2(bp));
+            m.put("total", confirmed ? round2((BigDecimal) sv[3]) : round2(pp.add(cp).add(bp)));
+            rows.add(m);
         }
         out.put("rows", rows);
         return out;
     }
 
-    @Transactional
-    public void setAbsent(LocalDate weekStart, long accountId, String contentKey, boolean absent) {
-        check(weekStart);
-        content(contentKey);
-        var st = settlement(weekStart);
-        if (st.isPresent() && "CONFIRMED".equals(st.get().status())) throw ApiException.bad("이미 확정된 주입니다.");
-        long sid = ensure(weekStart);
-        if (absent) {
-            db.sql("INSERT INTO weekly_absence (settlement_id, account_id, content_key) VALUES (?, ?, ?) ON CONFLICT DO NOTHING")
-                    .params(sid, accountId, contentKey).update();
-        } else {
-            db.sql("DELETE FROM weekly_absence WHERE settlement_id = ? AND account_id = ? AND content_key = ?")
-                    .params(sid, accountId, contentKey).update();
-        }
+    private List<String> unmatched(Object parsedJson) {
+        try {
+            Map<String, Object> p = om.readValue(String.valueOf(parsedJson), new TypeReference<Map<String, Object>>() {});
+            Object u = p.get("unmatched");
+            if (u instanceof List<?> l) return l.stream().map(String::valueOf).toList();
+        } catch (Exception ignored) { }
+        return List.of();
     }
 
     @Transactional
-    public void resetContent(LocalDate weekStart, String contentKey) {
-        check(weekStart);
+    public void setAttempts(LocalDate weekStart, String contentKey, int attempts) {
+        Content c = content(contentKey);
+        if (!c.retry()) throw ApiException.bad("재도전이 없는 콘텐츠입니다.");
+        if (attempts < 1 || attempts > MAX_ATTEMPTS) throw ApiException.bad("도전 횟수는 1~3회입니다.");
+        long sid = open(weekStart);
+        db.sql("""
+                INSERT INTO weekly_attempts (settlement_id, content_key, attempts) VALUES (?, ?, ?)
+                ON CONFLICT (settlement_id, content_key) DO UPDATE SET attempts = EXCLUDED.attempts
+                """).params(sid, contentKey, attempts).update();
+    }
+
+    @Transactional
+    public void setMark(LocalDate weekStart, long accountId, String contentKey, int attemptNo, boolean absent) {
         content(contentKey);
-        var st = settlement(weekStart);
+        long sid = open(weekStart);
+        long caps = db.sql("SELECT count(*) FROM weekly_capture WHERE settlement_id = ? AND content_key = ? AND attempt_no = ?")
+                .params(sid, contentKey, attemptNo).query(Long.class).single();
+        if (caps == 0) throw ApiException.bad("결과 캡처를 먼저 올려 주세요.");
+        if (absent) {
+            db.sql("""
+                    INSERT INTO weekly_absence (settlement_id, account_id, content_key, attempt_no, kind) VALUES (?, ?, ?, ?, 'OUT')
+                    ON CONFLICT (settlement_id, account_id, content_key, attempt_no) DO UPDATE SET kind = 'OUT'
+                    """).params(sid, accountId, contentKey, attemptNo).update();
+        } else {
+            db.sql("DELETE FROM weekly_absence WHERE settlement_id = ? AND account_id = ? AND content_key = ? AND attempt_no = ?")
+                    .params(sid, accountId, contentKey, attemptNo).update();
+        }
+    }
+
+    /** 결과 캡처를 올리면 미참여 · 분신 인원을 읽어 그 회차 표시를 새로 채운다. */
+    @Transactional
+    public Map<String, Object> capture(LocalDate weekStart, String contentKey, int attemptNo, MultipartFile image, long by) {
+        Content c = content(contentKey);
+        if (attemptNo < 1 || attemptNo > (c.retry() ? MAX_ATTEMPTS : 1)) throw ApiException.bad("없는 회차입니다.");
+        long sid = open(weekStart);
+        FileService.Upload up = files.read(image);
+        OcrService.Absence found;
+        try {
+            found = ocr.readAbsence(up.image());
+        } catch (IOException e) {
+            log.warn("주간 집계 캡처 판독 실패: {}", e.getMessage());
+            throw ApiException.bad("캡처를 읽지 못했습니다. " + e.getMessage());
+        }
+        var stored = files.store(up, FileService.SYNC, by, sid);
+        List<Member> ms = membersAt(Week.end(weekStart));
+        Map<Long, String> marks = new LinkedHashMap<>();
+        List<String> unmatched = new ArrayList<>();
+        for (String nm : found.outs()) match(nm, ms).ifPresentOrElse(id -> marks.put(id, "OUT"), () -> unmatched.add(nm));
+        for (String nm : found.clones()) match(nm, ms).ifPresentOrElse(id -> marks.putIfAbsent(id, "CLONE"), () -> unmatched.add(nm));
+        Map<String, Object> parsed = new LinkedHashMap<>();
+        Map<String, String> pm = new LinkedHashMap<>();
+        marks.forEach((k, v) -> pm.put(String.valueOf(k), v));
+        parsed.put("marks", pm);
+        parsed.put("unmatched", unmatched);
+        String json;
+        try { json = om.writeValueAsString(parsed); } catch (Exception e) { json = "{}"; }
+        String name = image.getOriginalFilename() == null || image.getOriginalFilename().isBlank() ? "붙여넣은 캡처.png" : image.getOriginalFilename();
+        db.sql("""
+                INSERT INTO weekly_capture (settlement_id, content_key, attempt_no, file_id, file_name, parsed_json) VALUES (?, ?, ?, ?, ?, ?)
+                ON CONFLICT (settlement_id, content_key, attempt_no)
+                DO UPDATE SET file_id = EXCLUDED.file_id, file_name = EXCLUDED.file_name, parsed_json = EXCLUDED.parsed_json, created_at = now()
+                """).params(sid, contentKey, attemptNo, stored.id(), name.length() > 200 ? name.substring(0, 200) : name, json).update();
+        applyParsed(sid, contentKey, attemptNo, marks);
+        return Map.of("unmatched", unmatched);
+    }
+
+    private void applyParsed(long sid, String contentKey, int attemptNo, Map<Long, String> marks) {
+        db.sql("DELETE FROM weekly_absence WHERE settlement_id = ? AND content_key = ? AND attempt_no = ?").params(sid, contentKey, attemptNo).update();
+        // 그사이 삭제된 문파원은 건너뛴다
+        marks.forEach((id, kind) -> db.sql("""
+                INSERT INTO weekly_absence (settlement_id, account_id, content_key, attempt_no, kind)
+                SELECT ?, a.id, ?, ?, ? FROM account a WHERE a.id = ?
+                """).params(sid, contentKey, attemptNo, kind, id).update());
+    }
+
+    /** 이름이 같으면 그 사람, 아니면 자모 유사도 0.75 이상 중 가장 비슷한 사람 */
+    static Optional<Long> match(String name, List<Member> ms) {
+        String n = name.trim().replaceAll("^[\\[@]+|[\\]]+$", "");
+        for (Member m : ms) if (m.name().equals(n)) return Optional.of(m.id());
+        Member best = null;
+        double bs = 0;
+        for (Member m : ms) {
+            double s = OcrService.similarity(n, m.name());
+            if (s > bs) { bs = s; best = m; }
+        }
+        return best != null && bs >= 0.75 ? Optional.of(best.id()) : Optional.empty();
+    }
+
+    /** 인식 결과로 되돌리기: 그 콘텐츠의 모든 회차 표시를 캡처 판독 결과로 다시 채운다. */
+    @Transactional
+    public void resetContent(LocalDate weekStart, String contentKey) {
+        content(contentKey);
+        var st = settlement(check(weekStart));
         if (st.isEmpty()) return;
         if ("CONFIRMED".equals(st.get().status())) throw ApiException.bad("이미 확정된 주입니다.");
-        db.sql("DELETE FROM weekly_absence WHERE settlement_id = ? AND content_key = ?").params(st.get().id(), contentKey).update();
+        long sid = st.get().id();
+        var caps = db.sql("SELECT attempt_no, parsed_json FROM weekly_capture WHERE settlement_id = ? AND content_key = ?")
+                .params(sid, contentKey).query((rs, i) -> new Object[]{rs.getInt(1), rs.getString(2)}).list();
+        for (Object[] cap : caps) {
+            Map<Long, String> marks = new LinkedHashMap<>();
+            try {
+                Map<String, Object> p = om.readValue((String) cap[1], new TypeReference<Map<String, Object>>() {});
+                if (p.get("marks") instanceof Map<?, ?> mm) mm.forEach((k, v) -> marks.put(Long.valueOf(String.valueOf(k)), String.valueOf(v)));
+            } catch (Exception ignored) { }
+            applyParsed(sid, contentKey, (Integer) cap[0], marks);
+        }
     }
 
     /** 확정: 전투력 + 콘텐츠 포인트를 지급하고 결과를 저장한다. */
@@ -221,24 +399,24 @@ public class WeeklyService {
         check(weekStart);
         if (Instant.now().isBefore(Week.end(weekStart))) throw ApiException.bad("주간이 끝난 뒤(수요일 05:00 이후)에 확정할 수 있습니다.");
         long sid = ensure(weekStart);
+        Instant begin = Week.begin(weekStart), end = Week.end(weekStart);
+        Board bd = board(sid);
         int locked = db.sql("UPDATE weekly_settlement SET status = 'CONFIRMED', confirmed_by = ?, confirmed_at = now() WHERE id = ? AND status = 'OPEN'")
                 .params(by, sid).update();
         if (locked == 0) throw ApiException.conflict("이미 확정된 주입니다.");
-        // 확정 표시 전에 계산해야 하므로 OPEN 상태 기준으로 다시 집계
-        Instant begin = Week.begin(weekStart), end = Week.end(weekStart);
-        Map<String, Set<Long>> abs = absences(sid);
-        Map<Long, Integer> bus = busPoints(begin, end);
+        Map<Long, BigDecimal> bus = busPoints(begin, end);
         List<Member> ms = membersAt(end);
         String label = weekStart.getMonthValue() + "." + String.format("%02d", weekStart.getDayOfMonth()) + " 주간 적립";
         for (int i = 0; i < ms.size(); i++) {
             Member mb = ms.get(i);
-            int pp = mb.power() > 0 ? tierPoints(i + 1) : 0;
-            int cp = 0;
-            for (Content c : CONTENTS) if (!abs.get(c.key()).contains(mb.id())) cp += c.points();
-            int bp = bus.getOrDefault(mb.id(), 0);
+            BigDecimal pp = BigDecimal.valueOf(mb.power() > 0 ? tierPoints(i + 1) : 0);
+            BigDecimal cp = BigDecimal.ZERO;
+            for (Content c : CONTENTS) cp = cp.add(score(c.points(), bd.attended(c, mb.id()), bd.n(c)));
+            BigDecimal bp = bus.getOrDefault(mb.id(), BigDecimal.ZERO);
             db.sql("INSERT INTO weekly_result (settlement_id, account_id, power_rank, power_points, content_points, bus_points, total_points) VALUES (?, ?, ?, ?, ?, ?, ?)")
-                    .params(sid, mb.id(), i + 1, pp, cp, bp, pp + cp + bp).update();
-            if (pp + cp > 0) points.add(mb.id(), pp + cp, PointService.WEEKLY, label, sid, by, false);
+                    .params(sid, mb.id(), i + 1, pp, cp, bp, pp.add(cp).add(bp)).update();
+            BigDecimal pay = pp.add(cp);
+            if (pay.signum() > 0) points.add(mb.id(), pay, PointService.WEEKLY, label, sid, by, false);
         }
     }
 
@@ -265,7 +443,7 @@ public class WeeklyService {
                     m.put("accountId", rs.getLong("account_id"));
                     m.put("name", rs.getString("name"));
                     m.put("roleLabel", Roles.publicLabel(rs.getString("role"), rs.getString("game_rank")));
-                    m.put("points", rs.getInt("total_points"));
+                    m.put("points", round2(rs.getBigDecimal("total_points")));
                     long fid = rs.getLong("char_image_id");
                     m.put("charImage", rs.wasNull() ? null : MemberService.charImage(fid, (Integer) rs.getObject("char_nw"),
                             (Integer) rs.getObject("char_nh"), (Double) rs.getObject("char_s"), (Double) rs.getObject("char_x"), (Double) rs.getObject("char_y")));

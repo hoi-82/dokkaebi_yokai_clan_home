@@ -27,13 +27,13 @@ public class FileController {
     }
 
     /**
-     * 캐릭터 이미지는 누구나, 탑승 인증 · 보상 이미지는 그 버스의 기사 · 운영진 · 올린 사람만,
+     * 캐릭터 · 공지 이미지는 누구나, 탑승 인증 · 보상 이미지는 그 버스의 기사 · 운영진 · 올린 사람만,
      * 전투력 캡처는 운영진만 볼 수 있다.
      */
     @GetMapping("/api/files/{id}")
     public ResponseEntity<byte[]> get(@PathVariable long id) {
         StoredFile f = files.find(id).filter(x -> !x.deleted()).orElseThrow(() -> ApiException.notFound("파일이 없습니다."));
-        boolean pub = FileService.CHAR.equals(f.kind());
+        boolean pub = FileService.CHAR.equals(f.kind()) || FileService.NOTICE.equals(f.kind());
         if (!pub) {
             Account me = current.require();
             boolean ok = me.admin() || (f.uploaderId() != null && f.uploaderId() == me.id());

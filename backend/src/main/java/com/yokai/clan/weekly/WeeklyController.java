@@ -4,6 +4,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Map;
 
+import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -11,6 +12,7 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
 import com.yokai.clan.auth.Account;
 import com.yokai.clan.auth.CurrentUser;
@@ -34,13 +36,33 @@ public class WeeklyController {
         return weekly.view(ws);
     }
 
-    public record Absence(long accountId, String content, boolean absent) {}
+    public record Attempts(String content, int attempts) {}
+
+    @PutMapping("/api/admin/weekly/{weekStart}/attempts")
+    public Map<String, Object> attempts(@PathVariable LocalDate weekStart, @RequestBody Attempts req) {
+        current.requireAdmin();
+        weekly.setAttempts(weekStart, req.content(), req.attempts());
+        return weekly.view(weekStart);
+    }
+
+    public record Absence(long accountId, String content, Integer attempt, boolean absent) {}
 
     @PutMapping("/api/admin/weekly/{weekStart}/absence")
     public Map<String, Object> absence(@PathVariable LocalDate weekStart, @RequestBody Absence req) {
         current.requireAdmin();
-        weekly.setAbsent(weekStart, req.accountId(), req.content(), req.absent());
+        weekly.setMark(weekStart, req.accountId(), req.content(), req.attempt() == null ? 1 : req.attempt(), req.absent());
         return weekly.view(weekStart);
+    }
+
+    /** 회차 결과 캡처 업로드 → 미참여 · 분신 판독 */
+    @PostMapping(value = "/api/admin/weekly/{weekStart}/capture", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public Map<String, Object> capture(@PathVariable LocalDate weekStart, @RequestParam String content,
+                                       @RequestParam(defaultValue = "1") int attempt, @RequestParam MultipartFile image) {
+        Account me = current.requireAdmin();
+        Map<String, Object> r = weekly.capture(weekStart, content, attempt, image, me.id());
+        Map<String, Object> out = new java.util.LinkedHashMap<>(weekly.view(weekStart));
+        out.put("unmatched", r.get("unmatched"));
+        return out;
     }
 
     @PostMapping("/api/admin/weekly/{weekStart}/reset/{content}")

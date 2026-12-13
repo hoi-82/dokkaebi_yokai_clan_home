@@ -1,16 +1,16 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { useEffect, useMemo, useState, type ChangeEvent, type DragEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type ChangeEvent, type DragEvent } from 'react';
 import AdminView from '../views/AdminView';
 import { roleName, useAuth } from '../lib/auth';
 import { useApi } from '../lib/useApi';
 import { api, errMsg } from '../lib/api';
-import { shrinkSync } from '../lib/image';
-import { fmt, md, mdDowHm, RANK_COLOR, ymd, hm } from '../lib/fmt';
+import { CLIP_BLOCKED, CLIP_EMPTY, pastedImages, readClipboardImages, shrinkSync } from '../lib/image';
+import { fmt, md, mdDowHm, pt, RANK_COLOR, ymd, hm } from '../lib/fmt';
 import { asset, BT_LEGEND, btTone, GROUPS, levelTone, LV_LEGEND, useCatalog, type Style } from '../lib/skills';
 import { PageMessage, Shell, toast } from '../components/ui';
 import CostNotice from '../components/CostNotice';
 
-const TABS = ['전투력 동기화', '기록 매칭', '도술 현황', '가입 신청', '문파원 권한', '주간 포인트 적립', '포인트 조정'] as const;
+const TABS = ['문파원 관리', '전투력 동기화', '기록 매칭', '도술 현황', '가입 신청', '주간 포인트 적립', '포인트 조정'] as const;
 type Tab = (typeof TABS)[number];
 
 const ROLE_OPTS: [string, string][] = [['문주', 'MASTER'], ['부문주', 'VICE_MASTER'], ['기사', 'DRIVER'], ['문파원', 'MEMBER']];
@@ -18,11 +18,24 @@ const TX_TEXT: Record<string, string> = { BUS_RIDE: '버스 탑승 (자동)', BU
 const MEDAL = [['#F2B84B', '#101218'], ['#C3CBD6', '#101218'], ['#C98A5A', '#101218']];
 const DAY = 86400000;
 const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
+const round2 = (x: number) => Math.round((x + Number.EPSILON) * 100) / 100;
+// 도술 필터
+const F_KINDS = ['도술 돌파', '타입 보유 개수', '타입 레벨'];
+type Cond = { id: number; kind: string; style: string; skill: string; n: number };
+const condHead = (c: { kind: string; style: string; skill: string; n: number }) =>
+  c.kind === '도술 돌파' ? `${c.skill} ${c.n}돌파↑` : c.kind === '타입 보유 개수' ? `${c.style} ${c.n}개↑` : `${c.style} Lv${c.n}↑`;
+const condSig = (mode: string, conds: { kind: string; style: string; skill: string; n: number }[]) =>
+  mode + '|' + conds.map((c) => `${c.kind}:${c.style}:${c.kind === '도술 돌파' ? c.skill : ''}:${c.n}`).join(',');
+// 주간 콘텐츠 회차 표시
+const MARK: Record<string, [string, string, string, string, string, string]> = {
+  in: ['참여', '참', '#1F3A33', '#4FC1A6', '#4FC1A6', 'solid'], out: ['미참여', '미', '#3A1F1C', '#E2604E', '#F08A7A', 'solid'],
+  clone: ['분신 · 미참여로 계산', '분', '#2E2240', '#C58BE8', '#D7B0F0', 'solid'], wait: ['캡처 전 · 참여로 계산', '–', 'transparent', '#5A5E6B', '#5A5E6B', 'dashed'],
+};
 
 export default function AdminPage() {
   const { me, refresh } = useAuth();
   const isAdmin = !!me?.isAdmin;
-  const [tab, setTab] = useState<Tab>('전투력 동기화');
+  const [tab, setTab] = useState<Tab>('문파원 관리');
   const [busy, setBusy] = useState(false);
   const [costOpen, setCostOpen] = useState(false);
 
@@ -30,12 +43,13 @@ export default function AdminPage() {
   const stats = useApi<any>(isAdmin ? '/api/admin/stats' : null);
   const matching = useApi<any>(isAdmin ? '/api/admin/matching' : null);
   const sync = useApi<any>(isAdmin && tab === '전투력 동기화' ? '/api/admin/sync' : null);
-  const members = useApi<any[]>(isAdmin && (tab === '문파원 권한' || tab === '포인트 조정') ? '/api/admin/members' : null);
+  const members = useApi<any[]>(isAdmin && (tab === '문파원 관리' || tab === '포인트 조정') ? '/api/admin/members' : null);
   const skills = useApi<any[]>(isAdmin && tab === '도술 현황' ? '/api/admin/skills' : null);
   const plog = useApi<any[]>(isAdmin && tab === '포인트 조정' ? '/api/admin/points' : null);
   const [weekStart, setWeekStart] = useState<string | null>(null);
   const weekly = useApi<any>(isAdmin && tab === '주간 포인트 적립' ? '/api/admin/weekly' + (weekStart ? `?weekStart=${weekStart}` : '') : null);
   const catalog = useCatalog();
+  const filters = useApi<any[]>(isAdmin && tab === '도술 현황' ? '/api/admin/skill-filters' : null);
 
   // 동기화 화면 상태
   const [files, setFiles] = useState<{ file: File; url: string }[]>([]);
@@ -55,7 +69,39 @@ export default function AdminPage() {
   const [typeStyle, setTypeStyle] = useState('강타');
   const [typeSort, setTypeSort] = useState('계열 Lv순');
   const [wkView, setWkView] = useState('전투력 적립');
-  const [pf, setPfState] = useState({ accountId: '', sign: '+', amount: '10', reason: '' });
+  const [pf, setPfState] = useState({ accountId: '', sign: '+', amount: '10.00', reason: '' });
+  // 문파원 관리
+  const [mq, setMq] = useState('');
+  const [delId, setDelId] = useState<number | null>(null);
+  const [delTyped, setDelTyped] = useState('');
+  const [delDone, setDelDone] = useState('');
+  // 동기화 · 주간 캡처 붙여넣기
+  const [syncClipMsg, setSyncClipMsg] = useState('');
+  const [wkClipMsg, setWkClipMsg] = useState('');
+  const [wkTarget, setWkTarget] = useState<Record<string, number>>({});
+  const [wkDrag, setWkDrag] = useState<string | null>(null);
+  const [wkReading, setWkReading] = useState<string | null>(null);
+  const [wkUnmatched, setWkUnmatched] = useState<Record<string, string[]>>({});
+  const pasteTo = useRef<((fs: File[]) => void) | null>(null);
+  useEffect(() => {
+    const onPaste = (e: ClipboardEvent) => {
+      const fn = pasteTo.current; if (!fn) return;
+      const t = e.target as HTMLElement | null;
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA')) return;
+      const fs = pastedImages(e); if (!fs.length) return;
+      e.preventDefault(); fn(fs);
+    };
+    document.addEventListener('paste', onPaste);
+    return () => document.removeEventListener('paste', onPaste);
+  }, []);
+  // 도술 필터
+  const [fConds, setFConds] = useState<Cond[]>([{ id: 1, kind: '타입 보유 개수', style: '강타', skill: '', n: 3 }]);
+  const [fMode, setFMode] = useState('모두');
+  const [fShowAll, setFShowAll] = useState(true);
+  const [fSaveOpen, setFSaveOpen] = useState(false);
+  const [fSaveName, setFSaveName] = useState('');
+  const [fSavedMsg, setFSavedMsg] = useState('');
+  const fNext = useRef(100);
 
   const run = async (fn: () => Promise<unknown>, ok?: string) => {
     setBusy(true);
@@ -66,7 +112,7 @@ export default function AdminPage() {
   const skillVals = useMemo(() => {
     if (!catalog || !skills.data) return null;
     const STYLES: Style[] = catalog.styles;
-    const SK = skills.data.map((r: any) => ({ name: r.name, p: r.power, date: r.savedAt, lv: r.savedAt ? (r.styles as Record<string, number>) : null, bt: r.skills as Record<string, number> }));
+    const SK = skills.data.map((r: any) => ({ id: r.id, name: r.name, p: r.power, date: r.savedAt, lv: r.savedAt ? (r.styles as Record<string, number>) : null, bt: r.skills as Record<string, number> }));
     const inputs = SK.filter((r) => r.lv);
     const lvOf = (r: any, n: string) => (r.lv ? r.lv[n] || 0 : null);
     const ownedIn = (r: any, s: Style) => s.skills.filter((k) => k.key in r.bt).length;
@@ -77,10 +123,10 @@ export default function AdminPage() {
     const levelSorted = [...SK].sort((a, b) => (ls === '이름순' ? a.name.localeCompare(b.name, 'ko') : isStyle(ls) ? (lvOf(b, ls) ?? -1) - (lvOf(a, ls) ?? -1) : b.p - a.p));
     const old = (iso: string | null) => !!iso && Date.now() - new Date(iso).getTime() > 30 * DAY;
     const levelRows = levelSorted.map((r) => ({
-      name: r.name, power: fmt(r.p), date: r.lv ? md(r.date) : '미입력', dateColor: old(r.date) ? '#E2604E' : '#8F8A7E',
+      name: r.name, href: `/members/${r.id}`, power: fmt(r.p), date: r.lv ? md(r.date) : '미입력', dateColor: old(r.date) ? '#E2604E' : '#8F8A7E',
       cells: STYLES.map((s) => {
         const v = lvOf(r, s.name); const [bg, fg] = levelTone(v); const k = ownedIn(r, s);
-        return { bg, fg, sep: sep(s.name), colBg: s.name === ls ? '#161922' : 'transparent', text: v === null ? '·' : v === 0 ? '–' : v, sub: v === null || !k ? '' : k + '개',
+        return { bg, fg, sep: sep(s.name), colBg: s.name === ls ? '#161922' : 'transparent', text: v === null ? '·' : v === 0 ? '–' : v,
           tip: r.name + ' · ' + s.name + ' · ' + (v === null ? '미입력' : 'Lv ' + v + ' · 보유 ' + k + '개') };
       }),
     }));
@@ -89,7 +135,7 @@ export default function AdminPage() {
     const groupCols = GROUPS.map((g) => ({ label: g, span: String(STYLES.filter((s) => s.group === g).length) }));
     const styleCols = STYLES.map((s) => ({ name: s.name, glyph: asset(s.glyph), sep: sep(s.name), fg: s.name === ls ? '#F2B84B' : '#8F8A7E', weight: s.name === ls ? 700 : 500 }));
     const levelSortOpts = ['전투력순', '이름순', ...STYLES.map((s) => s.name)].map((v) => ({ value: v, label: isStyle(v) ? v + ' 레벨 높은 순' : v, selected: v === ls }));
-    const skillViews = ['전체 강화 리스트', '도술 타입별 돌파 리스트'].map((label) => {
+    const skillViews = ['전체 강화 리스트', '도술 타입별 돌파 리스트', '도술 필터'].map((label) => {
       const on = label === skillView;
       return { label, on: on ? 'true' : 'false', pick: () => setSkillView(label), bg: on ? '#2A2E3A' : 'transparent', fg: on ? '#F2B84B' : '#B9B3A5', weight: on ? 700 : 500 };
     });
@@ -118,7 +164,83 @@ export default function AdminPage() {
     const allBt = owners.flatMap((r) => type.skills.filter((k) => k.key in r.bt).map((k) => r.bt[k.key]));
     const lvs = owners.map((r) => r.lv![tn] || 0).filter((v) => v > 0);
     const hiddenN = inputs.length - owners.length;
+    // ── 도술 필터 ──
+    const styleOf = (n: string) => STYLES.find((x) => x.name === n) ?? STYLES[0];
+    const fix = (c: Cond): Cond => { const st = styleOf(c.style); return { ...c, style: st.name, skill: st.skills.some((k) => k.name === c.skill) ? c.skill : st.skills[0]?.name ?? '' }; };
+    const condVal = (r: any, c: Cond): number | null => {
+      const st = styleOf(c.style);
+      if (c.kind === '도술 돌파') { const k = st.skills.find((x) => x.name === c.skill); return k && k.key in r.bt ? r.bt[k.key] : null; }
+      if (c.kind === '타입 보유 개수') return ownedIn(r, st);
+      return r.lv[st.name] || 0;
+    };
+    const condOk = (r: any, c: Cond) => { const x = condVal(r, c); return x !== null && x >= c.n; };
+    const setCond = (id: number, patch: Partial<Cond>) => setFConds((cs) => cs.map((c) => (c.id === id ? { ...c, ...patch } : c)));
+    const condsN = fConds.map(fix);
+    const fConds2 = condsN.map((c, i) => {
+      const st = styleOf(c.style);
+      const meta: [string, string, number, number, string] = c.kind === '도술 돌파' ? ['돌파', '이상', 0, 10, '돌파 단계'] : c.kind === '타입 보유 개수' ? ['보유', '개 이상', 1, st.skills.length, '보유 개수'] : ['Lv', '이상', 1, 50, '타입 레벨'];
+      return { join: i === 0 ? '조건 1' : fMode === '모두' ? '그리고' : '또는', isSkill: c.kind === '도술 돌파', pre: meta[0], post: meta[1], min: meta[2], max: meta[3], nLabel: meta[4], n: c.n,
+        kindOpts: F_KINDS.map((value) => ({ value, selected: value === c.kind })), styleOpts: STYLES.map((x) => ({ value: x.name, selected: x.name === c.style })),
+        skillOpts: st.skills.map((k) => ({ value: k.name, selected: k.name === c.skill })), hit: inputs.filter((r) => condOk(r, c)).length,
+        setKind: (e: ChangeEvent<HTMLSelectElement>) => setCond(c.id, { kind: e.target.value, n: e.target.value === '도술 돌파' ? 4 : e.target.value === '타입 보유 개수' ? 3 : 40 }),
+        setStyle: (e: ChangeEvent<HTMLSelectElement>) => setCond(c.id, { style: e.target.value, skill: '' }),
+        setSkill: (e: ChangeEvent<HTMLSelectElement>) => setCond(c.id, { skill: e.target.value }),
+        setN: (e: any) => setCond(c.id, { n: Math.max(0, Number(e.target.value) || 0) }),
+        remove: () => setFConds((cs) => cs.filter((x) => x.id !== c.id)) };
+    });
+    const fMatch = (r: any) => !condsN.length || (fMode === '모두' ? condsN.every((c) => condOk(r, c)) : condsN.some((c) => condOk(r, c)));
+    const fSorted = [...inputs].sort((a, b) => Number(fMatch(b)) - Number(fMatch(a)) || b.p - a.p);
+    const fRows = fSorted.filter((r) => fShowAll || fMatch(r)).map((r) => {
+      const ok = fMatch(r);
+      return { name: r.name, power: fmt(r.p), op: ok ? 1 : 0.45, res: ok ? '맞음' : '아님', resColor: ok ? '#4FC1A6' : '#5A5E6B',
+        cells: condsN.map((c) => { const x = condVal(r, c); const hit = condOk(r, c);
+          return { text: x === null ? '미보유' : c.kind === '도술 돌파' ? x + '돌파' : c.kind === '타입 보유 개수' ? x + '개' : 'Lv ' + x, bg: hit ? '#23402F' : '#22252F', fg: hit ? '#7FE0B8' : '#8F8A7E' }; }) };
+    });
+    const mk = (kind: string, style: string, n: number, skill = ''): Cond => ({ id: fNext.current++, kind, style, n, skill });
+    const savedList: any[] = (filters.data ?? []).map((f: any) => ({ id: f.id, name: f.name, mode: f.mode === 'ANY' ? '하나라도' : '모두', conds: (f.conds ?? []) as Cond[] }));
+    const curSig = condSig(fMode, condsN);
+    const sName = fSaveName.trim();
+    const dup = savedList.find((x) => x.name === sName);
+    const sBlocked = !sName;
+    const filterVals = {
+      viewFilter: skillView === '도술 필터', fConds: fConds2, fHeads: condsN.map(condHead),
+      fModes: [['모두', '모두 맞아야'], ['하나라도', '하나라도 맞으면']].map(([val, label]) => { const on = val === fMode;
+        return { label, on: on ? 'true' : 'false', pick: () => setFMode(val), bg: on ? '#F2B84B' : 'transparent', fg: on ? '#101218' : '#B9B3A5', weight: on ? 700 : 500 }; }),
+      fAdd: () => setFConds((cs) => [...cs, mk('타입 보유 개수', '절명', 3)]),
+      fPresets: ([['강타 4개↑ + 강인 Lv40↑', () => [mk('타입 보유 개수', '강타', 4), mk('타입 레벨', '강인', 40)]], ['파멸 3개↑', () => [mk('타입 보유 개수', '파멸', 3)]], ['헌신 Lv30↑ 힐러 후보', () => [mk('타입 레벨', '헌신', 30)]]] as [string, () => Cond[]][])
+        .map(([label, make]) => ({ label, pick: () => { setFConds(make()); setFMode('모두'); setFSavedMsg(''); } })),
+      fRows, fHitCount: inputs.filter(fMatch).length, fTotal: inputs.length, fMissing: SK.length - inputs.length, fNone: inputs.length > 0 && !inputs.some(fMatch),
+      fShowAll, fToggleAll: () => setFShowAll(!fShowAll),
+      fSaveOff: !condsN.length, fSaveBtnBorder: condsN.length ? '#F2B84B' : '#2A2E3A', fSaveBtnFg: condsN.length ? '#F2B84B' : '#4A5062', fSaveBtnCursor: condsN.length ? 'pointer' : 'default',
+      fSaveOpenFn: () => { if (!condsN.length) return; setFSaveName(savedList.find((x) => condSig(x.mode, x.conds) === curSig)?.name ?? ''); setFSavedMsg(''); setFSaveOpen(true); },
+      fSaveOpen, fSaveName, fSaveLen: sName.length, fSaveInput: (e: any) => setFSaveName(e.target.value.slice(0, 20)),
+      fSaveModeText: (fMode === '모두' ? '모두 맞아야' : '하나라도 맞으면') + ' · 조건 ' + condsN.length + '개',
+      fSaveHint: !sName ? '이름을 입력해 주세요.' : dup ? '같은 이름의 조건이 있어요. 저장하면 새 조건으로 바뀌어요.' : '문파 관리 권한이 있는 사람 모두가 함께 써요.',
+      fSaveHintColor: dup ? '#F2B84B' : '#8F8A7E', fSaveInputBorder: dup ? '#F2B84B' : '#4A5062',
+      fSaveBlocked: sBlocked, fSaveSubmitBg: sBlocked ? '#2A2E3A' : '#F2B84B', fSaveSubmitFg: sBlocked ? '#6B6F7C' : '#101218', fSaveSubmitCursor: sBlocked ? 'default' : 'pointer',
+      fSaveSubmitLabel: dup ? '덮어쓰기' : '저장', fSaveCancel: () => setFSaveOpen(false),
+      fSaveSubmit: (e: any) => {
+        e?.preventDefault?.();
+        if (sBlocked) return;
+        const conds = condsN.map((c) => ({ kind: c.kind, style: c.style, skill: c.kind === '도술 돌파' ? c.skill : '', n: c.n }));
+        api('/api/admin/skill-filters', { body: { name: sName, mode: fMode === '하나라도' ? 'ANY' : 'ALL', conds } })
+          .then((list) => { filters.setData(list); setFSaveOpen(false); setFSaveName(''); setFSavedMsg(`‘${sName}’ 조건을 ${dup ? '덮어썼어요.' : '저장했어요.'}`); })
+          .catch((err) => toast(errMsg(err), true));
+      },
+      fSavedMsgOn: !!fSavedMsg, fSavedMsg, fNoSaved: filters.data !== null && !savedList.length,
+      fSaved: savedList.map((x) => {
+        const on = condSig(x.mode, x.conds) === curSig;
+        return { name: x.name, count: x.conds.length, on: on ? 'true' : 'false', bg: on ? '#2A2418' : 'transparent', border: on ? '#F2B84B' : '#3A3F4D', fg: on ? '#F2B84B' : '#EDE6D6',
+          tip: (x.mode === '모두' ? '모두 맞아야: ' : '하나라도 맞으면: ') + x.conds.map(condHead).join(' · '), removeLabel: x.name + ' 조건 삭제',
+          pick: () => { setFConds(x.conds.map((c: Cond) => ({ ...c, id: fNext.current++ }))); setFMode(x.mode); setFSavedMsg(''); },
+          remove: () => {
+            if (!confirm(`‘${x.name}’ 조건을 지울까요?`)) return;
+            api(`/api/admin/skill-filters/${x.id}`, { method: 'DELETE' }).then((list) => { filters.setData(list); setFSavedMsg(`‘${x.name}’ 조건을 지웠어요.`); }).catch((err) => toast(errMsg(err), true));
+          } };
+      }),
+    };
     return {
+      ...filterVals,
       legend: LV_LEGEND, btLegend: BT_LEGEND, skillViews, viewLevel: skillView === '전체 강화 리스트', viewBreak: skillView === '도술 타입별 돌파 리스트',
       groupCols, styleCols, levelRows, styleAvg, styleHigh, levelSortOpts, sortLevel: (e: ChangeEvent<HTMLSelectElement>) => setLevelSort(e.target.value),
       typePicker, type: { n: type.name, tag: type.tagline, desc: type.desc, gd: asset(type.glyphDark) }, typeCols, typeRows, typeOwnCount, typeBtAvg,
@@ -127,7 +249,8 @@ export default function AdminPage() {
       typeSortOpts: ['계열 Lv순', '보유 수순', '전투력순'].map((v) => ({ value: v, label: v, selected: v === ts })),
       sortType: (e: ChangeEvent<HTMLSelectElement>) => setTypeSort(e.target.value), noInput: SK.filter((r) => !r.lv).length,
     };
-  }, [catalog, skills.data, levelSort, skillView, typeStyle, typeSort]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [catalog, skills.data, levelSort, skillView, typeStyle, typeSort, fConds, fMode, fShowAll, fSaveOpen, fSaveName, fSavedMsg, filters.data]);
 
   if (!me) return <Shell active="관리"><PageMessage>불러오는 중…</PageMessage></Shell>;
 
@@ -148,9 +271,9 @@ export default function AdminPage() {
   const pendingCount = appRows.filter((a) => a.pending).length;
 
   // ── 전투력 동기화 ──
-  const addFiles = (list: FileList | null) => {
+  const addFiles = (list: FileList | File[] | null) => {
     const add = Array.from(list ?? []).filter((f) => f.type.startsWith('image/')).map((file) => ({ file, url: URL.createObjectURL(file) }));
-    setFiles((cur) => [...cur, ...add]); setDragging(false);
+    setFiles((cur) => [...cur, ...add]); setDragging(false); setSyncClipMsg('');
   };
   const draftRows: any[] = draft?.rows ?? [];
   const missing: any[] = draft?.missing ?? [];
@@ -240,6 +363,10 @@ export default function AdminPage() {
     dragLeave: () => setDragging(false),
     drop: (e: DragEvent) => { e.preventDefault(); addFiles(e.dataTransfer.files); },
     dzBorder: dragging ? '#F2B84B' : '#4A5062', dzBg: dragging ? '#2A2620' : '#1A1D26',
+    syncClip: async () => {
+      try { const fs = await readClipboardImages('붙여넣은 캡처.png'); if (fs.length) addFiles(fs); else setSyncClipMsg(CLIP_EMPTY); } catch { setSyncClipMsg(CLIP_BLOCKED); }
+    },
+    syncClipMsgOn: !!syncClipMsg, syncClipMsg,
     confirmSync: () => {
       if (!draft) return;
       const leave = rowsOut.filter((r) => r._leave && r.checked).map((r) => r._leave);
@@ -282,17 +409,44 @@ export default function AdminPage() {
   const accounts = accs.map((a, i) => ({ ...accountOpts[i], hint: a.hint ? `비슷한 기록: ${a.hint}${a.hintTaken ? ' (이미 다른 계정과 연결됨) · 운영진 확인 필요' : ''}` : '비슷한 기록 없음',
     hintColor: !a.hint ? '#8F8A7E' : a.hintTaken ? '#E2604E' : '#8FA8FF' }));
 
-  // ── 문파원 권한 ──
-  const memberRows = (members.data ?? []).map((m) => ({
-    name: m.name, power: fmt(m.power), points: m.points,
-    opts: m.role === 'SUPER'
-      ? [{ label: '관리자', on: 'true', pick: () => toast('관리자 권한은 화면에서 바꿀 수 없습니다.', true), bg: RANK_COLOR['관리자'], fg: '#101218', border: RANK_COLOR['관리자'] }]
-      : ROLE_OPTS.map(([label, code]) => {
-        const on = m.role === code;
-        return { label, on: on ? 'true' : 'false', bg: on ? RANK_COLOR[label] : 'transparent', fg: on ? '#101218' : '#8F8A7E', border: on ? RANK_COLOR[label] : '#2A2E3A',
-          pick: () => { if (on) return; run(async () => { await api(`/api/admin/members/${m.id}/role`, { method: 'PUT', body: { role: code } }); await members.reload(); if (m.id === me.id) await refresh(); }, `${m.name} → ${label}`); } };
-      }),
-  }));
+  // ── 문파원 관리 ──
+  const allMembers: any[] = members.data ?? [];
+  const q = mq.trim().toLowerCase();
+  const memberRows = allMembers.filter((m) => !q || String(m.name).toLowerCase().includes(q)).map((m) => {
+    const blocked = m.role === 'MASTER' ? '문주는 다른 사람에게 문주를 넘긴 뒤에 삭제할 수 있어요.' : m.role === 'SUPER' ? '관리자는 화면에서 삭제할 수 없어요.' : m.id === me.id ? '자기 자신은 삭제할 수 없어요.' : '';
+    return {
+      name: m.name, power: fmt(m.power), points: pt(m.points), joined: m.joinedAt ? ymd(m.joinedAt) : '—', account: '계정 연결됨',
+      del: () => { if (blocked) return; setDelId(m.id); setDelTyped(''); setDelDone(''); }, delOff: !!blocked, delTip: blocked || `${m.name} 문파원 기록 삭제`,
+      delBorder: blocked ? '#2A2E3A' : '#6A2E28', delFg: blocked ? '#4A5062' : '#E2604E', delCursor: blocked ? 'not-allowed' : 'pointer',
+      opts: m.role === 'SUPER'
+        ? [{ label: '관리자', on: 'true', pick: () => toast('관리자 권한은 화면에서 바꿀 수 없습니다.', true), bg: RANK_COLOR['관리자'], fg: '#101218', border: RANK_COLOR['관리자'] }]
+        : ROLE_OPTS.map(([label, code]) => {
+          const on = m.role === code;
+          return { label, on: on ? 'true' : 'false', bg: on ? RANK_COLOR[label] : 'transparent', fg: on ? '#101218' : '#8F8A7E', border: on ? RANK_COLOR[label] : '#2A2E3A',
+            pick: () => { if (on) return; run(async () => { await api(`/api/admin/members/${m.id}/role`, { method: 'PUT', body: { role: code } }); await members.reload(); if (m.id === me.id) await refresh(); }, `${m.name} → ${label}`); } };
+        }),
+    };
+  });
+  const delT = allMembers.find((m) => m.id === delId);
+  const delOk = !!delT && delTyped.trim() === delT.name;
+  const delVals = {
+    memberCount: allMembers.length, mq, setMq: (e: any) => setMq(e.target.value),
+    delOpen: !!delT, delTarget: delT ?? { name: '' }, delTyped,
+    delItems: delT ? ([['전투력 동기화 기록', delT.syncs + '건'], ['포인트 ' + pt(delT.points) + 'P와 포인트 내역', ''], ['주간 포인트 적립 기록', ''], ['레이드 버스 신청 · 탑승 · 운행 기록', ''],
+      ['도술 현황 · 캐릭터 이미지', ''], ['닉네임 이력', ''], ['로그인 계정 연결', '계정도 함께 삭제']] as [string, string][]).map(([label, n]) => ({ label, n })) : [],
+    delInput: (e: any) => setDelTyped(e.target.value), delCancel: () => { setDelId(null); setDelTyped(''); },
+    delConfirm: (e: any) => {
+      e?.preventDefault?.();
+      if (!delOk || !delT) return;
+      run(async () => {
+        await api(`/api/admin/members/${delT.id}`, { method: 'DELETE', body: { confirm: delTyped.trim() } });
+        setDelId(null); setDelTyped(''); setDelDone(`${delT.name} 문파원의 기록을 모두 삭제했어요.`);
+        await Promise.all([members.reload(), matching.reload()]);
+      });
+    },
+    delBlocked: !delOk || busy, delBtnBg: delOk ? '#E2604E' : '#2A2E3A', delBtnFg: delOk ? '#101218' : '#5A5E6B', delBtnCursor: delOk ? 'pointer' : 'not-allowed',
+    delInputBorder: delOk ? '#E2604E' : '#4A5062', delDoneOn: !!delDone, delDone,
+  };
 
   // ── 주간 포인트 ──
   const wk = weekly.data;
@@ -302,35 +456,85 @@ export default function AdminPage() {
   const locked = !!wk?.confirmed;
   const roleColor = (r: any) => RANK_COLOR[r.roleLabel] ?? '#B9B3A5';
   const byPower = [...wkRows].sort((a, b) => a.place - b.place);
-  const wkViews = [['전투력 적립', '1~50위'], ...contents.map((c) => [c.name, c.points + 'P']), ['합계', '']].map(([label, sub]) => {
+  const wkViews = [['전투력 적립', '1~50위'], ...contents.map((c) => [c.name, pt(c.points).replace(/\.?0+$/, '') + 'P']), ['합계', '']].map(([label, sub]) => {
     const on = wkView === label;
-    return { label, sub, on: on ? 'true' : 'false', pick: () => setWkView(label), bg: on ? '#F2B84B' : 'transparent', fg: on ? '#101218' : '#B9B3A5', weight: on ? 700 : 500 };
+    return { label, sub, on: on ? 'true' : 'false', pick: () => { setWkView(label); setWkClipMsg(''); }, bg: on ? '#F2B84B' : 'transparent', fg: on ? '#101218' : '#B9B3A5', weight: on ? 700 : 500 };
   });
-  const wkPowerRows = byPower.map((m) => ({ place: m.place, name: m.name, rank: m.roleLabel, rankColor: roleColor(m), power: fmt(m.power), pt: m.powerPoints,
-    ptColor: m.powerPoints ? '#F2B84B' : '#5A5E6B', sep: m.place > 1 && (m.place - 1) % 10 === 0 ? '#4A5062' : 'transparent', sepTop: 'none' }));
-  const setAbsent = (m: any, key: string, absent: boolean) => {
-    if (locked) return toast('확정된 주는 바꿀 수 없습니다.', true);
-    weekly.setData({ ...wk, rows: wkRows.map((r) => (r.accountId === m.accountId ? { ...r, attend: { ...r.attend, [key]: !absent } } : r)) });
-    api(`/api/admin/weekly/${wk.weekStart}/absence`, { method: 'PUT', body: { accountId: m.accountId, content: key, absent } })
-      .then((d) => weekly.setData(d)).catch((e) => { toast(errMsg(e), true); weekly.reload(); });
+  const wkPowerRows = byPower.map((m) => ({ place: m.place, name: m.name, rank: m.roleLabel, rankColor: roleColor(m), power: fmt(m.power), pt: Number(m.powerPoints),
+    ptColor: Number(m.powerPoints) ? '#F2B84B' : '#5A5E6B', sep: m.place > 1 && (m.place - 1) % 10 === 0 ? '#4A5062' : 'transparent', sepTop: 'none' }));
+  const wkGuard = () => { if (locked) { toast('확정된 주는 바꿀 수 없습니다.', true); return false; } return true; };
+  const wkCall = (path: string, opts: any) => api(`/api/admin/weekly/${wk.weekStart}/${path}`, opts).then((d) => weekly.setData(d)).catch((e) => { toast(errMsg(e), true); weekly.reload(); });
+  const uploadShot = (c: any, i: number, file?: File) => {
+    if (!file || !wkGuard()) return;
+    const key = c.key + i;
+    setWkReading(key); setWkDrag(null); setWkClipMsg('');
+    setWkTarget((t) => { const n = { ...t }; delete n[c.key]; return n; });
+    (async () => {
+      const fd = new FormData();
+      fd.append('content', c.key); fd.append('attempt', String(i + 1));
+      fd.append('image', await shrinkSync(file).catch(() => file), file.name || '붙여넣은 캡처.png');
+      const d: any = await api(`/api/admin/weekly/${wk.weekStart}/capture`, { form: fd });
+      weekly.setData(d);
+      setWkUnmatched((u) => ({ ...u, [key]: d.unmatched ?? [] }));
+      toast(`${c.name} ${i + 1}회차 캡처를 읽었습니다.` + ((d.unmatched ?? []).length ? ` 이름을 못 맞춘 ${(d.unmatched ?? []).length}명이 있어요.` : ''));
+    })().catch((e) => toast(errMsg(e), true)).finally(() => setWkReading(null));
   };
+  const clipTo = (fn: (fs: File[]) => void) => async () => {
+    try { const fs = await readClipboardImages('붙여넣은 캡처.png'); if (fs.length) fn(fs); else setWkClipMsg(CLIP_EMPTY); } catch { setWkClipMsg(CLIP_BLOCKED); }
+  };
+  let wkPasteTo: ((fs: File[]) => void) | null = null;
   const wkC = cur ? (() => {
-    const rows = byPower.map((m) => {
-      const out = !m.attend[cur.key];
-      return { name: m.name, rank: m.roleLabel, rankColor: roleColor(m), checked: out ? 'false' : 'true', label: m.name + ' ' + cur.name + ' 참여', toggle: () => setAbsent(m, cur.key, !out),
-        bg: out ? '#14161C' : '#1A1D26', border: out ? '#2A2E3A' : '#3A3F4D', fg: out ? '#8F8A7E' : '#EDE6D6', pt: out ? 0 : cur.points, ptColor: out ? '#5A5E6B' : '#F2B84B',
-        track: out ? '#3A3E4A' : '#4FC1A6', knob: out ? 3 : 21, state: out ? '미참여' : '참여', stateColor: out ? '#E2604E' : '#4FC1A6' };
+    const c = cur;
+    const n: number = c.attempts;
+    const caps: any[] = c.captures ?? [];
+    const firstPending = Array.from({ length: n }, (_, i) => i).find((i) => !caps[i]);
+    const tgRaw = wkTarget[c.key];
+    const target = tgRaw !== undefined && tgRaw < n && !caps[tgRaw] ? tgRaw : firstPending === undefined ? -1 : firstPending;
+    if (target >= 0 && !locked) wkPasteTo = (fs) => uploadShot(c, target, fs[0]);
+    const cards = Array.from({ length: n }, (_, i) => {
+      const cap = caps[i]; const key = c.key + i; const reading = wkReading === key; const isT = i === target; const drag = wkDrag === key;
+      const outs: string[] = cap?.outs ?? []; const clones: string[] = cap?.clones ?? [];
+      const unmatched: string[] = wkUnmatched[key] ?? cap?.unmatched ?? [];
+      return { label: (i + 1) + '회차', has: !!cap, none: !cap, hasUrl: !!cap?.fileId, noUrl: !!cap && !cap.fileId, url: cap?.fileId ? `/api/files/${cap.fileId}` : '', fileName: cap?.fileName ?? '',
+        outs, clones, outN: outs.length, cloneN: clones.length, noOuts: !outs.length, noClones: !clones.length, isTarget: isT && !locked,
+        unmatchedOn: unmatched.length > 0, unmatched: unmatched.join(', '),
+        statusText: reading ? '읽는 중…' : cap ? `인식 완료 · 미참여 ${outs.length + clones.length}명` : '캡처 필요', statusColor: reading ? '#8FA8FF' : cap ? '#4FC1A6' : '#F2B84B',
+        ring: !cap && isT ? '#F2B84B' : '#2A2E3A', dzBorder: drag ? '#F2B84B' : isT ? '#8A7340' : '#4A5062', dzBg: drag ? '#2A2620' : '#14161C',
+        target: () => setWkTarget((t) => ({ ...t, [c.key]: i })),
+        pick: (e: any) => { const f = Array.from((e.target.files ?? []) as File[])[0]; e.target.value = ''; if (f) uploadShot(c, i, f); },
+        dragOver: (e: any) => { e.preventDefault(); if (wkDrag !== key) setWkDrag(key); }, dragLeave: () => setWkDrag(null),
+        drop: (e: any) => { e.preventDefault(); const f = Array.from((e.dataTransfer.files ?? []) as File[]).find((x) => x.type.startsWith('image/')); if (f) uploadShot(c, i, f); else setWkDrag(null); },
+        clip: clipTo((fs) => uploadShot(c, i, fs[0])) };
     });
-    const outCount = rows.filter((r) => r.checked === 'false').length;
-    return { name: cur.name, p: cur.points, rows, outCount, inCount: rows.length - outCount, sum: (rows.length - outCount) * cur.points,
-      resetAll: () => { if (locked) return; run(async () => { weekly.setData(await api(`/api/admin/weekly/${wk.weekStart}/reset/${cur.key}`, { method: 'POST' })); }); } };
-  })() : { name: '', p: 0, rows: [], outCount: 0, inCount: 0, sum: 0, resetAll: () => {} };
-  const totals = byPower.map((m) => {
-    const cells = contents.map((c) => (m.attend[c.key] ? c.points : 0));
-    return { m, cells, total: m.powerPoints + sum(cells) + m.busPoints };
-  }).sort((a, b) => b.total - a.total || a.m.place - b.m.place);
-  const wkTotalRows = totals.map((r, i) => ({ place: i + 1, name: r.m.name, rank: r.m.roleLabel, rankColor: roleColor(r.m), powerPt: r.m.powerPoints, bus: r.m.busPoints, total: r.total,
-    cells: r.cells.map((v) => ({ v, fg: v ? '#B9B3A5' : '#5A5E6B' })), medalBg: i < 3 ? MEDAL[i][0] : 'transparent', medalFg: i < 3 ? MEDAL[i][1] : '#8F8A7E' }));
+    const rows = byPower.map((m) => {
+      const x = m.contents?.[c.key] ?? { marks: [], attended: n, attempts: n, points: c.points };
+      const full = x.attended === x.attempts; const zero = x.attended === 0;
+      return { name: m.name, rank: m.roleLabel, rankColor: roleColor(m), pt: pt(x.points), frac: `${x.attended}/${x.attempts}회`, ptColor: zero ? '#5A5E6B' : full ? '#F2B84B' : '#EDE6D6',
+        bg: zero ? '#14161C' : '#1A1D26', border: zero ? '#2A2E3A' : '#3A3F4D', fg: zero ? '#8F8A7E' : '#EDE6D6', full, zero, _pt: Number(x.points),
+        marks: (x.marks as string[]).map((k, i) => { const [t, short, bg, border, fg, bs] = MARK[k] ?? MARK.wait;
+          return { num: i + 1, short, bg, border, fg, borderStyle: bs, label: `${m.name} ${i + 1}회차 ${t}${k === 'wait' ? '' : ' · 눌러서 바꾸기'}`, disabled: k === 'wait' || locked, cursor: k === 'wait' || locked ? 'default' : 'pointer',
+            toggle: () => { if (k === 'wait' || !wkGuard()) return; wkCall('absence', { method: 'PUT', body: { accountId: m.accountId, content: c.key, attempt: i + 1, absent: k === 'in' } }); } }; }) };
+    });
+    const pend = cards.map((x, i) => (x.none ? (i + 1) + '회차' : null)).filter(Boolean);
+    const pLabel = pt(c.points).replace(/\.?0+$/, '');
+    return { name: c.name, pLabel, retry: c.retry, noRetry: !c.retry, cards, cardCols: n, rows, locked,
+      desc: c.retry ? '재도전이 가능해 한 주에 최대 3번까지 참여할 수 있어요. 문파가 도전한 횟수를 고르고, 회차마다 결과 캡처를 올리세요.' : '한 주에 한 번 열리는 콘텐츠예요. 결과 캡처 한 장을 올리세요.',
+      attemptOpts: [1, 2, 3].map((k) => { const on = k === n;
+        return { label: k + '회', on: on ? 'true' : 'false', bg: on ? '#F2B84B' : 'transparent', fg: on ? '#101218' : '#B9B3A5', weight: on ? 700 : 500,
+          pick: () => { if (on || !wkGuard()) return; wkCall('attempts', { method: 'PUT', body: { content: c.key, attempts: k } }); } }; }),
+      hasPending: pend.length > 0, pendingText: pend.join(', ') + ' 캡처가 아직 없어요. 올리기 전까지는 그 회차를 모두 참여로 계산합니다.',
+      clipMsgOn: !!wkClipMsg, clipMsg: wkClipMsg,
+      fullN: rows.filter((r) => r.full).length, partN: rows.filter((r) => !r.full && !r.zero).length, zeroN: rows.filter((r) => r.zero).length,
+      sum: pt(sum(rows.map((r) => r._pt))),
+      resetAll: () => { if (!wkGuard()) return; run(async () => { weekly.setData(await api(`/api/admin/weekly/${wk.weekStart}/reset/${c.key}`, { method: 'POST' })); }, '인식 결과로 되돌렸습니다.'); } };
+  })() : { name: '', pLabel: '', rows: [], cards: [], attemptOpts: [], cardCols: 1, locked: true, resetAll: () => {} };
+  pasteTo.current = tab === '전투력 동기화' ? (fs) => addFiles(fs) : tab === '주간 포인트 적립' ? wkPasteTo : null;
+  const totals = [...byPower].sort((a, b) => Number(b.total) - Number(a.total) || a.place - b.place);
+  const wkTotalRows = totals.map((m, i) => ({ place: i + 1, name: m.name, rank: m.roleLabel, rankColor: roleColor(m), powerPt: Number(m.powerPoints), bus: pt(m.busPoints), total: pt(m.total),
+    cells: contents.map((c) => { const x = Number(m.contents?.[c.key]?.points ?? 0); return { v: pt(x), fg: !x ? '#5A5E6B' : x < Number(c.points) ? '#E8A25C' : '#B9B3A5' }; }),
+    medalBg: i < 3 ? MEDAL[i][0] : 'transparent', medalFg: i < 3 ? MEDAL[i][1] : '#8F8A7E' }));
+  const grand = round2(sum(totals.map((m) => Number(m.total))));
+  const payNow = round2(sum(totals.map((m) => Number(m.total) - Number(m.busPoints))));
   const shiftWeek = (days: number) => {
     if (!wk) return;
     const d = new Date(wk.weekStart + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + days);
@@ -342,30 +546,31 @@ export default function AdminPage() {
     wkStatus: !wk ? '' : wk.confirmed ? `확정됨 · ${mdDowHm(wk.confirmedAt)}` : wk.ended ? '마감 · 확정 전' : '집계 중 · 마감 전',
     wkViews, wkIsPower: wkView === '전투력 적립', wkIsContent: !!cur, wkIsTotal: wkView === '합계',
     wkTiers: (wk?.tiers ?? []).map(([a, b, p]: number[]) => ({ label: a + '~' + b + '위', p })), wkPowerRows, wkC,
-    wkContentHeads: contents.map((c) => c.name), wkTotalRows, wkGrand: sum(totals.map((r) => r.total)), wkMemberCount: wkRows.length,
+    wkContentHeads: contents.map((c) => c.name), wkTotalRows, wkGrand: pt(grand), wkMemberCount: wkRows.length,
     prevWeek: () => shiftWeek(-7), nextWeek: () => shiftWeek(7),
     atLatest: !wk || new Date(wk.begin).getTime() + 7 * DAY > Date.now(),
     wkLocked: !wk || locked || !wk.ended || busy,
     confirmLabel: !wk ? '주간 포인트 확정' : locked ? '확정 완료' : wk.ended ? '주간 포인트 확정' : '마감 후 확정 가능',
     confirmWeek: () => {
-      if (!wk || !confirm(`이 주 포인트를 확정하고 지급합니다 (전투력 + 콘텐츠 ${sum(totals.map((r) => r.total - r.m.busPoints))}P). 확정 후에는 바꿀 수 없습니다.`)) return;
+      if (!wk || !confirm(`이 주 포인트를 확정하고 지급합니다 (전투력 + 콘텐츠 ${pt(payNow)}P). 확정 후에는 바꿀 수 없습니다.`)) return;
       run(async () => { await api(`/api/admin/weekly/${wk.weekStart}/confirm`, { method: 'POST' }); await weekly.reload(); }, '확정했습니다.');
     },
   };
 
   // ── 포인트 조정 ──
   const plogRows = (plog.data ?? []).map((l) => ({
-    date: md(l.at), who: l.who, delta: (l.amount > 0 ? '+' : '−') + Math.abs(l.amount), color: l.amount > 0 ? '#4FC1A6' : '#E2604E',
+    date: md(l.at), who: l.who, delta: (l.amount > 0 ? '+' : '−') + pt(Math.abs(l.amount)), color: l.amount > 0 ? '#4FC1A6' : '#E2604E',
     text: l.type === 'MANUAL' ? `${l.reason}${l.by ? ' · 처리 ' + l.by : ''}` : TX_TEXT[l.type] ? `${TX_TEXT[l.type]}${l.reason ? ' · ' + l.reason : ''}` : l.reason,
   }));
   const pointVals = {
     pf, setPf: (k: string, val: string) => setPfState({ ...pf, [k]: val }),
-    pointMembers: (members.data ?? []).map((m) => ({ id: String(m.id), label: `${m.name} (${m.points}P)` })),
+    pointMembers: (members.data ?? []).map((m) => ({ id: String(m.id), label: `${m.name} (${pt(m.points)}P)` })),
     plog: plogRows, plogEmpty: plog.data !== null && plogRows.length === 0,
     applyPoint: () => {
-      const amount = Math.floor(Number(pf.amount));
+      const amount = round2(Number(pf.amount));
       if (!pf.accountId) return toast('대상 문파원을 골라 주세요.', true);
-      if (!amount || amount < 1) return toast('포인트를 1 이상으로 적어 주세요.', true);
+      if (!amount || amount <= 0) return toast('포인트를 0.01 이상으로 적어 주세요.', true);
+      if (Math.abs(Number(pf.amount) - amount) > 1e-9) return toast('포인트는 소수점 둘째 자리까지 적을 수 있습니다.', true);
       if (!pf.reason.trim()) return toast('사유를 적어 주세요.', true);
       run(async () => {
         await api('/api/admin/points', { body: { accountId: Number(pf.accountId), amount: pf.sign === '-' ? -amount : amount, reason: pf.reason.trim() } });
@@ -385,7 +590,7 @@ export default function AdminPage() {
   const emptySkill = {
     legend: LV_LEGEND, btLegend: BT_LEGEND, skillViews: [], viewLevel: false, viewBreak: false, groupCols: [], styleCols: [], levelRows: [], styleAvg: [], styleHigh: [],
     levelSortOpts: [], sortLevel: () => {}, typePicker: [], type: { n: '', tag: '', desc: '', gd: '' }, typeCols: [], typeRows: [], typeOwnCount: [], typeBtAvg: [],
-    typeAvgBt: '–', typeAvgLv: '–', typeOwners: 0, typeHidden: '', typeSortOpts: [], sortType: () => {}, noInput: 0,
+    typeAvgBt: '–', typeAvgLv: '–', typeOwners: 0, typeHidden: '', typeSortOpts: [], sortType: () => {}, noInput: 0, viewFilter: false,
   };
 
   const v: any = {
@@ -396,9 +601,9 @@ export default function AdminPage() {
         + (pct >= 80 ? ' · 무료 한도에 가까워요. 오래된 캡처를 정리하거나 보관 기간을 줄여 주세요.' : ''), color: pct >= 80 ? '#E2604E' : '#8F8A7E' };
     })() : null,
     role: roleName(me), isAdmin, denied: !isAdmin, tabs,
-    tabApply: tab === '가입 신청', tabRole: tab === '문파원 권한', tabPoint: tab === '포인트 조정', tabSync: tab === '전투력 동기화', tabMatch: tab === '기록 매칭', tabSkill: tab === '도술 현황',
+    tabApply: tab === '가입 신청', tabRole: tab === '문파원 관리', tabPoint: tab === '포인트 조정', tabSync: tab === '전투력 동기화', tabMatch: tab === '기록 매칭', tabSkill: tab === '도술 현황',
     apps: appRows, appsEmpty: apps.data !== null && appRows.length === 0,
-    members: memberRows,
+    members: memberRows, ...delVals,
     unlinked, unlinkedCount: chars.length, unlinkedEmpty: matching.data !== null && chars.length === 0, accounts, accountOpts,
     ...(skillVals ?? emptySkill),
     ...syncVals, ...weeklyVals, ...pointVals, busy,

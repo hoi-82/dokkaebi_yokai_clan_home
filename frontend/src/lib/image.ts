@@ -42,3 +42,23 @@ export const shrinkChar = (f: File) => shrinkImage(f, 1024, 2.5 * 1024 * 1024, t
 export const shrinkProof = (f: File) => shrinkImage(f, 1600, 600 * 1024);
 /** 전투력 캡처: 글자 인식을 위해 크기는 그대로, 3.5MB가 넘을 때만 고화질 JPEG로 */
 export const shrinkSync = (f: File) => shrinkImage(f, 100000, 3.5 * 1024 * 1024, false, 0.92);
+
+/** 클립보드의 이미지를 파일로 읽는다. 이미지가 없으면 빈 배열, 브라우저가 막으면 오류. */
+export async function readClipboardImages(name = '붙여넣은 이미지.png'): Promise<File[]> {
+  const items = await navigator.clipboard.read();
+  const out: File[] = [];
+  for (const it of items) {
+    const t = it.types.find((x) => x.startsWith('image/'));
+    if (t) out.push(new File([await it.getType(t)], name, { type: t }));
+  }
+  return out;
+}
+
+/** 붙여넣기(Ctrl+V) 이벤트에서 이미지 파일만 꺼낸다. */
+export function pastedImages(e: ClipboardEvent): File[] {
+  return Array.from(e.clipboardData?.items ?? []).filter((it) => it.kind === 'file' && it.type.startsWith('image/'))
+    .map((it) => it.getAsFile()).filter((f): f is File => !!f);
+}
+
+export const CLIP_EMPTY = '클립보드에 이미지가 없어요. 이미지를 복사한 뒤 다시 눌러 주세요.';
+export const CLIP_BLOCKED = '브라우저가 클립보드 읽기를 막았어요. Ctrl+V(맥은 ⌘+V)로 붙여넣어 주세요.';

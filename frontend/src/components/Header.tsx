@@ -11,7 +11,7 @@ export default function Header({ active = '' }: Props) {
   const role = roleName(me);
   const isAdmin = !!me?.isAdmin;
   const pending = role === '승인 대기';
-  const menu: [string, string][] = [['문파원', '/members'], ['일정', '/schedule'], ['레이드 버스', '/bus'], ['게시판', '/board']];
+  const menu: [string, string][] = [['문파원', '/members'], ['레이드 버스', '/bus'], ['공지사항', '/board']];
   if (isAdmin) menu.push(['관리', '/admin']);
   const meName = pending ? me?.discordName : me?.nickname || me?.discordName;
   return (

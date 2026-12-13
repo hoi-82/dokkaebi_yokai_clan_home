@@ -21,15 +21,9 @@ export default function MainView({ v }: { v: any }) {
         <p style={{ position: "absolute", right: "24px", bottom: "12px", margin: "0", fontSize: "11px", color: "#8F8A7E" }}>이미지 © Kakao Games Corp. & SUPERCAT Inc.</p>
         {' '}
         <div style={{ position: "relative", maxWidth: "1240px", minHeight: "560px", boxSizing: "border-box", margin: "0 auto", padding: "96px 32px 72px", display: "flex", flexDirection: "column", justifyContent: "flex-end", gap: "32px" }}>
-          <div style={{ display: "flex", alignItems: "center", gap: "20px" }}>
-            <img src="/img/logo.png" alt="" width="72" height="72" style={{ width: "72px", height: "72px", borderRadius: "10px", boxShadow: "0 0 0 1px #5A2A26" }} />
-            {' '}
-            <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
-              <p style={{ margin: "0", fontSize: "14px", letterSpacing: "0.3em", color: v.accent, fontWeight: "700" }}>도깨비의 세계 · 소운1 서버</p>
-              {' '}
-              <h1 style={{ margin: "0", fontFamily: 'var(--font)', fontWeight: "900", fontSize: "clamp(40px, 5vw, 64px)", lineHeight: "1.15" }}>요괴 문파</h1>
-            </div>
-          </div>
+          <h1 style={{ margin: `0 0 0 ${v.logoMl}px`, lineHeight: "0" }}>
+            <img src={v.logoSrc} alt="도깨비의 세계 소운1 서버 요괴 문파" width="1299" height="660" style={{ display: "block", width: "100%", maxWidth: `${v.logoW}px`, height: "auto" }} />
+          </h1>
           {' '}
           <div style={{ display: "flex", flexWrap: "wrap", gap: "12px" }}>
             {v.showJoin ? <Link to={v.joinHref} style={{ padding: "14px 28px", background: v.accent, color: "#101218", fontWeight: "700", borderRadius: "6px" }}>가입 신청하기</Link> : null}
@@ -198,30 +192,6 @@ export default function MainView({ v }: { v: any }) {
               </Fragment>
             ))}
           </section>
-          {' '}
-          <section id="schedule" style={{ flex: "1 1 340px", minWidth: "0" }}>
-            <div style={{ borderBottom: "2px solid #EDE6D6", paddingBottom: "12px" }}>
-              <h2 style={{ margin: "0", fontFamily: 'var(--font)', fontSize: "28px" }}><Link to="/schedule">이번 주 일정 →</Link></h2>
-            </div>
-            {' '}
-            {(v.events as any[]).map((e: any, i_e: number) => (
-              <Fragment key={i_e}>
-                <div style={{ display: "flex", gap: "20px", padding: "18px 0", borderBottom: "1px solid #2A2E3A" }}>
-                  <div style={{ flex: "none", width: "56px", textAlign: "center", background: "#1A1D26", borderRadius: "6px", padding: "8px 0" }}>
-                    <div style={{ fontSize: "12px", color: v.accent, fontWeight: "700" }}>{e.dow}</div>
-                    {' '}
-                    <div style={{ fontFamily: 'var(--font)', fontSize: "24px", fontWeight: "700", lineHeight: "1.2" }}>{e.day}</div>
-                  </div>
-                  {' '}
-                  <div style={{ minWidth: "0" }}>
-                    <div style={{ fontWeight: "700" }}>{e.title}</div>
-                    {' '}
-                    <div style={{ fontSize: "14px", color: "#8F8A7E" }}>{e.meta}</div>
-                  </div>
-                </div>
-              </Fragment>
-            ))}
-          </section>
         </div>
         {' '}
         <section id="bus">
@@ -318,6 +288,44 @@ export default function MainView({ v }: { v: any }) {
       </main>
       {' '}
       <Footer />
+      {v.popShow ? (
+        <div style={{ position: "fixed", inset: "0", zIndex: 50, background: "rgba(8,9,12,0.72)", display: "flex", alignItems: "flex-start", justifyContent: "center", padding: "120px 24px 24px", boxSizing: "border-box" }}>
+          <section role="dialog" aria-modal="true" aria-labelledby="pop-title" style={{ position: "relative", width: "100%", maxWidth: "520px", maxHeight: "calc(100vh - 144px)", overflow: "auto", background: "#1A1D26", border: "1px solid #3A3F4D", borderRadius: "14px", boxShadow: "0 24px 64px rgba(0,0,0,0.5)" }}>
+            {v.pop.img ? (
+              <img src={v.pop.img} alt="" style={{ display: "block", width: "100%", height: "auto", maxHeight: "260px", objectFit: "contain", background: "#101218", borderRadius: "14px 14px 0 0" }} />
+            ) : (
+              <div aria-hidden="true" style={{ height: "168px", borderRadius: "14px 14px 0 0", background: "linear-gradient(135deg, #2B2617 0%, #1E212B 60%, #172A27 100%)", display: "flex", alignItems: "center", justifyContent: "center", position: "relative", overflow: "hidden" }}>
+                <span style={{ fontSize: "120px", fontWeight: "900", color: "rgba(242,184,75,0.12)", lineHeight: "1" }}>妖</span>
+              </div>
+            )}
+            {' '}
+            <button type="button" onClick={v.popClose} aria-label="공지 팝업 닫기" style={{ position: "absolute", top: "12px", right: "12px", width: "40px", height: "40px", border: "0", borderRadius: "50%", background: "rgba(16,18,24,0.7)", color: "#EDE6D6", fontSize: "22px", lineHeight: "1", cursor: "pointer" }}>×</button>
+            {' '}
+            <div style={{ padding: "24px 28px 20px", display: "flex", flexDirection: "column", gap: "10px" }}>
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px" }}>
+                <span style={{ display: "inline-flex", alignItems: "center", gap: "8px" }}>
+                  <span style={{ fontSize: "12px", fontWeight: "700", color: v.pop.color, border: `1px solid ${v.pop.color}`, borderRadius: "4px", padding: "0 8px" }}>{v.pop.tag}</span>
+                  <span style={{ fontSize: "13px", color: "#8F8A7E" }}>{"공지사항 · "}{v.pop.date}</span>
+                </span>
+                {v.popMulti ? (
+                  <span style={{ display: "inline-flex", alignItems: "center", gap: "4px" }}>
+                    <button type="button" onClick={v.popPrev} aria-label="이전 공지" style={{ width: "32px", height: "32px", border: "1px solid #4A5062", borderRadius: "6px", background: "transparent", color: "#EDE6D6", cursor: "pointer" }}>‹</button>
+                    <span aria-live="polite" style={{ minWidth: "40px", textAlign: "center", fontSize: "13px", color: "#B9B3A5" }}>{v.popPage}</span>
+                    <button type="button" onClick={v.popNext} aria-label="다음 공지" style={{ width: "32px", height: "32px", border: "1px solid #4A5062", borderRadius: "6px", background: "transparent", color: "#EDE6D6", cursor: "pointer" }}>›</button>
+                  </span>
+                ) : null}
+              </div>
+              <h2 id="pop-title" style={{ margin: "0", fontSize: "24px", lineHeight: "1.35" }}>{v.pop.title}</h2>
+              <p style={{ margin: "0", color: "#D6D0C2", whiteSpace: "pre-line" }}>{v.pop.body}</p>
+              <Link to={v.pop.href} onClick={v.popClose} style={{ alignSelf: "flex-start", marginTop: "4px", fontSize: "14px", color: v.accent, fontWeight: "700" }}>자세히 보기 →</Link>
+            </div>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px", padding: "14px 28px", borderTop: "1px solid #2A2E3A" }}>
+              <button type="button" onClick={v.popToday} style={{ minHeight: "40px", padding: "0", border: "0", background: "transparent", color: "#B9B3A5", fontSize: "14px", cursor: "pointer" }}>오늘 하루 보지 않기</button>
+              <button type="button" onClick={v.popClose} style={{ minHeight: "40px", padding: "0 24px", border: "0", borderRadius: "6px", background: v.accent, color: "#101218", fontWeight: "700", cursor: "pointer" }}>닫기</button>
+            </div>
+          </section>
+        </div>
+      ) : null}
     </div>
   );
 }

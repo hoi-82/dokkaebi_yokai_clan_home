@@ -7,34 +7,69 @@ import Header from '../components/Header';
 export default function BoardView({ v }: { v: any }) {
   return (
     <div style={{ minHeight: "100vh", background: "#101218", color: "#EDE6D6", fontFamily: 'var(--font)', fontSize: "16px", lineHeight: "1.6", display: "flex", flexDirection: "column" }}>
-      <Header active="게시판" role={v.role} />
+      <Header active="공지사항" role={v.role} />
       {' '}
       <section style={{ borderBottom: "1px solid #2A2E3A" }}>
         <div style={{ maxWidth: "1240px", margin: "0 auto", padding: "56px 32px 40px", display: "flex", flexDirection: "column", gap: "10px" }}>
-          <p style={{ margin: "0", fontSize: "13px", letterSpacing: "0.3em", color: "#F2B84B", fontWeight: "700" }}>BOARD · 공지 포함</p>
+          <p style={{ margin: "0", fontSize: "13px", letterSpacing: "0.3em", color: "#F2B84B", fontWeight: "700" }}>NOTICE</p>
           {' '}
-          <h1 style={{ margin: "0", fontFamily: 'var(--font)', fontWeight: "900", fontSize: "44px", lineHeight: "1.2" }}>게시판</h1>
+          <h1 style={{ margin: "0", fontWeight: "900", fontSize: "44px", lineHeight: "1.2" }}>공지사항</h1>
           {' '}
-          <p style={{ margin: "0", maxWidth: "640px", color: "#B9B3A5" }}>공지와 문파원 글을 한곳에서 봅니다. 공지는 항상 맨 위에 고정됩니다. 글쓰기는 문주 · 부문주 · 관리자만 할 수 있습니다.</p>
+          <p style={{ margin: "0", maxWidth: "640px", color: "#B9B3A5" }}>운영진이 올리는 공지만 모아 둡니다. 공지는 문주 · 부문주 · 관리자만 쓸 수 있고, 중요한 공지는 홈 화면에 팝업으로 띄웁니다.</p>
         </div>
       </section>
       {' '}
       <main style={{ flex: "1", width: "100%", maxWidth: "1240px", boxSizing: "border-box", margin: "0 auto", padding: "48px 32px 96px" }}>
         {v.showList ? (
           <>
+            {v.isAdmin ? (
+              <>
+                <section aria-labelledby="pop-now" style={{ display: "flex", flexWrap: "wrap", gap: "12px 24px", alignItems: "center", padding: "16px 20px", marginBottom: "24px", background: "#1A1D26", border: "1px solid #2A2E3A", borderRadius: "10px" }}>
+                  <h2 id="pop-now" style={{ margin: "0", fontSize: "15px", display: "flex", alignItems: "center", gap: "8px" }}>
+                    <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#F2B84B" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                      <rect x="3" y="5" width="18" height="14" rx="2"></rect>
+                      <rect x="7" y="9" width="10" height="7" rx="1"></rect>
+                    </svg>
+                    {"지금 홈 화면 팝업 "}
+                    <span style={{ fontWeight: "500", color: "#8F8A7E" }}>{v.popCount}개</span>
+                  </h2>
+                  {' '}
+                  <div style={{ flex: "1", minWidth: "0", display: "flex", flexWrap: "wrap", gap: "8px" }}>
+                    {(v.popNow as any[]).map((p: any, i_p: number) => (
+                      <Fragment key={i_p}>
+                        <span style={{ display: "inline-flex", alignItems: "center", gap: "8px", padding: "6px 6px 6px 12px", borderRadius: "999px", background: "#101218", border: "1px solid #3A3F4D", fontSize: "13px" }}>
+                          <span style={{ fontWeight: "700", color: p.color }}>{p.tag}</span>
+                          <span style={{ maxWidth: "260px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{p.title}</span>
+                          <span style={{ color: "#8F8A7E" }}>~{p.until}</span>
+                          {' '}
+                          <button type="button" onClick={p.off} aria-label={`${p.title} 팝업 내리기`} style={{ minHeight: "28px", padding: "0 10px", border: "0", borderRadius: "999px", background: "#2A2E3A", color: "#EDE6D6", fontSize: "12px", cursor: "pointer" }}>내리기</button>
+                        </span>
+                      </Fragment>
+                    ))}
+                    {' '}
+                    {v.popNone ? (
+                      <>
+                        <span style={{ fontSize: "13px", color: "#8F8A7E" }}>띄운 팝업이 없어요. 공지를 쓸 때 ‘홈 화면 팝업으로 띄우기’를 켜세요.</span>
+                      </>
+                    ) : null}
+                  </div>
+                  {' '}
+                  <span style={{ fontSize: "12px", color: "#8F8A7E" }}>여러 개면 최신 순으로 넘겨 봅니다</span>
+                </section>
+              </>
+            ) : null}
+            {' '}
             <div style={{ display: "flex", flexWrap: "wrap", gap: "16px", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
-              <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
-                {(v.tabs as any[]).map((t: any, i_t: number) => (
-                  <Fragment key={i_t}>
-                    <button type="button" onClick={t.pick} style={{ minHeight: "40px", padding: "0 16px", borderRadius: "20px", fontSize: "14px", cursor: "pointer", border: `1px solid ${t.border}`, background: t.bg, color: t.fg }}>{t.label}</button>
-                  </Fragment>
-                ))}
-              </div>
+              <span style={{ fontSize: "14px", color: "#B9B3A5" }}>
+                {"전체 "}
+                <strong style={{ color: "#EDE6D6" }}>{v.total}</strong>
+                개
+              </span>
               {' '}
               <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
                 <label htmlFor="bq" style={{ fontSize: "14px", color: "#8F8A7E" }}>검색</label>
                 {' '}
-                <input id="bq" type="search" value={v.q} onChange={v.setQ} placeholder="제목, 작성자" style={{ width: "200px", height: "40px", boxSizing: "border-box", padding: "0 12px", background: "#1A1D26", border: "1px solid #4A5062", borderRadius: "6px", color: "#EDE6D6" }} />
+                <input id="bq" type="search" placeholder="제목, 내용" value={v.q} onChange={v.setQ} style={{ width: "220px", height: "40px", boxSizing: "border-box", padding: "0 12px", background: "#1A1D26", border: "1px solid #4A5062", borderRadius: "6px", color: "#EDE6D6" }} />
                 {' '}
                 {v.isAdmin ? (
                   <>
@@ -46,39 +81,126 @@ export default function BoardView({ v }: { v: any }) {
             {' '}
             {v.writing ? (
               <>
-                <form style={{ background: "#1A1D26", border: "1px solid #2A2E3A", borderRadius: "8px", padding: "24px", marginBottom: "24px", display: "flex", flexDirection: "column", gap: "14px" }}>
+                <form aria-label={v.formLabel} onSubmit={v.submitPost} style={{ background: "#1A1D26", border: "1px solid #2A2E3A", borderRadius: "8px", padding: "24px", marginBottom: "24px", display: "flex", flexDirection: "column", gap: "16px" }}>
                   <div style={{ display: "flex", flexWrap: "wrap", gap: "12px" }}>
-                    <label style={{ flex: "0 1 160px", display: "flex", flexDirection: "column", gap: "6px", fontSize: "14px", color: "#B9B3A5" }}>
-                      분류
-                      <select value={v.form.category} onChange={v.setCategory} style={{ width: "100%", boxSizing: "border-box", padding: "10px 12px", background: "#101218", border: "1px solid #4A5062", borderRadius: "6px", color: "#EDE6D6", height: "44px" }}>
+                    <label style={{ flex: "0 1 140px", display: "flex", flexDirection: "column", gap: "6px", fontSize: "14px", color: "#B9B3A5" }}>
+                      말머리
+                      <select className="fi" value={v.form.category} onChange={v.setCategory}>
                         <option>공지</option>
-                        <option>자유</option>
-                        <option>공략</option>
-                        <option>질문</option>
-                        <option>스크린샷</option>
+                        <option>필독</option>
+                        <option>이벤트</option>
                       </select>
                     </label>
                     {' '}
                     <label style={{ flex: "1 1 360px", display: "flex", flexDirection: "column", gap: "6px", fontSize: "14px", color: "#B9B3A5" }}>
                       제목
-                      <input type="text" value={v.form.title} onChange={v.setTitle} maxLength={200} placeholder="제목을 입력하세요" style={{ width: "100%", boxSizing: "border-box", padding: "10px 12px", background: "#101218", border: "1px solid #4A5062", borderRadius: "6px", color: "#EDE6D6", height: "44px" }} />
+                      <input className="fi" type="text" placeholder="제목을 입력하세요" maxLength={200} value={v.form.title} onChange={v.setTitle} />
                     </label>
                   </div>
                   {' '}
-                  <label style={{ display: "inline-flex", alignItems: "center", gap: "8px", fontSize: "14px", color: "#B9B3A5", minHeight: "32px" }}>
-                    <input type="checkbox" checked={v.form.pinned} onChange={v.setPinned} style={{ width: "18px", height: "18px", accentColor: "#F2B84B" }} />
-                    맨 위에 고정 (공지)
-                  </label>
-                  {' '}
                   <label style={{ display: "flex", flexDirection: "column", gap: "6px", fontSize: "14px", color: "#B9B3A5" }}>
                     내용
-                    <textarea rows={8} value={v.form.body} onChange={v.setBody} placeholder="내용을 입력하세요" style={{ width: "100%", boxSizing: "border-box", padding: "10px 12px", background: "#101218", border: "1px solid #4A5062", borderRadius: "6px", color: "#EDE6D6", resize: "vertical" }} />
+                    <textarea rows={7} placeholder="내용을 입력하세요" value={v.form.body} onChange={v.setBody} style={{ width: "100%", boxSizing: "border-box", padding: "10px 12px", background: "#101218", border: "1px solid #4A5062", borderRadius: "6px", color: "#EDE6D6", resize: "vertical" }} />
                   </label>
                   {' '}
-                  <div style={{ display: "flex", justifyContent: "flex-end", gap: "8px" }}>
-                    <button type="button" onClick={v.toggleWrite} style={{ minHeight: "40px", padding: "0 16px", background: "transparent", border: "1px solid #4A5062", borderRadius: "6px", color: "#EDE6D6", fontSize: "14px", cursor: "pointer" }}>취소</button>
+                  <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+                    <span style={{ fontSize: "14px", color: "#B9B3A5" }}>
+                      {"이미지 "}
+                      <span style={{ color: "#8F8A7E" }}>· 선택</span>
+                    </span>
                     {' '}
-                    <button type="button" onClick={v.submitPost} style={{ minHeight: "40px", padding: "0 24px", background: "#F2B84B", color: "#101218", border: "0", borderRadius: "6px", fontWeight: "700", cursor: "pointer" }}>{v.submitLabel}</button>
+                    <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", alignItems: "stretch" }}>
+                      {(v.imgs as any[]).map((m: any, i_m: number) => (
+                        <Fragment key={i_m}>
+                          <div style={{ position: "relative", width: "120px", height: "90px", borderRadius: "6px", overflow: "hidden", background: "#2A2E3A" }}>
+                            {m.hasUrl ? (
+                              <>
+                                <img src={m.url} alt={m.name} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
+                              </>
+                            ) : null}
+                            {' '}
+                            {m.noUrl ? (
+                              <>
+                                <div style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "12px", color: "#8F8A7E" }}>{m.name}</div>
+                              </>
+                            ) : null}
+                            {' '}
+                            <button type="button" onClick={m.remove} aria-label={`${m.name} 빼기`} style={{ position: "absolute", top: "4px", right: "4px", width: "24px", height: "24px", padding: "0", border: "0", borderRadius: "50%", background: "rgba(16,18,24,0.8)", color: "#EDE6D6", cursor: "pointer" }}>×</button>
+                          </div>
+                        </Fragment>
+                      ))}
+                      {' '}
+                      <label onDragOver={v.dragOver} onDragLeave={v.dragLeave} onDrop={v.drop} style={{ position: "relative", flex: "1 1 280px", minHeight: "90px", boxSizing: "border-box", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: "4px", padding: "12px", border: `2px dashed ${v.dzBorder}`, borderRadius: "8px", background: v.dzBg, cursor: "pointer", textAlign: "center" }}>
+                        <input type="file" accept="image/*" multiple onChange={v.pickFiles} style={{ position: "absolute", width: "1px", height: "1px", opacity: "0" }} />
+                        {' '}
+                        <strong style={{ fontSize: "14px" }}>이미지 넣기</strong>
+                        {' '}
+                        <span style={{ fontSize: "13px", color: "#B9B3A5" }}>
+                          {"끌어다 놓기 · 눌러서 고르기 · "}
+                          <kbd>Ctrl</kbd>
+                          +
+                          <kbd>V</kbd>
+                          {" 붙여넣기"}
+                        </span>
+                      </label>
+                      {' '}
+                      <button type="button" onClick={v.clip} className="ob" style={{ minHeight: "90px", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: "4px", width: "120px" }}>
+                        <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                          <rect x="6" y="4" width="12" height="17" rx="2"></rect>
+                          <path d="M9 4 V3 H15 V4"></path>
+                          <path d="M9 11 H15 M9 15 H13"></path>
+                        </svg>
+                        <span style={{ fontSize: "13px" }}>
+                          클립보드에서
+                          <br />
+                          붙여넣기
+                        </span>
+                      </button>
+                    </div>
+                    {' '}
+                    {v.clipMsgOn ? (
+                      <>
+                        <p role="status" style={{ margin: "0", fontSize: "13px", color: "#F2B84B" }}>{v.clipMsg}</p>
+                      </>
+                    ) : null}
+                  </div>
+                  {' '}
+                  <div style={{ display: "flex", flexDirection: "column", gap: "10px", padding: "16px", borderRadius: "8px", background: "#14161C", border: "1px solid #2A2E3A" }}>
+                    <label style={{ display: "inline-flex", alignItems: "center", gap: "10px", fontSize: "14px", minHeight: "32px", cursor: "pointer" }}>
+                      <input type="checkbox" checked={v.pinned} onChange={v.togglePin} style={{ width: "18px", height: "18px", accentColor: "#F2B84B" }} />
+                      목록 맨 위에 고정
+                    </label>
+                    {' '}
+                    <label style={{ display: "inline-flex", alignItems: "center", gap: "10px", fontSize: "14px", minHeight: "32px", cursor: "pointer" }}>
+                      <input type="checkbox" checked={v.popup} onChange={v.togglePop} style={{ width: "18px", height: "18px", accentColor: "#F2B84B" }} />
+                      홈 화면 팝업으로 띄우기
+                    </label>
+                    {' '}
+                    {v.popup ? (
+                      <>
+                        <div style={{ display: "flex", flexWrap: "wrap", gap: "12px", alignItems: "flex-end", paddingLeft: "28px" }}>
+                          <label style={{ display: "flex", flexDirection: "column", gap: "6px", fontSize: "13px", color: "#B9B3A5" }}>
+                            시작
+                            <input className="fi" type="date" value={v.form.popupFrom} onChange={v.setPopFrom} style={{ width: "170px" }} />
+                          </label>
+                          {' '}
+                          <span style={{ paddingBottom: "10px", color: "#8F8A7E" }}>~</span>
+                          {' '}
+                          <label style={{ display: "flex", flexDirection: "column", gap: "6px", fontSize: "13px", color: "#B9B3A5" }}>
+                            끝
+                            <input className="fi" type="date" value={v.form.popupUntil} min={v.form.popupFrom} onChange={v.setPopUntil} style={{ width: "170px" }} />
+                          </label>
+                          {' '}
+                          <p style={{ margin: "0 0 10px", fontSize: "13px", color: "#8F8A7E" }}>기간이 끝나면 자동으로 내려갑니다. 문파원은 ‘오늘 하루 보지 않기’로 닫을 수 있어요.</p>
+                        </div>
+                      </>
+                    ) : null}
+                  </div>
+                  {' '}
+                  <div style={{ display: "flex", justifyContent: "flex-end", gap: "8px" }}>
+                    <button type="button" onClick={v.toggleWrite} className="ob">취소</button>
+                    {' '}
+                    <button type="submit" disabled={v.saving} style={{ minHeight: "40px", padding: "0 24px", background: "#F2B84B", color: "#101218", border: "0", borderRadius: "6px", fontWeight: "700", cursor: "pointer" }}>{v.submitLabel}</button>
                   </div>
                 </form>
               </>
@@ -89,8 +211,7 @@ export default function BoardView({ v }: { v: any }) {
                 <thead>
                   <tr>
                     <th scope="col" style={{ width: "8%" }}>번호</th>
-                    <th scope="col" style={{ width: "10%" }}>분류</th>
-                    <th scope="col" style={{ width: "46%" }}>제목</th>
+                    <th scope="col" style={{ width: "56%" }}>제목</th>
                     <th scope="col" style={{ width: "14%" }}>작성자</th>
                     <th scope="col" style={{ width: "10%" }}>작성일</th>
                     <th scope="col" style={{ width: "12%", textAlign: "right" }}>조회</th>
@@ -101,13 +222,28 @@ export default function BoardView({ v }: { v: any }) {
                     <Fragment key={i_r}>
                       <tr style={{ background: r.bg }}>
                         <td style={{ fontSize: "14px", color: r.noColor, fontWeight: r.noWeight }}>{r.no}</td>
-                        <td>
-                          <span style={{ fontSize: "13px", fontWeight: "700", color: r.color }}>{r.cat}</span>
-                        </td>
                         <th scope="row" style={{ fontWeight: r.weight }}>
-                          <button type="button" onClick={r.open} style={{ padding: "0", border: "0", background: "transparent", color: "#EDE6D6", fontSize: "16px", fontWeight: "inherit", textAlign: "left", cursor: "pointer" }}>{r.title}</button>
-                          {' '}
-                          <span style={{ fontSize: "13px", color: "#F2B84B", fontWeight: "700" }}>{r.cmt}</span>
+                          <span style={{ display: "inline-flex", flexWrap: "wrap", alignItems: "center", gap: "8px" }}>
+                            <span style={{ flex: "none", fontSize: "12px", fontWeight: "700", color: r.color, border: `1px solid ${r.color}`, borderRadius: "4px", padding: "0 8px" }}>{r.tag}</span>
+                            {' '}
+                            <button type="button" onClick={r.open} style={{ padding: "0", border: "0", background: "transparent", color: "#EDE6D6", fontSize: "16px", fontWeight: "inherit", textAlign: "left", cursor: "pointer" }}>{r.title}</button>
+                            {' '}
+                            {r.popOn ? (
+                              <>
+                                <span style={{ fontSize: "12px", fontWeight: "700", color: "#101218", background: "#F2B84B", borderRadius: "999px", padding: "0 8px" }}>팝업 ~{r.until}</span>
+                              </>
+                            ) : null}
+                            {' '}
+                            {r.hasImg ? (
+                              <>
+                                <svg width="16" height="16" viewBox="0 0 24 24" role="img" aria-label="이미지 있음" fill="none" stroke="#8F8A7E" strokeWidth="1.8">
+                                  <rect x="3" y="5" width="18" height="14" rx="2"></rect>
+                                  <circle cx="9" cy="10" r="2"></circle>
+                                  <path d="M21 17 L15 11 L5 19"></path>
+                                </svg>
+                              </>
+                            ) : null}
+                          </span>
                         </th>
                         <td style={{ fontSize: "14px", color: "#B9B3A5" }}>{r.author}</td>
                         <td style={{ fontSize: "14px", color: "#8F8A7E" }}>{r.date}</td>
@@ -119,58 +255,64 @@ export default function BoardView({ v }: { v: any }) {
               </table>
             </div>
             {' '}
-            {v.empty ? <p style={{ margin: "0", padding: "48px 0", textAlign: "center", color: "#8F8A7E" }}>글이 없습니다.</p> : null}
-            <nav aria-label="페이지" style={{ display: "flex", justifyContent: "center", gap: "4px", marginTop: "32px" }}>
-              <button type="button" onClick={v.prevPage} disabled={v.atFirst} aria-label="이전 페이지" style={{ width: "40px", height: "40px", display: "flex", alignItems: "center", justifyContent: "center", color: "#8F8A7E", background: "transparent", border: "0", cursor: "pointer", fontSize: "18px" }}>‹</button>
-              {(v.pages as any[]).map((pg: any) => (
-                <button key={pg.n} type="button" onClick={pg.pick} aria-current={pg.on ? "page" : undefined} style={{ width: "40px", height: "40px", display: "flex", alignItems: "center", justifyContent: "center", background: pg.on ? "#EDE6D6" : "transparent", color: pg.on ? "#101218" : "#EDE6D6", borderRadius: "6px", fontWeight: pg.on ? "700" : "400", border: "0", cursor: "pointer", font: "inherit" }}>{pg.n}</button>
-              ))}
-              <button type="button" onClick={v.nextPage} disabled={v.atLast} aria-label="다음 페이지" style={{ width: "40px", height: "40px", display: "flex", alignItems: "center", justifyContent: "center", color: "#8F8A7E", background: "transparent", border: "0", cursor: "pointer", fontSize: "18px" }}>›</button>
-            </nav>
+            {v.empty ? <p style={{ margin: "0", padding: "48px 0", textAlign: "center", color: "#8F8A7E" }}>{v.emptyText}</p> : null}
+            {v.showPager ? (
+              <nav aria-label="페이지" style={{ display: "flex", justifyContent: "center", gap: "4px", marginTop: "32px" }}>
+                <button type="button" onClick={v.prevPage} disabled={v.atFirst} aria-label="이전 페이지" style={{ width: "40px", height: "40px", display: "flex", alignItems: "center", justifyContent: "center", color: "#8F8A7E", background: "transparent", border: "0", cursor: "pointer" }}>‹</button>
+                {(v.pages as any[]).map((p: any) => (
+                  <button key={p.n} type="button" onClick={p.pick} aria-current={p.on ? "page" : undefined} style={{ width: "40px", height: "40px", display: "flex", alignItems: "center", justifyContent: "center", background: p.on ? "#EDE6D6" : "transparent", color: p.on ? "#101218" : "#EDE6D6", border: "0", borderRadius: "6px", fontWeight: p.on ? "700" : "400", cursor: "pointer" }}>{p.n}</button>
+                ))}
+                <button type="button" onClick={v.nextPage} disabled={v.atLast} aria-label="다음 페이지" style={{ width: "40px", height: "40px", display: "flex", alignItems: "center", justifyContent: "center", color: "#8F8A7E", background: "transparent", border: "0", cursor: "pointer" }}>›</button>
+              </nav>
+            ) : null}
           </>
         ) : null}
         {' '}
         {v.showDetail ? (
           <>
             <article style={{ maxWidth: "860px" }}>
-              <button type="button" onClick={v.back} style={{ minHeight: "40px", padding: "0 16px", background: "transparent", border: "1px solid #4A5062", borderRadius: "6px", color: "#EDE6D6", fontSize: "14px", cursor: "pointer", marginBottom: "24px" }}>← 목록으로</button>
+              <button type="button" onClick={v.back} className="ob" style={{ marginBottom: "24px" }}>← 목록으로</button>
               {' '}
               <div style={{ borderTop: "2px solid #EDE6D6", borderBottom: "1px solid #2A2E3A", padding: "24px 0", display: "flex", flexDirection: "column", gap: "10px" }}>
-                <span style={{ alignSelf: "flex-start", fontSize: "12px", fontWeight: "700", color: v.cur.color, border: `1px solid ${v.cur.color}`, borderRadius: "4px", padding: "2px 10px" }}>{v.cur.cat}</span>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", alignItems: "center" }}>
+                  <span style={{ fontSize: "12px", fontWeight: "700", color: v.cur.color, border: `1px solid ${v.cur.color}`, borderRadius: "4px", padding: "2px 10px" }}>{v.cur.tag}</span>
+                  {' '}
+                  {v.cur.popOn ? (
+                    <>
+                      <span style={{ fontSize: "12px", fontWeight: "700", color: "#101218", background: "#F2B84B", borderRadius: "999px", padding: "2px 10px" }}>홈 화면 팝업 중 · ~{v.cur.until}</span>
+                    </>
+                  ) : null}
+                </div>
                 {' '}
-                <h2 style={{ margin: "0", fontFamily: 'var(--font)', fontSize: "30px", lineHeight: "1.35" }}>{v.cur.title}</h2>
+                <h2 style={{ margin: "0", fontSize: "30px", lineHeight: "1.35" }}>{v.cur.title}</h2>
                 {' '}
                 <div style={{ fontSize: "14px", color: "#8F8A7E" }}>{v.cur.author}{" · "}{v.cur.date}{" · 조회 "}{v.cur.views}</div>
               </div>
               {' '}
-              <div style={{ padding: "32px 0", color: "#D6D0C2", whiteSpace: "pre-line", minHeight: "200px", overflowWrap: "anywhere" }}>{v.cur.body}</div>
+              <div style={{ padding: "32px 0", color: "#D6D0C2", whiteSpace: "pre-line", minHeight: "200px" }}>{v.cur.body}</div>
+              {(v.cur.images as any[]).length ? (
+                <div style={{ display: "flex", flexDirection: "column", gap: "16px", paddingBottom: "32px" }}>
+                  {(v.cur.images as any[]).map((src: string) => (
+                    <img key={src} src={src} alt="" loading="lazy" style={{ display: "block", maxWidth: "100%", height: "auto", borderRadius: "8px" }} />
+                  ))}
+                </div>
+              ) : null}
               {' '}
               {v.isAdmin ? (
                 <>
                   <div style={{ display: "flex", justifyContent: "flex-end", gap: "8px", borderTop: "1px solid #2A2E3A", paddingTop: "20px" }}>
-                    <button type="button" onClick={v.editPost} style={{ minHeight: "40px", padding: "0 16px", background: "transparent", border: "1px solid #4A5062", borderRadius: "6px", color: "#EDE6D6", fontSize: "14px", cursor: "pointer" }}>수정</button>
+                    {v.cur.popOn ? (
+                      <>
+                        <button type="button" onClick={v.cur.off} className="ob">팝업 내리기</button>
+                      </>
+                    ) : null}
                     {' '}
-                    <button type="button" onClick={v.deletePost} style={{ minHeight: "40px", padding: "0 16px", background: "transparent", border: "1px solid #4A5062", borderRadius: "6px", fontSize: "14px", cursor: "pointer", borderColor: "#E2604E", color: "#E2604E" }}>삭제</button>
+                    <button type="button" onClick={v.editPost} className="ob">수정</button>
+                    {' '}
+                    <button type="button" onClick={v.deletePost} className="ob" style={{ borderColor: "#E2604E", color: "#E2604E" }}>삭제</button>
                   </div>
                 </>
               ) : null}
-              <section style={{ marginTop: "32px" }}>
-                <h3 style={{ margin: "0 0 8px", fontSize: "16px" }}>{"댓글 "}<span style={{ color: "#F2B84B" }}>{v.cur.comments.length}</span></h3>
-                {(v.cur.comments as any[]).map((c: any) => (
-                  <div key={c.id} style={{ display: "flex", gap: "12px", padding: "12px 0", borderTop: "1px solid #2A2E3A", fontSize: "15px" }}>
-                    <strong style={{ flex: "none", minWidth: "80px" }}>{c.author}</strong>
-                    <span style={{ flex: "1", whiteSpace: "pre-line", color: "#D6D0C2", overflowWrap: "anywhere" }}>{c.body}</span>
-                    <span style={{ flex: "none", fontSize: "13px", color: "#8F8A7E" }}>{c.date}</span>
-                    {v.isAdmin ? <button type="button" onClick={c.remove} style={{ flex: "none", padding: "0", background: "none", border: "0", color: "#E2604E", fontSize: "13px", cursor: "pointer" }}>삭제</button> : null}
-                  </div>
-                ))}
-                {v.isAdmin ? (
-                  <div style={{ display: "flex", gap: "8px", marginTop: "12px" }}>
-                    <input value={v.comment} onChange={v.setComment} maxLength={2000} placeholder="댓글을 입력하세요" style={{ flex: "1", height: "44px", boxSizing: "border-box", padding: "0 12px", background: "#1A1D26", border: "1px solid #4A5062", borderRadius: "6px", color: "#EDE6D6" }} />
-                    <button type="button" onClick={v.addComment} style={{ minHeight: "44px", padding: "0 20px", background: "#F2B84B", color: "#101218", border: "0", borderRadius: "6px", fontWeight: "700", cursor: "pointer" }}>등록</button>
-                  </div>
-                ) : v.cur.comments.length === 0 ? <p style={{ margin: "0", padding: "12px 0", borderTop: "1px solid #2A2E3A", fontSize: "14px", color: "#8F8A7E" }}>댓글이 없습니다.</p> : null}
-              </section>
             </article>
           </>
         ) : null}

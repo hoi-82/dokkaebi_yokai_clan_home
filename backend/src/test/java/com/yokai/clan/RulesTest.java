@@ -35,6 +35,16 @@ class RulesTest {
     }
 
     @Test
+    void contentScoreByAttempts() {
+        java.math.BigDecimal full = WeeklyService.FULL;
+        assertEquals("2.50", WeeklyService.score(full, 1, 1).toPlainString());
+        assertEquals("0.00", WeeklyService.score(full, 0, 1).toPlainString());
+        assertEquals("1.67", WeeklyService.score(full, 2, 3).toPlainString());
+        assertEquals("0.83", WeeklyService.score(full, 1, 3).toPlainString());
+        assertEquals("1.25", WeeklyService.score(full, 1, 2).toPlainString());
+    }
+
+    @Test
     void similarNicknames() {
         assertTrue(OcrService.similarity("종꾸", "종구") >= 0.75);
         assertTrue(OcrService.similarity("냥방", "냠방") >= 0.75);

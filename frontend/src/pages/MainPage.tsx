@@ -3,11 +3,12 @@ import { useState } from 'react';
 import MainView from '../views/MainView';
 import { roleName, useAuth } from '../lib/auth';
 import { useApi } from '../lib/useApi';
-import { fmt, hm, kst, md, mdDow, mdDowHm, RANK_COLOR } from '../lib/fmt';
+import { fmt, hm, md, mdDow, mdDowHm, NOTICE_COLOR, pt, RANK_COLOR, todayKst } from '../lib/fmt';
 import { circ, type CharImage } from '../lib/char';
 import { SITE } from '../site';
 
 const ACCENT = '#F2B84B';
+const POP_KEY = 'yokai.popHide';
 const PODIUM = [
   { order: 2, d: 176, ph: 104, medal: '#F2B84B', nameSize: 24, ptSize: 40, ptColor: '#F2B84B', below: 44 },
   { order: 3, d: 132, ph: 72, medal: '#C3CBD6', nameSize: 20, ptSize: 30, ptColor: '#EDE6D6', below: 26 },
@@ -22,20 +23,24 @@ export default function MainPage() {
   const [filter, setFilter] = useState('전체');
   const h = home.data;
 
-  const tagColors: Record<string, string> = { 필독: '#E2604E', 공지: ACCENT, 이벤트: '#4FC1A6' };
-  const notices = (h?.notices ?? []).map((n: any) => ({ tag: n.tag, title: n.title, date: md(n.createdAt), tagColor: tagColors[n.tag] ?? '#B9B3A5', href: `/board/${n.id}` }));
-  const events = (h?.events ?? []).map((e: any) => {
-    const k = kst(e.at);
-    return { dow: k.dow, day: String(k.d), title: e.title, meta: [hm(e.at), e.memo].filter(Boolean).join(' · ') };
-  });
+  const notices = (h?.notices ?? []).map((n: any) => ({ tag: n.tag, title: n.title, date: md(n.createdAt), tagColor: NOTICE_COLOR[n.tag] ?? '#B9B3A5', href: `/board/${n.id}` }));
+  // 홈 화면 팝업: 닫기는 이번 방문만, '오늘 하루 보지 않기'는 오늘(KST) 동안
+  const [popClosed, setPopClosed] = useState(false);
+  const [popHideDay, setPopHideDay] = useState(() => { try { return localStorage.getItem(POP_KEY) ?? ''; } catch { return ''; } });
+  const [popIdx, setPopIdx] = useState(0);
+  const pops: any[] = h?.popups ?? [];
+  const popShow = pops.length > 0 && !popClosed && popHideDay !== todayKst();
+  const curPop = pops[Math.min(popIdx, Math.max(0, pops.length - 1))];
+  const pop = curPop ? { tag: curPop.category, color: NOTICE_COLOR[curPop.category] ?? ACCENT, date: md(curPop.createdAt), title: curPop.title, body: curPop.body,
+    img: curPop.images?.length ? `/api/files/${curPop.images[0]}` : null, href: `/board/${curPop.id}` } : { tag: '', color: ACCENT, date: '', title: '', body: '', img: null, href: '/board' };
   const mvp = (h?.mvp?.top ?? []).map((m: any, i: number) => {
     const p = PODIUM[i];
     const img = m.charImage ? circ(m.charImage as CharImage, p.d - 12) : null;
-    return { ...p, place: m.place, name: m.name, rank: m.roleLabel, points: m.points, first: i === 0, rankColor: RANK_COLOR[m.roleLabel] ?? '#B9B3A5',
+    return { ...p, place: m.place, name: m.name, rank: m.roleLabel, points: pt(m.points), first: i === 0, rankColor: RANK_COLOR[m.roleLabel] ?? '#B9B3A5',
       src: img?.src ?? null, inner: p.d - 12, img: img ?? { left: 0, top: 0, w: 0, h: 0 } };
   });
   const ranks: Record<string, string> = { 문주: '#E2604E', 부문주: ACCENT, 기사: '#4FC1A6', 문파원: '#8F8A7E', 관리자: '#8FA8FF' };
-  const all = (h?.members ?? []).map((m: any) => ({ name: m.nickname, initial: '妖', rank: m.roleLabel, power: fmt(m.power), points: m.points,
+  const all = (h?.members ?? []).map((m: any) => ({ name: m.nickname, initial: '妖', rank: m.roleLabel, power: fmt(m.power), points: pt(m.points),
     rankColor: ranks[m.roleLabel] ?? '#8F8A7E', href: `/members/${m.id}`, img: m.charImage ? circ(m.charImage, 48) : null }));
   const members = filter === '전체' ? all : all.filter((m: any) => (filter === '운영진' ? m.rank !== '문파원' : m.rank === filter));
   const filters = ['전체', '운영진', '문파원'].map((label) => {
@@ -51,11 +56,15 @@ export default function MainPage() {
   });
   const st = h?.stats;
   const v = {
-    role, accent: ACCENT, notices, events, members, filters, buses: busRows, mvp, mvpEmpty: !!h && mvp.length === 0,
+    role, accent: ACCENT, logoSrc: '/img/logo-hero.webp', logoW: 432, logoMl: -24, notices, members, filters, buses: busRows, mvp, mvpEmpty: !!h && mvp.length === 0,
     mvpPeriod: h?.mvp?.begin ? `${mdDowHm(h.mvp.begin)} – ${mdDowHm(h.mvp.end)}` : '집계 전',
     mvpNext: h?.mvp?.nextAt ? mdDowHm(h.mvp.nextAt) : '',
     stats: { memberCount: st ? st.memberCount : '—', topPower: st ? fmt(st.topPower) : '—', foundedAt: st?.foundedAt ?? '—', master: st?.master ?? '—' },
-    myPoints: me?.status === 'ACTIVE' ? `${me.points}P` : '—',
+    myPoints: me?.status === 'ACTIVE' ? `${pt(me.points)}P` : '—',
+    popShow, pop, popMulti: pops.length > 1, popPage: `${Math.min(popIdx, pops.length - 1) + 1} / ${pops.length}`,
+    popPrev: () => setPopIdx((popIdx - 1 + pops.length) % pops.length), popNext: () => setPopIdx((popIdx + 1) % pops.length),
+    popClose: () => setPopClosed(true),
+    popToday: () => { const d = todayKst(); try { localStorage.setItem(POP_KEY, d); } catch { /* 저장 못 하면 이번만 닫힘 */ } setPopHideDay(d); },
     joinSummary: SITE.joinSummary,
     joinHref: '/join',
     showJoin: me?.status !== 'ACTIVE',

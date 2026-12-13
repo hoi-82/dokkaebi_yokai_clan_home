@@ -7,6 +7,7 @@ import java.util.Map;
 
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -22,6 +23,7 @@ import com.yokai.clan.common.ApiException;
 import com.yokai.clan.common.AppProperties;
 import com.yokai.clan.common.Fmt;
 import com.yokai.clan.common.Roles;
+import com.yokai.clan.files.FileService;
 import com.yokai.clan.sync.OcrService;
 import com.yokai.clan.sync.SyncService;
 
@@ -32,8 +34,10 @@ public class AdminController {
     private final CurrentUser current;
     private final SyncService sync;
     private final AppProperties props;
+    private final FileService files;
 
-    public AdminController(JdbcClient db, CurrentUser current, SyncService sync, AppProperties props) {
+    public AdminController(JdbcClient db, CurrentUser current, SyncService sync, AppProperties props, FileService files) {
+        this.files = files;
         this.db = db;
         this.current = current;
         this.sync = sync;
@@ -230,9 +234,10 @@ public class AdminController {
         current.requireAdmin();
         return db.sql("""
                 SELECT a.id, COALESCE(c.nickname, a.nickname, a.discord_name) AS name, a.discord_name, a.role, a.points,
-                       COALESCE(c.power, a.declared_power, 0) AS power, a.character_id
+                       COALESCE(c.power, a.declared_power, 0) AS power, a.character_id, a.joined_at, c.game_rank,
+                       (SELECT count(*) FROM power_record p WHERE p.character_id = a.character_id) AS syncs
                 FROM account a LEFT JOIN game_character c ON c.id = a.character_id
-                WHERE a.status = 'ACTIVE' ORDER BY power DESC
+                WHERE a.status = 'ACTIVE' ORDER BY power DESC, a.id
                 """).query((rs, i) -> {
                     Map<String, Object> m = new LinkedHashMap<>();
                     m.put("id", rs.getLong("id"));
@@ -240,11 +245,66 @@ public class AdminController {
                     m.put("discordName", rs.getString("discord_name"));
                     m.put("role", rs.getString("role"));
                     m.put("roleLabel", Roles.label(rs.getString("role")));
-                    m.put("points", rs.getInt("points"));
+                    m.put("points", rs.getBigDecimal("points"));
                     m.put("power", rs.getLong("power"));
                     m.put("linked", rs.getObject("character_id") != null);
+                    m.put("joinedAt", Fmt.instant(rs.getObject("joined_at", OffsetDateTime.class)));
+                    m.put("syncs", rs.getLong("syncs"));
                     return m;
                 }).list();
+    }
+
+    public record DeleteRequest(String confirm) {}
+
+    /**
+     * 탈퇴한 문파원의 기록을 모두 지운다: 전투력 기록 · 포인트와 내역 · 주간 적립 · 버스 신청/탑승/운행 · 도술 · 캐릭터 이미지 · 닉네임 이력 · 계정.
+     * 문주와 관리자는 지울 수 없다(문주는 먼저 넘긴다). 다른 사람의 기록에 남은 이 사람(처리자 · 작성자)은 비워 둔다.
+     */
+    @DeleteMapping("/api/admin/members/{id}")
+    @Transactional
+    public Map<String, Object> deleteMember(@PathVariable long id, @RequestBody DeleteRequest req) {
+        Account me = current.requireAdmin();
+        if (me.id() == id) throw ApiException.bad("자기 자신은 삭제할 수 없습니다.");
+        var t = db.sql("""
+                SELECT a.discord_id, a.role, a.character_id, a.char_image_id, COALESCE(c.nickname, a.nickname, a.discord_name) AS name
+                FROM account a LEFT JOIN game_character c ON c.id = a.character_id WHERE a.id = ?
+                """).param(id).query((rs, i) -> new Object[]{rs.getString(1), rs.getString(2),
+                        rs.getObject(3) == null ? null : rs.getLong(3), rs.getObject(4) == null ? null : rs.getLong(4), rs.getString(5)})
+                .optional().orElseThrow(() -> ApiException.notFound("문파원을 찾을 수 없습니다."));
+        String role = (String) t[1];
+        Long cid = (Long) t[2], img = (Long) t[3];
+        String name = (String) t[4];
+        if (Roles.MASTER.equals(role)) throw ApiException.bad("문주는 다른 사람에게 문주를 넘긴 뒤에 삭제할 수 있어요.");
+        if (Roles.SUPER.equals(role)) throw ApiException.forbidden("관리자는 화면에서 삭제할 수 없습니다.");
+        if (req == null || req.confirm() == null || !req.confirm().trim().equals(name)) throw ApiException.bad("닉네임을 그대로 입력해 주세요.");
+
+        long syncs = cid == null ? 0 : db.sql("SELECT count(*) FROM power_record WHERE character_id = ?").param(cid).query(Long.class).single();
+        // 이 사람이 올린 탑승 인증 이미지
+        db.sql("SELECT proof_file_id FROM bus_ride WHERE account_id = ? AND proof_file_id IS NOT NULL").param(id)
+                .query(Long.class).list().forEach(files::delete);
+        if (img != null) files.delete(img);
+        db.sql("DELETE FROM weekly_absence WHERE account_id = ?").param(id).update();
+        db.sql("DELETE FROM weekly_result WHERE account_id = ?").param(id).update();
+        db.sql("DELETE FROM point_tx WHERE account_id = ?").param(id).update();
+        db.sql("DELETE FROM bus_ride WHERE account_id = ?").param(id).update();
+        db.sql("DELETE FROM bus_driver WHERE account_id = ?").param(id).update();
+        db.sql("DELETE FROM join_application WHERE account_id = ?").param(id).update();
+        db.sql("DELETE FROM member_style WHERE account_id = ?").param(id).update();
+        db.sql("DELETE FROM member_skill WHERE account_id = ?").param(id).update();
+        db.sql("DELETE FROM nickname_history WHERE account_id = ? OR character_id = ?").params(id, cid == null ? -1L : cid).update();
+        for (String[] ref : new String[][]{{"point_tx", "created_by"}, {"bus", "created_by"}, {"sync_batch", "uploaded_by"},
+                {"weekly_settlement", "confirmed_by"}, {"post", "author_id"}, {"post_comment", "author_id"}, {"event", "created_by"},
+                {"join_application", "decided_by"}}) {
+            db.sql("UPDATE " + ref[0] + " SET " + ref[1] + " = NULL WHERE " + ref[1] + " = ?").param(id).update();
+        }
+        db.sql("DELETE FROM spring_session WHERE principal_name = ?").param((String) t[0]).update();
+        db.sql("DELETE FROM account WHERE id = ?").param(id).update();
+        if (cid != null) {
+            db.sql("DELETE FROM power_record WHERE character_id = ?").param(cid).update();
+            db.sql("UPDATE game_character SET merged_into = NULL WHERE merged_into = ?").param(cid).update();
+            db.sql("DELETE FROM game_character WHERE id = ?").param(cid).update();
+        }
+        return Map.of("ok", true, "name", name, "syncs", syncs);
     }
 
     public record RoleRequest(String role) {}

@@ -1,5 +1,7 @@
 package com.yokai.clan.point;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.OffsetDateTime;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -22,10 +24,16 @@ public class PointService {
 
     public PointService(JdbcClient db) { this.db = db; }
 
-    /** 차감은 잔액이 모자라면 실패한다(수동 조정은 allowNegative). */
     @Transactional
     public void add(long accountId, int amount, String type, String reason, Long refId, Long by, boolean allowNegative) {
-        int updated = allowNegative || amount >= 0
+        add(accountId, BigDecimal.valueOf(amount), type, reason, refId, by, allowNegative);
+    }
+
+    /** 차감은 잔액이 모자라면 실패한다(수동 조정은 allowNegative). */
+    @Transactional
+    public void add(long accountId, BigDecimal amount, String type, String reason, Long refId, Long by, boolean allowNegative) {
+        amount = amount.setScale(2, RoundingMode.HALF_UP);
+        int updated = allowNegative || amount.signum() >= 0
                 ? db.sql("UPDATE account SET points = points + ? WHERE id = ?").params(amount, accountId).update()
                 : db.sql("UPDATE account SET points = points + ? WHERE id = ? AND points + ? >= 0").params(amount, accountId, amount).update();
         if (updated == 0) throw ApiException.bad("포인트가 부족합니다.");
@@ -49,7 +57,7 @@ public class PointService {
         m.put("id", rs.getLong("id"));
         m.put("accountId", rs.getLong("account_id"));
         m.put("who", rs.getString("who"));
-        m.put("amount", rs.getInt("amount"));
+        m.put("amount", rs.getBigDecimal("amount"));
         m.put("type", rs.getString("type"));
         m.put("reason", rs.getString("reason"));
         m.put("by", rs.getString("by_name"));

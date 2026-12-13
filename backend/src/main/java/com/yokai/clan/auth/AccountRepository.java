@@ -22,7 +22,7 @@ public class AccountRepository {
         Long declared = rs.wasNull() ? null : dp;
         return new Account(rs.getLong("id"), rs.getString("discord_id"), rs.getString("discord_name"),
                 rs.getString("discord_avatar"), rs.getString("role"), rs.getString("status"), character,
-                rs.getString("nickname"), declared, rs.getInt("points"), Fmt.instant(rs.getObject("joined_at", java.time.OffsetDateTime.class)));
+                rs.getString("nickname"), declared, rs.getBigDecimal("points"), Fmt.instant(rs.getObject("joined_at", java.time.OffsetDateTime.class)));
     }
 
     public Optional<Account> findByDiscordId(String discordId) {

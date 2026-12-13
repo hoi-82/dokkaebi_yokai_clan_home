@@ -59,12 +59,44 @@ export default function MemberDetailView({ v }: { v: any }) {
                 </div>
                 {' '}
                 <div>
-                  <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
-                    <span style={{ fontFamily: 'var(--font)', fontSize: "32px", fontWeight: "900" }}>{v.name}</span>
-                    <span style={{ fontSize: "12px", fontWeight: "700", padding: "2px 10px", borderRadius: "10px", background: v.roleColor, color: "#101218" }}>{v.roleLabel}</span>
-                  </div>
-                  {' '}
-                  <div style={{ fontSize: "14px", color: "#8F8A7E" }}>{v.subline}</div>
+                  {v.nickView ? (
+                    <>
+                      <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", alignItems: "center" }}>
+                        <span style={{ fontFamily: 'var(--font)', fontSize: "32px", fontWeight: "900" }}>{v.name}</span>
+                        <span style={{ fontSize: "12px", fontWeight: "700", padding: "2px 10px", borderRadius: "10px", background: v.roleColor, color: "#101218" }}>{v.roleLabel}</span>
+                        {v.isMeNick ? (
+                          <button type="button" onClick={v.nickOpen} style={{ minHeight: "32px", padding: "0 10px", display: "inline-flex", alignItems: "center", gap: "6px", background: "transparent", border: "1px solid #4A5062", borderRadius: "6px", color: "#EDE6D6", fontSize: "13px", cursor: "pointer" }}>
+                            <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                              <path d="M4 20 H8 L19 9 L15 5 L4 16 Z"></path>
+                              <path d="M13 7 L17 11"></path>
+                            </svg>
+                            닉네임 수정
+                          </button>
+                        ) : null}
+                      </div>
+                      <div style={{ fontSize: "14px", color: "#8F8A7E" }}>{v.subline}</div>
+                      {v.nickSavedOn ? (
+                        <div role="status" style={{ marginTop: "6px", display: "inline-flex", alignItems: "center", gap: "6px", fontSize: "13px", color: "#4FC1A6", opacity: v.nickSavedO, transition: "opacity 0.6s ease" }}>
+                          <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12 L10 17 L19 7"></path></svg>
+                          닉네임을 바꿨어요. 다음 전투력 동기화부터 이 이름으로 맞춥니다.
+                        </div>
+                      ) : null}
+                    </>
+                  ) : null}
+                  {v.nickEditing ? (
+                    <form onSubmit={v.nickSave} aria-label="닉네임 수정" style={{ display: "flex", flexDirection: "column", gap: "8px", width: "min(440px, 100%)" }}>
+                      <label htmlFor="nick-in" style={{ fontSize: "13px", color: "#B9B3A5" }}>새 닉네임</label>
+                      <div style={{ display: "flex", gap: "8px" }}>
+                        <input id="nick-in" type="text" value={v.nickDraft} onChange={v.nickInput} maxLength={12} autoComplete="off" autoFocus aria-describedby="nick-help nick-check" style={{ flex: "1", minWidth: "0", height: "48px", boxSizing: "border-box", padding: "0 14px", background: "#101218", border: `1px solid ${v.nickBorder}`, borderRadius: "6px", color: "#EDE6D6", fontSize: "20px", fontWeight: "700" }} />
+                        <button type="submit" disabled={v.nickBlocked} style={{ flex: "none", minHeight: "48px", padding: "0 18px", background: v.nickBtnBg, color: v.nickBtnFg, border: "0", borderRadius: "6px", fontWeight: "700", cursor: v.nickBtnCursor }}>저장</button>
+                        <button type="button" onClick={v.nickCancel} style={{ flex: "none", minHeight: "48px", padding: "0 14px", background: "transparent", border: "1px solid #4A5062", borderRadius: "6px", color: "#EDE6D6", cursor: "pointer" }}>취소</button>
+                      </div>
+                      <span id="nick-check" role="status" style={{ fontSize: "13px", fontWeight: "700", color: v.nickCheckColor }}>{v.nickCheck}</span>
+                      <span id="nick-help" style={{ fontSize: "13px", color: "#8F8A7E" }}>
+                        게임 안 닉네임과 똑같이 적어 주세요. 전투력 동기화 때 이 이름으로 문파원을 맞춥니다. 바꾼 기록은 닉네임 이력과 운영진 화면에 남아요.
+                      </span>
+                    </form>
+                  ) : null}
                 </div>
               </div>
               {' '}
@@ -385,7 +417,7 @@ export default function MemberDetailView({ v }: { v: any }) {
                     {n.old + " → "}
                     <strong>{n.new}</strong>
                   </span>
-                  <span style={{ color: "#8F8A7E" }}>동기화에서 같은 사람으로 연결</span>
+                  <span style={{ color: n.self ? "#4FC1A6" : "#8F8A7E" }}>{n.self ? "본인이 직접 변경" : "동기화에서 같은 사람으로 연결"}</span>
                 </div>
               ))}
               {v.firstSeen ? (
@@ -495,12 +527,16 @@ export default function MemberDetailView({ v }: { v: any }) {
                           <input type="file" accept="image/*" onChange={v.filePick} style={{ position: "absolute", width: "1px", height: "1px", opacity: "0" }} />
                         </label>
                         {' '}
+                        <button type="button" onClick={v.clipChar} style={{ minHeight: "40px", padding: "0 14px", background: "transparent", border: "1px solid #4A5062", borderRadius: "6px", color: "#EDE6D6", fontSize: "14px", cursor: "pointer" }}>클립보드에서 붙여넣기</button>
+                        {' '}
                         <button type="button" onClick={v.resetDraft} style={{ minHeight: "40px", padding: "0 14px", background: "transparent", border: "1px solid #4A5062", borderRadius: "6px", color: "#EDE6D6", fontSize: "14px", cursor: "pointer" }}>처음 위치로</button>
                       </div>
                       {' '}
                       <p style={{ margin: "0", fontSize: "13px", color: "#8F8A7E" }}>
-                        원본 캡처와 위치·배율을 함께 저장해서, 나중에 다시 올리지 않고 위치만 고칠 수 있습니다. 이미지 파일을 네모 위로 끌어다 놓아도 됩니다.
+                        {"원본 캡처와 위치·배율을 함께 저장해서, 나중에 다시 올리지 않고 위치만 고칠 수 있습니다. 이미지 파일을 네모 위로 끌어다 놓거나, 캡처를 복사한 뒤 "}
+                        <kbd>Ctrl</kbd>+<kbd>V</kbd>로 붙여넣어도 됩니다.
                       </p>
+                      {v.clipMsgOn ? <p role="status" style={{ margin: "0", fontSize: "13px", color: "#F2B84B" }}>{v.clipMsg}</p> : null}
                     </div>
                   </div>
                   {' '}

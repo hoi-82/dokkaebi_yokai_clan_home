@@ -3,7 +3,7 @@ import { useState } from 'react';
 import MembersView from '../views/MembersView';
 import { roleName, useAuth } from '../lib/auth';
 import { useApi } from '../lib/useApi';
-import { fmt, RANK_COLOR, ymd } from '../lib/fmt';
+import { fmt, RANK_COLOR, ymd, pt } from '../lib/fmt';
 import { circ } from '../lib/char';
 
 export default function MembersPage() {
@@ -13,14 +13,14 @@ export default function MembersPage() {
   const [filter, setFilter] = useState('전체');
   const [sort, setSort] = useState<'power' | 'points' | 'name'>('power');
   const [q, setQ] = useState('');
-  const raw = (data ?? []).map((m) => ({ id: m.id, name: m.nickname, rank: m.roleLabel, power: m.power, points: m.points,
+  const raw = (data ?? []).map((m) => ({ id: m.id, name: m.nickname, rank: m.roleLabel, power: m.power, points: Number(m.points ?? 0),
     joined: ymd(m.joinedAt), rankColor: RANK_COLOR[m.roleLabel] ?? '#B9B3A5', img: m.charImage ? circ(m.charImage, 36) : null }));
   let list = filter === '전체' ? raw : raw.filter((m) => (filter === '문주' ? m.rank === '문주' || m.rank === '관리자' : m.rank === filter));
   if (q.trim()) list = list.filter((m) => m.name.includes(q.trim()));
   list = [...list].sort((a, b) => (sort === 'name' ? a.name.localeCompare(b.name, 'ko') : (b as any)[sort] - (a as any)[sort]));
   // 순위는 전투력 기준
   const byPower = [...raw].sort((a, b) => b.power - a.power).map((m) => m.id);
-  const rows = list.map((m) => ({ ...m, no: byPower.indexOf(m.id) + 1, power: fmt(m.power), href: `/members/${m.id}` }));
+  const rows = list.map((m) => ({ ...m, no: byPower.indexOf(m.id) + 1, power: fmt(m.power), points: pt(m.points), href: `/members/${m.id}` }));
   const filters = ['전체', '문주', '부문주', '기사', '문파원'].map((label) => {
     const on = label === filter;
     return { label, pick: () => setFilter(label), bg: on ? '#EDE6D6' : 'transparent', fg: on ? '#101218' : '#EDE6D6', border: on ? '#EDE6D6' : '#4A5062' };
@@ -33,7 +33,7 @@ export default function MembersPage() {
   const canDetail = me?.status === 'ACTIVE';
   const v = {
     role, isAdmin: !!me?.isAdmin, loggedIn: canDetail, guest: !canDetail, rows, filters, sorts, q, setQ: (e: any) => setQ(e.target.value),
-    count: raw.length, total: fmt(total), avg: raw.length ? fmt(Math.round(total / raw.length)) : '—', points: raw.reduce((s, m) => s + m.points, 0),
+    count: raw.length, total: fmt(total), avg: raw.length ? fmt(Math.round(total / raw.length)) : '—', points: pt(raw.reduce((s, m) => s + m.points, 0)),
   };
   return <MembersView v={v} />;
 }

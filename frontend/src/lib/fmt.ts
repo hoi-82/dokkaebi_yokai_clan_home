@@ -31,3 +31,11 @@ export const DOWS = DOW;
 export const RANK_COLOR: Record<string, string> = {
   문주: '#E2604E', 부문주: '#F2B84B', 기사: '#4FC1A6', 문파원: '#B9B3A5', 관리자: '#8FA8FF', '승인 대기': '#8F8A7E',
 };
+
+/** 포인트: 소수점 둘째 자리까지 (12.50) */
+export const pt = (n: number | string | null | undefined) => (n == null || n === '' ? '0.00' : Number(n).toFixed(2));
+
+/** 오늘 날짜 (KST) yyyy-mm-dd */
+export const todayKst = () => { const k = kst(new Date()); return `${k.y}-${p2(k.m)}-${p2(k.d)}`; };
+
+export const NOTICE_COLOR: Record<string, string> = { 필독: '#E2604E', 공지: '#F2B84B', 이벤트: '#4FC1A6' };

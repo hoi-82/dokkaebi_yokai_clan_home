@@ -58,10 +58,10 @@ public class MemberController {
         Map<String, Object> out = new LinkedHashMap<>(m);
         Long cid = db.sql("SELECT character_id FROM account WHERE id = ?").param(id).query(Long.class).optional().orElse(null);
         out.put("history", cid == null ? List.of() : members.powerHistory(cid));
-        out.put("nicknames", cid == null ? List.of() : db.sql(
-                "SELECT old_nickname, new_nickname, changed_at FROM nickname_history WHERE character_id = ? ORDER BY changed_at DESC")
-                .param(cid).query((rs, i) -> Map.<String, Object>of("old", rs.getString(1), "new", rs.getString(2),
-                        "at", rs.getObject(3, java.time.OffsetDateTime.class).toInstant())).list());
+        out.put("nicknames", db.sql(
+                "SELECT old_nickname, new_nickname, changed_at, by_self FROM nickname_history WHERE character_id = ? OR account_id = ? ORDER BY changed_at DESC")
+                .params(cid == null ? -1L : cid, id).query((rs, i) -> Map.<String, Object>of("old", rs.getString(1), "new", rs.getString(2),
+                        "at", rs.getObject(3, java.time.OffsetDateTime.class).toInstant(), "self", rs.getBoolean(4))).list());
         out.put("firstSeenAt", cid == null ? null : db.sql("SELECT first_seen_at FROM game_character WHERE id = ?").param(cid)
                 .query((rs, i) -> rs.getObject(1, java.time.OffsetDateTime.class).toInstant()).optional().orElse(null));
         out.put("styles", members.styleLevels(id));
@@ -74,6 +74,34 @@ public class MemberController {
         }
         out.put("memberCount", all.size());
         return out;
+    }
+
+    public record NicknameRequest(String nickname) {}
+
+    /** 본인 닉네임 수정: 게임 안 닉네임과 같게. 다음 전투력 동기화부터 이 이름으로 맞춘다. */
+    @PutMapping("/api/me/nickname")
+    @Transactional
+    public Map<String, Object> nickname(@RequestBody NicknameRequest req) {
+        Account me = current.requireActive();
+        String nick = req.nickname() == null ? "" : req.nickname().trim();
+        if (nick.isEmpty()) throw ApiException.bad("닉네임을 입력해 주세요.");
+        if (nick.length() > 12) throw ApiException.bad("닉네임은 12자까지 적을 수 있습니다.");
+        if (!nick.matches("[^\\s<>]+")) throw ApiException.bad("닉네임에 띄어쓰기나 < > 는 넣을 수 없습니다.");
+        var cur = db.sql("SELECT a.character_id, COALESCE(c.nickname, a.nickname, a.discord_name) FROM account a LEFT JOIN game_character c ON c.id = a.character_id WHERE a.id = ?")
+                .param(me.id()).query((rs, i) -> new Object[]{rs.getObject(1) == null ? null : rs.getLong(1), rs.getString(2)}).single();
+        Long cid = (Long) cur[0];
+        String old = (String) cur[1];
+        if (nick.equals(old)) throw ApiException.bad("지금 닉네임과 같습니다.");
+        long taken = db.sql("""
+                SELECT count(*) FROM account a LEFT JOIN game_character c ON c.id = a.character_id
+                WHERE a.status = 'ACTIVE' AND a.id <> ? AND lower(COALESCE(c.nickname, a.nickname, '')) = lower(?)
+                """).params(me.id(), nick).query(Long.class).single();
+        if (taken > 0) throw ApiException.conflict("이미 다른 문파원이 쓰는 닉네임입니다.");
+        db.sql("UPDATE account SET nickname = ? WHERE id = ?").params(nick, me.id()).update();
+        if (cid != null) db.sql("UPDATE game_character SET nickname = ? WHERE id = ?").params(nick, cid).update();
+        db.sql("INSERT INTO nickname_history (character_id, account_id, old_nickname, new_nickname, by_self) VALUES (?, ?, ?, ?, TRUE)")
+                .params(cid, me.id(), old, nick).update();
+        return Map.of("nickname", nick, "previous", old);
     }
 
     public record SkillsRequest(@NotNull Map<String, Integer> styles, @NotNull Map<String, Integer> skills) {}

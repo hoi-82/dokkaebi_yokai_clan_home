@@ -192,7 +192,7 @@ public class BusController {
             throw ApiException.conflict("이미 탑승 신청한 버스입니다.");
         long taken = db.sql("SELECT count(*) FROM bus_ride WHERE bus_id = ? AND cancelled_at IS NULL").param(id).query(Long.class).single();
         if (taken >= b.seats()) throw ApiException.bad("만석입니다.");
-        if (me.points() < RIDE_COST) throw ApiException.bad("포인트가 부족합니다. (10P 필요)");
+        if (me.points().compareTo(java.math.BigDecimal.valueOf(RIDE_COST)) < 0) throw ApiException.bad("포인트가 부족합니다. (10P 필요)");
         var f = files.storeImage(file, FileService.PROOF, me.id(), id);
         db.sql("INSERT INTO bus_ride (bus_id, account_id, proof_file_id) VALUES (?, ?, ?)").params(id, me.id(), f.id()).update();
         points.add(me.id(), -RIDE_COST, PointService.BUS_RIDE, "버스 탑승 " + b.raid(), id, null, false);

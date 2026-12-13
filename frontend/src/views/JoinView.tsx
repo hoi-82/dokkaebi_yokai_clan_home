@@ -105,7 +105,7 @@ export default function JoinView({ v }: { v: any }) {
                   <label style={{ gridColumn: "1 / -1", display: "inline-flex", alignItems: "center", gap: "10px", fontSize: "14px", minHeight: "40px" }}>
                     <input type="checkbox" checked={v.f.agree} onChange={(e) => v.set("agree", e.target.checked)} style={{ width: "18px", height: "18px", accentColor: "#F2B84B" }} />
                     <span>
-                      <Link to="/board" style={{ color: "#F2B84B", textDecoration: "underline" }}>문파 규칙(게시판 공지)</Link>
+                      <Link to="/board" style={{ color: "#F2B84B", textDecoration: "underline" }}>문파 규칙(공지사항)</Link>
                       을 읽었고 지키겠습니다. *
                     </span>
                   </label>

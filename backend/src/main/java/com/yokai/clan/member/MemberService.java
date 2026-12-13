@@ -47,7 +47,7 @@ public class MemberService {
         m.put("role", role);
         m.put("roleLabel", Roles.label(role));
         m.put("power", rs.getLong("power"));
-        m.put("points", rs.getInt("points"));
+        m.put("points", rs.getBigDecimal("points"));
         m.put("joinedAt", Fmt.instant(rs.getObject("joined_at", OffsetDateTime.class)));
         m.put("linked", rs.getObject("character_id") != null);
         long fid = rs.getLong("char_image_id");

@@ -4,7 +4,6 @@ import { Toaster, WakeBanner } from './components/ui';
 import MainPage from './pages/MainPage';
 import MembersPage from './pages/MembersPage';
 import MemberDetailPage from './pages/MemberDetailPage';
-import SchedulePage from './pages/SchedulePage';
 import BusPage from './pages/BusPage';
 import BoardPage from './pages/BoardPage';
 import LoginPage from './pages/LoginPage';
@@ -13,7 +12,7 @@ import AdminPage from './pages/AdminPage';
 import NotFoundPage from './pages/NotFoundPage';
 
 const TITLES: Record<string, string> = {
-  '/members': '문파원', '/schedule': '일정', '/bus': '레이드 버스', '/board': '게시판', '/login': '로그인', '/join': '가입 신청', '/admin': '관리', '/me': '내 정보',
+  '/members': '문파원', '/bus': '레이드 버스', '/board': '공지사항', '/login': '로그인', '/join': '가입 신청', '/admin': '관리', '/me': '내 정보',
 };
 
 export default function App() {
@@ -30,7 +29,6 @@ export default function App() {
         <Route path="/members" element={<MembersPage />} />
         <Route path="/members/:id" element={<MemberDetailPage />} />
         <Route path="/me" element={<MemberDetailPage />} />
-        <Route path="/schedule" element={<SchedulePage />} />
         <Route path="/bus" element={<BusPage />} />
         <Route path="/board" element={<BoardPage />} />
         <Route path="/board/:id" element={<BoardPage />} />

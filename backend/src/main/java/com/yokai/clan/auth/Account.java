@@ -1,5 +1,6 @@
 package com.yokai.clan.auth;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 
 import com.yokai.clan.common.Roles;
@@ -14,7 +15,7 @@ public record Account(
         Long characterId,
         String nickname,
         Long declaredPower,
-        int points,
+        BigDecimal points,
         Instant joinedAt) {
 
     public boolean active() { return Roles.ACTIVE.equals(status); }

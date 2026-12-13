@@ -5,7 +5,7 @@ import { roleName, useAuth } from '../lib/auth';
 import { useApi } from '../lib/useApi';
 import { shrinkProof } from '../lib/image';
 import { api, errMsg } from '../lib/api';
-import { DOWS, hm, kst, md, mdDow } from '../lib/fmt';
+import { DOWS, hm, kst, md, mdDow, pt } from '../lib/fmt';
 import { toast } from '../components/ui';
 
 const STATUS: Record<string, [string, string]> = {
@@ -60,7 +60,7 @@ export default function BusPage() {
     try { await fn(); await after(msg); } catch (e) { toast(errMsg(e), true); } finally { setBusy(false); }
   };
 
-  const myPoints = loggedIn ? (pts?.points ?? me?.points ?? 0) : 0;
+  const myPoints = loggedIn ? Number(pts?.points ?? me?.points ?? 0) : 0;
   const rows = (buses ?? []).map((b) => {
     const [status0, color0] = STATUS[b.status] ?? ['', '#B9B3A5'];
     let status = status0, statusColor = color0, btnLabel = '탑승 신청 · 10P', can = loggedIn && myPoints >= 10 && !b.amDriver, solid = false;
@@ -87,7 +87,7 @@ export default function BusPage() {
   const TYPE: Record<string, string> = { BUS_RIDE: '버스 탑승', BUS_REFUND: '탑승 취소 환불', BUS_DRIVE: '버스 운행 완료', WEEKLY: '주간 적립', MANUAL: '운영진 지급' };
   const log = (pts?.log ?? []).map((l: any) => ({
     date: md(l.at), text: l.type === 'MANUAL' ? `${l.amount > 0 ? '운영진 지급' : '운영진 차감'} · ${l.reason}` : l.reason || TYPE[l.type],
-    delta: (l.amount > 0 ? '+' : '−') + Math.abs(l.amount) + 'P', color: l.amount > 0 ? '#4FC1A6' : '#E2604E',
+    delta: (l.amount > 0 ? '+' : '−') + pt(Math.abs(l.amount)) + 'P', color: l.amount > 0 ? '#4FC1A6' : '#E2604E',
   }));
 
   // ── 달력 ──
@@ -128,7 +128,7 @@ export default function BusPage() {
   };
 
   const v = {
-    role, canBus, buses: rows, cur, log, myPoints, myRides: Math.floor(myPoints / 10), myName: me?.nickname || me?.discordName || '손님',
+    role, canBus, buses: rows, cur, log, myPoints: pt(myPoints), myRides: Math.floor(myPoints / 10), myName: me?.nickname || me?.discordName || '손님',
     mCreate: modal === 'create' && canBus, mApply: modal === 'apply', mComplete: modal === 'complete',
     openCreate: () => { setDrivers([myId, '', '']); open('create', null); }, closeModal: close,
     noFile: !file || busy, hasFile: !!file, fileUrl: file?.url ?? '', fileName: file?.file.name ?? '',
