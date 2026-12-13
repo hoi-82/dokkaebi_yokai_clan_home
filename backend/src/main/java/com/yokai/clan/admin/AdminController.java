@@ -280,13 +280,15 @@ public class AdminController {
 
         long syncs = cid == null ? 0 : db.sql("SELECT count(*) FROM power_record WHERE character_id = ?").param(cid).query(Long.class).single();
         // 이 사람이 올린 탑승 인증 이미지
-        db.sql("SELECT proof_file_id FROM bus_ride WHERE account_id = ? AND proof_file_id IS NOT NULL").param(id)
+        db.sql("SELECT proof_file_id FROM bus_ride WHERE account_id = ? AND proof_file_id IS NOT NULL " +
+                        "UNION SELECT proof_file_id FROM bus_request WHERE account_id = ? AND proof_file_id IS NOT NULL").params(id, id)
                 .query(Long.class).list().forEach(files::delete);
         if (img != null) files.delete(img);
         db.sql("DELETE FROM weekly_absence WHERE account_id = ?").param(id).update();
         db.sql("DELETE FROM weekly_result WHERE account_id = ?").param(id).update();
         db.sql("DELETE FROM point_tx WHERE account_id = ?").param(id).update();
         db.sql("DELETE FROM bus_ride WHERE account_id = ?").param(id).update();
+        db.sql("DELETE FROM bus_request WHERE account_id = ?").param(id).update();
         db.sql("DELETE FROM bus_driver WHERE account_id = ?").param(id).update();
         db.sql("DELETE FROM join_application WHERE account_id = ?").param(id).update();
         db.sql("DELETE FROM member_style WHERE account_id = ?").param(id).update();

@@ -19,7 +19,7 @@ export default function MainPage() {
   const { me } = useAuth();
   const role = roleName(me);
   const home = useApi('/api/home');
-  const buses = useApi<any[]>('/api/buses');
+  const buses = useApi<any>('/api/buses');
   const [filter, setFilter] = useState('전체');
   const h = home.data;
 
@@ -47,16 +47,18 @@ export default function MainPage() {
     const on = label === filter;
     return { label, pick: () => setFilter(label), bg: on ? '#EDE6D6' : 'transparent', fg: on ? '#101218' : '#EDE6D6', border: on ? '#EDE6D6' : '#4A5062' };
   });
-  const loggedIn = role !== '비로그인';
-  const busRows = (buses.data ?? []).filter((b) => b.status === 'OPEN' || b.status === 'FULL').slice(0, 3).map((b) => {
-    const open = b.status === 'OPEN' && !b.mine;
-    return { day: mdDow(b.departAt), time: hm(b.departAt), raid: b.raid, driver: b.drivers.map((d: any) => d.name).join(', '),
-      seats: `${b.taken} / ${b.seats}`, btnLabel: b.mine ? '탑승 중' : b.status === 'FULL' ? '만석' : loggedIn ? '탑승 신청 · 10P' : '자세히 보기',
-      btnFg: open ? ACCENT : '#8F8A7E', btnBorder: open ? ACCENT : '#2A2E3A' };
-  });
+  const bus = buses.data;
+  const busQueue: any[] = bus?.queue ?? [];
+  const busRaids = [...new Set(busQueue.map((q) => q.raid as string))].map((raid) => ({ raid, n: busQueue.filter((q) => q.raid === raid).length }));
+  const busRows = [
+    ...(bus?.runs ?? []).map((b: any) => ({ day: mdDow(b.departAt), time: hm(b.departAt), raid: b.raid, driver: b.drivers.map((d: any) => d.name).join(', '),
+      riders: b.riders.length, status: '운행 중', color: '#F2B84B' })),
+    ...(bus?.done ?? []).map((b: any) => ({ day: mdDow(b.departAt), time: hm(b.departAt), raid: b.raid, driver: b.drivers.map((d: any) => d.name).join(', '),
+      riders: b.rode, status: '정산 완료', color: '#B9B3A5' })),
+  ].slice(0, 3);
   const st = h?.stats;
   const v = {
-    role, accent: ACCENT, logoSrc: '/img/logo-hero.webp', logoW: 432, logoMl: -24, notices, members, filters, buses: busRows, mvp, mvpEmpty: !!h && mvp.length === 0,
+    role, accent: ACCENT, logoSrc: '/img/logo-hero.webp', logoW: 432, logoMl: -24, notices, members, filters, buses: busRows, busQueue: busQueue.length, busRaids, mvp, mvpEmpty: !!h && mvp.length === 0,
     mvpPeriod: h?.mvp?.begin ? `${mdDowHm(h.mvp.begin)} – ${mdDowHm(h.mvp.end)}` : '집계 전',
     mvpNext: h?.mvp?.nextAt ? mdDowHm(h.mvp.nextAt) : '',
     stats: { memberCount: st ? st.memberCount : '—', topPower: st ? fmt(st.topPower) : '—', foundedAt: st?.foundedAt ?? '—', master: st?.master ?? '—' },
@@ -68,7 +70,6 @@ export default function MainPage() {
     joinSummary: SITE.joinSummary,
     joinHref: '/join',
     showJoin: me?.status !== 'ACTIVE',
-    busEmpty: buses.data !== null && busRows.length === 0,
   };
   return <MainView v={v} />;
 }

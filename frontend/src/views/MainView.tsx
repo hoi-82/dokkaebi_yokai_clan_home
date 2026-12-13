@@ -206,26 +206,35 @@ export default function MainView({ v }: { v: any }) {
           {' '}
           <div style={{ display: "flex", flexWrap: "wrap", gap: "32px", marginTop: "24px" }}>
             <div style={{ flex: "1 1 100%", minWidth: "0" }}>
-              {v.busEmpty ? <p style={{ margin: "0", padding: "24px 0", color: "#8F8A7E" }}>모집 중인 레이드 버스가 없습니다.</p> : null}
+              <div style={{ display: "flex", flexWrap: "wrap", gap: "12px 24px", alignItems: "center", justifyContent: "space-between", padding: "16px 20px", marginBottom: "8px", borderRadius: "10px", background: "#1A1D26", border: "1px solid #2A2E3A" }}>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: "8px 24px", fontSize: "15px" }}>
+                  <span>
+                    {"탑승 신청 대기 "}
+                    <strong style={{ color: v.accent }}>{v.busQueue}명</strong>
+                  </span>
+                  {(v.busRaids as any[]).map((r: any, i_r: number) => (
+                    <Fragment key={i_r}>
+                      <span style={{ color: "#B9B3A5" }}>
+                        {r.raid}{" "}
+                        <strong style={{ color: "#EDE6D6" }}>{r.n}</strong>
+                      </span>
+                    </Fragment>
+                  ))}
+                </div>
+                <Link to="/bus" style={{ minHeight: "44px", display: "inline-flex", alignItems: "center", padding: "0 18px", borderRadius: "6px", fontWeight: "700", fontSize: "14px", background: v.accent, color: "#101218" }}>탑승 신청하기</Link>
+              </div>
               {(v.buses as any[]).map((b: any, i_b: number) => (
                 <Fragment key={i_b}>
                   <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "16px 24px", padding: "16px 0", borderBottom: "1px solid #2A2E3A" }}>
                     <div style={{ flex: "none", width: "96px" }}>
-                      <div style={{ fontSize: "13px", color: "#8F8A7E" }}>{b.day}</div>
-                      <div style={{ fontFamily: 'var(--font)', fontSize: "22px", fontWeight: "700" }}>{b.time}</div>
+                      <div style={{ fontSize: "13px", color: "#8F8A7E" }}>{b.day} 출발</div>
+                      <div style={{ fontSize: "22px", fontWeight: "700" }}>{b.time}</div>
                     </div>
-                    {' '}
                     <div style={{ flex: "1 1 200px", minWidth: "0" }}>
                       <div style={{ fontWeight: "700" }}>{b.raid}</div>
-                      <div style={{ fontSize: "14px", color: "#8F8A7E" }}>{"기사 "}{b.driver}</div>
+                      <div style={{ fontSize: "14px", color: "#8F8A7E" }}>{"기사 "}{b.driver}{" · 탑승 "}{b.riders}명</div>
                     </div>
-                    {' '}
-                    <div style={{ flex: "none", fontSize: "14px", color: "#B9B3A5" }}>
-                      {"좌석 "}
-                      <strong style={{ color: "#EDE6D6" }}>{b.seats}</strong>
-                    </div>
-                    {' '}
-                    <Link to="/bus" style={{ flex: "none", display: "inline-flex", alignItems: "center", minHeight: "44px", padding: "0 18px", borderRadius: "6px", fontWeight: "700", fontSize: "14px", cursor: "pointer", border: `1px solid ${b.btnBorder}`, background: "transparent", color: b.btnFg }}>{b.btnLabel}</Link>
+                    <span style={{ flex: "none", fontSize: "12px", fontWeight: "700", padding: "3px 10px", borderRadius: "4px", color: b.color, border: `1px solid ${b.color}` }}>{b.status}</span>
                   </div>
                 </Fragment>
               ))}

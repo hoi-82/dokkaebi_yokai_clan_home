@@ -27,7 +27,7 @@ public class FileController {
     }
 
     /**
-     * 캐릭터 · 공지 이미지는 누구나, 탑승 인증 · 보상 이미지는 그 버스의 기사 · 운영진 · 올린 사람만,
+     * 캐릭터 · 공지 이미지는 누구나, 탑승 인증 · 보상 이미지는 기사 · 운영진 · 올린 사람만,
      * 전투력 캡처는 운영진만 볼 수 있다.
      */
     @GetMapping("/api/files/{id}")
@@ -37,6 +37,8 @@ public class FileController {
         if (!pub) {
             Account me = current.require();
             boolean ok = me.admin() || (f.uploaderId() != null && f.uploaderId() == me.id());
+            // 탑승 인증 · 보상 화면은 기사라면 누구나(신청 목록에서 기사가 확인한다)
+            if (!ok && (FileService.PROOF.equals(f.kind()) || FileService.REWARD.equals(f.kind()))) ok = me.canBus();
             if (!ok && !FileService.SYNC.equals(f.kind()) && f.refId() != null) {
                 ok = db.sql("SELECT count(*) FROM bus_driver WHERE bus_id = ? AND account_id = ?")
                         .params(f.refId(), me.id()).query(Long.class).single() > 0;

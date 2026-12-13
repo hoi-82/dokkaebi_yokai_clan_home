@@ -3,42 +3,42 @@ import { useEffect, useRef, useState } from 'react';
 import BusView from '../views/BusView';
 import { roleName, useAuth } from '../lib/auth';
 import { useApi } from '../lib/useApi';
-import { shrinkProof } from '../lib/image';
+import { CLIP_BLOCKED, CLIP_EMPTY, pastedImages, readClipboardImages, shrinkProof } from '../lib/image';
 import { api, errMsg } from '../lib/api';
-import { DOWS, hm, kst, md, mdDow, pt } from '../lib/fmt';
+import { fmt, hm, kst, md, mdDow, pt } from '../lib/fmt';
 import { toast } from '../components/ui';
 
-const STATUS: Record<string, [string, string]> = {
-  OPEN: ['모집 중', '#4FC1A6'], FULL: ['만석', '#E2604E'], AWAITING: ['인증 대기', '#F2B84B'], DONE: ['완료', '#B9B3A5'],
-};
-const p2 = (n: number) => String(n).padStart(2, '0');
+const CUSTOM = '직접 입력';
+const LEFTS: [string, string][] = [['7회', '7'], ['8회', '8'], ['9회', '9'], ['10회 이상', '10'], ['기타 (예외)', 'etc']];
+type Modal = 'apply' | 'depart' | 'settle' | 'cancel' | 'proof' | null;
 
 export default function BusPage() {
   const { me, refresh } = useAuth();
   const role = roleName(me);
   const loggedIn = me?.status === 'ACTIVE';
   const canBus = !!me?.canBus;
-  const { data: buses, reload } = useApi<any[]>('/api/buses');
+  const { data: board, reload } = useApi<any>('/api/buses');
   const { data: pts, reload: reloadPts } = useApi(loggedIn ? '/api/me/points' : null);
-  const { data: raidNames } = useApi<string[]>('/api/buses/raids');
+  const { data: raidNames, reload: reloadRaids } = useApi<string[]>('/api/buses/raids');
   const { data: driverOpts } = useApi<any[]>(canBus ? '/api/buses/driver-options' : null);
 
-  const today = kst(new Date());
-  const [modal, setModal] = useState<'create' | 'apply' | 'complete' | null>(null);
-  const [busId, setBusId] = useState<number | null>(null);
+  const [modal, setModal] = useState<Modal>(null);
+  const [sel, setSel] = useState<number[]>([]);
+  const [raidTab, setRaidTab] = useState('전체');
+  const [runId, setRunId] = useState<number | null>(null);
+  const [proofId, setProofId] = useState<number | null>(null);
+  const [absent, setAbsent] = useState<Record<number, boolean>>({});
+  const [drivers, setDrivers] = useState<string[]>(['', '', '']);
+  const [memo, setMemo] = useState('');
+  const [applyRaid, setApplyRaid] = useState('');
+  const [raidText, setRaidText] = useState('');
+  const [applyLeft, setApplyLeft] = useState('7');
+  const [applyReason, setApplyReason] = useState('');
+  const [applyWhen, setApplyWhen] = useState('');
   const [file, setFile] = useState<{ file: File; url: string } | null>(null);
   const [dragging, setDragging] = useState(false);
+  const [clipMsg, setClipMsg] = useState('');
   const [busy, setBusy] = useState(false);
-  // 개설 양식
-  const [cal, setCal] = useState({ y: today.y, m: today.m - 1 });
-  const [calOpen, setCalOpen] = useState(false);
-  const [pick, setPick] = useState<[number, number, number]>([today.y, today.m - 1, today.d]);
-  const [hour, setHour] = useState('21');
-  const [min, setMin] = useState('00');
-  const [drivers, setDrivers] = useState<string[]>(['', '', '']);
-  const [raid, setRaid] = useState('');
-  const [seats, setSeats] = useState('4');
-  const [memo, setMemo] = useState('');
   const fileUrl = useRef<string | null>(null);
   useEffect(() => () => { if (fileUrl.current) URL.revokeObjectURL(fileUrl.current); }, []);
 
@@ -49,103 +49,203 @@ export default function BusPage() {
     const f = await shrinkProof(f0).catch(() => f0);
     if (fileUrl.current) URL.revokeObjectURL(fileUrl.current);
     const url = URL.createObjectURL(f); fileUrl.current = url;
-    setFile({ file: f, url });
+    setFile({ file: f, url }); setClipMsg('');
   };
-  const open = (m: typeof modal, id: number | null) => { setModal(m); setBusId(id); setFile(null); setDragging(false); setCalOpen(false); };
-  const close = () => { setModal(null); setFile(null); };
-  const after = async (msg: string) => { toast(msg); close(); await Promise.all([reload(), reloadPts(), refresh()]); };
-  const run = async (fn: () => Promise<unknown>, msg: string) => {
+
+  // 신청 · 정산 창이 열려 있을 때 Ctrl+V 로 이미지 붙여넣기
+  const modalRef = useRef<Modal>(null);
+  modalRef.current = modal;
+  const pickRef = useRef(pickFile);
+  pickRef.current = pickFile;
+  useEffect(() => {
+    const onPaste = (e: ClipboardEvent) => {
+      if (modalRef.current !== 'apply' && modalRef.current !== 'settle') return;
+      const fs = pastedImages(e);
+      if (!fs.length) return;
+      e.preventDefault(); pickRef.current(fs[0]);
+    };
+    document.addEventListener('paste', onPaste);
+    return () => document.removeEventListener('paste', onPaste);
+  }, []);
+
+  const open = (m: Modal) => { setModal(m); setFile(null); setDragging(false); setClipMsg(''); setAbsent({}); };
+  const close = () => { setModal(null); setFile(null); setClipMsg(''); };
+  const run = async (fn: () => Promise<unknown>, msg: string, after?: () => void) => {
     if (busy) return;
     setBusy(true);
-    try { await fn(); await after(msg); } catch (e) { toast(errMsg(e), true); } finally { setBusy(false); }
+    try {
+      await fn(); toast(msg); close(); after?.();
+      await Promise.all([reload(), reloadPts(), refresh(), reloadRaids()]);
+    } catch (e) { toast(errMsg(e), true); await reload(); } finally { setBusy(false); }
   };
 
-  const myPoints = loggedIn ? Number(pts?.points ?? me?.points ?? 0) : 0;
-  const rows = (buses ?? []).map((b) => {
-    const [status0, color0] = STATUS[b.status] ?? ['', '#B9B3A5'];
-    let status = status0, statusColor = color0, btnLabel = '탑승 신청 · 10P', can = loggedIn && myPoints >= 10 && !b.amDriver, solid = false;
-    let act = () => open('apply', b.id);
-    if (b.status === 'DONE') { btnLabel = `기사 ${b.drivers.length}명 +1P 지급됨`; can = false; }
-    else if (b.status === 'AWAITING') { btnLabel = b.canComplete ? '보상 인증 · 완료' : '정산 대기'; can = b.canComplete; solid = b.canComplete; act = () => open('complete', b.id); }
-    else if (b.mine) {
-      btnLabel = '탑승 취소 · +10P'; can = true; solid = true;
-      act = () => { if (confirm('탑승을 취소하고 10P를 돌려받을까요?')) run(() => api(`/api/buses/${b.id}/ride`, { method: 'DELETE' }), '탑승을 취소했습니다. 10P를 돌려드렸어요.'); };
-    }
-    else if (b.status === 'FULL') { btnLabel = '만석'; can = false; }
-    else if (!loggedIn) { btnLabel = me?.loggedIn ? '문파원만 탑승' : '로그인 필요'; can = false; }
-    else if (b.amDriver) { btnLabel = '내가 기사'; can = false; }
-    else if (myPoints < 10) { btnLabel = '포인트 부족'; can = false; }
-    return {
-      ...b, day: mdDow(b.departAt), time: hm(b.departAt), driver: b.drivers.map((d: any) => d.name).join(', '), seatText: `${b.taken} / ${b.seats}`,
-      riderText: b.riders.map((r: any) => r.name).join(', '), status, statusColor, btnLabel, disabled: !can, act,
-      btnBg: solid ? '#F2B84B' : 'transparent', btnFg: solid ? '#101218' : can ? '#F2B84B' : '#5A5E6B', btnBorder: can ? '#F2B84B' : '#2A2E3A',
-      cancel: () => { if (confirm('이 버스를 취소할까요? 탑승객에게 10P가 돌아갑니다.')) run(() => api(`/api/buses/${b.id}`, { method: 'DELETE' }), '버스를 취소했습니다.'); },
-    };
-  });
-  const cur = rows.find((b) => b.id === busId) ?? { time: '', day: '', raid: '', driver: '', seatText: '', riders: [] };
+  const PARTY: number = board?.party ?? 4, SEATS: number = board?.seats ?? 3;
+  const queueAll: any[] = board?.queue ?? [];
+  const runsAll: any[] = board?.runs ?? [];
+  const doneAll: any[] = board?.done ?? [];
+  const mine = board?.mine ?? {};
+  const mineQ = mine.request ?? null;
+  const myRunObj = mine.riding ?? null;
+  const myPointsN = loggedIn ? Number(pts?.points ?? me?.points ?? 0) : 0;
+  const todayK = kst(new Date());
+  const atText = (iso: string) => { const k = kst(iso); return k.y === todayK.y && k.m === todayK.m && k.d === todayK.d ? hm(iso) : `${md(iso)} ${hm(iso)}`; };
+  const names = (ds: any[]) => ds.map((d) => d.name).join(', ');
 
-  const TYPE: Record<string, string> = { BUS_RIDE: '버스 탑승', BUS_REFUND: '탑승 취소 환불', BUS_DRIVE: '버스 운행 완료', WEEKLY: '주간 적립', MANUAL: '운영진 지급' };
+  // 목록에서 사라진 신청은 선택에서도 뺀다
+  const liveSel = sel.filter((id) => queueAll.some((q) => q.id === id));
+  const selItems = queueAll.filter((q) => liveSel.includes(q.id));
+  const selRaid = selItems.length ? selItems[0].raid : null;
+  const full = selItems.length >= SEATS;
+
+  const raidsInQueue = [...new Set(queueAll.map((q) => q.raid as string))];
+  const tab = raidTab === '전체' || raidsInQueue.includes(raidTab) ? raidTab : '전체';
+  const raidTabs = ['전체', ...raidsInQueue].map((label) => {
+    const on = label === tab;
+    return { label, n: label === '전체' ? queueAll.length : queueAll.filter((q) => q.raid === label).length, on: on ? 'true' : 'false', pick: () => setRaidTab(label),
+      bg: on ? '#EDE6D6' : 'transparent', fg: on ? '#101218' : '#EDE6D6', border: on ? '#EDE6D6' : '#4A5062' };
+  });
+  const queue = queueAll.filter((q) => tab === '전체' || q.raid === tab).map((q) => {
+    const on = liveSel.includes(q.id);
+    const lock = !on && ((selRaid && q.raid !== selRaid) || full);
+    return { ...q, power: fmt(q.power), when: q.available || '—', at: atText(q.at), isEtc: q.left == null, reason: q.reason || '',
+      leftColor: q.left == null ? '#F2B84B' : '#EDE6D6', sel: on, lock, cursor: lock ? 'not-allowed' : 'pointer', bg: on ? '#2A2620' : q.mine ? '#16181F' : 'transparent',
+      toggle: () => setSel(on ? liveSel.filter((x) => x !== q.id) : [...liveSel, q.id]),
+      proof: () => { setProofId(q.id); open('proof'); } };
+  });
+  const selHint = !selItems.length ? '같은 레이드 신청만 함께 고를 수 있어요'
+    : full ? `${selRaid} · 탑승 자리가 다 찼어요 · 기사 ${PARTY - selItems.length}자리`
+      : `${selRaid} · 탑승 ${SEATS - selItems.length}자리 더 · 기사 ${PARTY - selItems.length}자리`;
+
+  // ── 출발: 기사 자리 ──
+  const myId = me?.id ? String(me.id) : '';
+  const riderIds = new Set(selItems.map((q) => String(q.accountId)));
+  const DRV: [string, string][] = (driverOpts ?? []).filter((o) => !riderIds.has(String(o.id)))
+    .map((o) => [String(o.id), o.id === me?.id ? `${o.name} (나)` : `${o.name} · ${o.roleLabel}`]);
+  const slotN = Math.max(1, Math.min(3, PARTY - Math.max(1, selItems.length)));
+  const dSel = drivers.map((d) => (DRV.some(([id]) => id === d) ? d : ''));
+  const drvCount = dSel.slice(0, slotN).filter(Boolean).length;
+  const partyCells = [
+    ...selItems.map((q) => ({ label: '탑승', title: q.name, bg: '#232734', border: '#4A5062', fg: '#D6D0C2', bs: 'solid' })),
+    ...dSel.slice(0, slotN).map((d) => (d
+      ? { label: '기사', title: DRV.find(([id]) => id === d)?.[1] ?? '', bg: '#2B2617', border: '#C9973A', fg: '#F2B84B', bs: 'solid' }
+      : { label: '빈 자리', title: '기사 빈 자리', bg: 'transparent', border: '#4A5062', fg: '#5A5E6B', bs: 'dashed' })),
+  ];
+  const driverSlots = [0, 1, 2].slice(0, slotN).map((i) => ({
+    label: `기사 ${i + 1}${i ? ' (선택)' : ''}`,
+    opts: [...(i || !dSel[0] ? [{ value: '', label: i ? '선택 안 함' : '기사를 골라 주세요', selected: !dSel[i], disabled: false }] : []),
+      ...DRV.map(([id, label]) => ({ value: id, label, selected: dSel[i] === id, disabled: dSel.some((x, j) => j !== i && j < slotN && x === id) }))],
+    set: (e: any) => { const next = [...dSel]; next[i] = e.target.value; setDrivers(next); },
+  }));
+  const openDepart = () => {
+    if (!selItems.length) return;
+    const meOk = DRV.some(([id]) => id === myId);
+    setDrivers([meOk ? myId : '', '', '']); setMemo(''); open('depart');
+  };
+  const submitDepart = () => {
+    const driverIds = [...new Set(dSel.slice(0, slotN).filter(Boolean).map(Number))];
+    if (!driverIds.length) { toast('기사를 한 명 이상 골라 주세요.', true); return; }
+    run(() => api('/api/buses', { body: { requestIds: selItems.map((q) => q.id), driverIds, memo } }),
+      `${selItems.length}명을 태우고 출발했어요.`, () => setSel([]));
+  };
+
+  // ── 신청 ──
+  const raidList = raidNames ?? [];
+  const raidSel = applyRaid && (applyRaid === CUSTOM || raidList.includes(applyRaid)) ? applyRaid : (raidList[0] ?? CUSTOM);
+  const raidCustom = raidSel === CUSTOM;
+  const raidValue = raidCustom ? raidText.trim() : raidSel;
+  const leftEtc = applyLeft === 'etc';
+  const applyBlocked = busy || !file || !raidValue || (leftEtc && !applyReason.trim());
+  const openApply = () => {
+    if (myPointsN < 10) { toast('포인트가 부족해요. 탑승은 10P가 필요합니다.', true); return; }
+    setApplyLeft('7'); setApplyReason(''); setApplyWhen(''); open('apply');
+  };
+  const submitApply = () => {
+    if (applyBlocked || !file) return;
+    const f = new FormData();
+    f.append('raid', raidValue); f.append('left', applyLeft); f.append('file', file.file);
+    if (leftEtc) f.append('reason', applyReason.trim());
+    if (applyWhen.trim()) f.append('available', applyWhen.trim());
+    run(() => api('/api/buses/requests', { form: f }), '신청 목록에 올렸어요. 기사가 뽑으면 출발해요.');
+  };
+
+  // ── 정산 · 출발 취소 ──
+  const runObj = runsAll.find((r) => r.id === runId) ?? null;
+  const runRiders: any[] = runObj?.riders ?? [];
+  const rodeN = runRiders.filter((p) => !absent[p.id]).length;
+  const submitSettle = () => {
+    if (!file || !runObj || busy) return;
+    const f = new FormData(); f.append('file', file.file);
+    runRiders.filter((p) => absent[p.id]).forEach((p) => f.append('absent', String(p.id)));
+    run(() => api(`/api/buses/${runObj.id}/settle`, { form: f }), '정산했어요.');
+  };
+  const submitCancel = () => {
+    if (!runObj) return;
+    run(() => api(`/api/buses/${runObj.id}`, { method: 'DELETE' }), '출발을 취소했어요. 탑승객은 신청 목록으로 돌아갔어요.');
+  };
+
+  const TYPE: Record<string, string> = { BUS_RIDE: '버스 탑승 정산', BUS_REFUND: '버스 환불', BUS_DRIVE: '버스 운행 정산 · 기사', WEEKLY: '주간 포인트 확정', MANUAL: '운영진 지급' };
   const log = (pts?.log ?? []).map((l: any) => ({
     date: md(l.at), text: l.type === 'MANUAL' ? `${l.amount > 0 ? '운영진 지급' : '운영진 차감'} · ${l.reason}` : l.reason || TYPE[l.type],
     delta: (l.amount > 0 ? '+' : '−') + pt(Math.abs(l.amount)) + 'P', color: l.amount > 0 ? '#4FC1A6' : '#E2604E',
   }));
 
-  // ── 달력 ──
-  const key = (y: number, m: number, d: number) => y * 10000 + m * 100 + d;
-  const todayKey = key(today.y, today.m - 1, today.d);
-  const first = new Date(Date.UTC(cal.y, cal.m, 1)).getUTCDay(), dim = new Date(Date.UTC(cal.y, cal.m + 1, 0)).getUTCDate();
-  const calDays: any[] = [];
-  for (let k = 0; k < first; k++) calDays.push({ d: '', vis: 'hidden', off: true, on: 'false', label: '', ring: 'transparent', bg: 'transparent', fg: 'transparent', weight: 400, cursor: 'default', pick: () => {} });
-  for (let d = 1; d <= dim; d++) {
-    const kk = key(cal.y, cal.m, d), past = kk < todayKey, on = kk === key(...pick), isToday = kk === todayKey, dow = (first + d - 1) % 7;
-    calDays.push({ d, vis: 'visible', off: past, on: on ? 'true' : 'false', label: `${cal.m + 1}월 ${d}일 ${DOWS[dow]}요일${past ? ', 지난 날짜' : ''}`,
-      ring: on ? '#F2B84B' : isToday ? '#8F8A7E' : 'transparent', bg: on ? '#F2B84B' : 'transparent', fg: on ? '#101218' : past ? '#4A5062' : dow === 0 ? '#E2604E' : '#EDE6D6',
-      weight: on || isToday ? 700 : 400, cursor: past ? 'default' : 'pointer', pick: () => { if (!past) { setPick([cal.y, cal.m, d]); setCalOpen(false); } } });
-  }
-  const atMin = cal.y * 12 + cal.m <= today.y * 12 + today.m - 1;
-  const shift = (n: number) => { const t = cal.y * 12 + cal.m + n; setCal({ y: Math.floor(t / 12), m: t % 12 }); };
-  const dateText = `${pick[0]}. ${pick[1] + 1}. ${pick[2]}. (${DOWS[new Date(Date.UTC(pick[0], pick[1], pick[2])).getUTCDay()]})`;
-  const myId = me?.id ? String(me.id) : '';
-  const dSel = [drivers[0] || myId, drivers[1], drivers[2]];
-  const DRV: [string, string][] = (driverOpts ?? []).map((o) => [String(o.id), o.id === me?.id ? `${o.name} (나)` : `${o.name} · ${o.roleLabel}`]);
-  const driverSlots = [0, 1, 2].map((i) => ({
-    label: `기사 ${i + 1}${i ? ' (선택)' : ''}`,
-    opts: [...(i ? [{ value: '', label: '선택 안 함', selected: !dSel[i], disabled: false }] : []),
-      ...DRV.map(([id, label]) => ({ value: id, label, selected: dSel[i] === id, disabled: dSel.some((x, j) => j !== i && x === id) }))],
-    set: (e: any) => { const next = [...dSel]; next[i] = e.target.value; setDrivers(next); },
-  }));
-
-  const submitCreate = () => {
-    if (!raid.trim()) { toast('레이드 이름을 입력해 주세요.', true); return; }
-    const departAt = new Date(`${pick[0]}-${p2(pick[1] + 1)}-${p2(pick[2])}T${hour}:${min}:00+09:00`).toISOString();
-    const driverIds = [...new Set(dSel.filter(Boolean).map(Number))];
-    run(() => api('/api/buses', { body: { raid: raid.trim(), departAt, seats: Number(seats) || 4, memo, driverIds } }), '버스를 개설했습니다.').then(() => { setRaid(''); setMemo(''); });
-  };
-  const upload = (path: string, msg: string) => {
-    if (!file) return;
-    const f = new FormData(); f.append('file', file.file);
-    run(() => api(path, { form: f }), msg);
-  };
-
+  const pfq = queueAll.find((q) => q.id === proofId);
+  const f = file;
+  const applyOk = myPointsN >= 10;
   const v = {
-    role, canBus, buses: rows, cur, log, myPoints: pt(myPoints), myRides: Math.floor(myPoints / 10), myName: me?.nickname || me?.discordName || '손님',
-    mCreate: modal === 'create' && canBus, mApply: modal === 'apply', mComplete: modal === 'complete',
-    openCreate: () => { setDrivers([myId, '', '']); open('create', null); }, closeModal: close,
-    noFile: !file || busy, hasFile: !!file, fileUrl: file?.url ?? '', fileName: file?.file.name ?? '',
+    role, canBus, loggedIn, seats: SEATS, party: PARTY, myPoints: pt(myPointsN), log, busy,
+    myName: me?.nickname || me?.discordName || '손님',
+    steps: [['1', '탑승 신청', '문파원'], ['2', '인원 뽑기', '기사'], ['3', '출발', '기사'], ['4', '정산', '기사 · 보상 화면']].map(([n, t, who]) => ({ n, t, who })),
+    raidTabs, queue, queueCount: queueAll.length, queueEmpty: board != null && !queue.length,
+    canApply: loggedIn && !mineQ && !myRunObj, openApply,
+    selCount: selItems.length, selHint, selColor: selItems.length ? '#F2B84B' : '#8F8A7E', selRing: selItems.length ? '#8A7340' : '#2A2E3A',
+    departOff: !selItems.length, departBg: selItems.length ? '#F2B84B' : '#2A2E3A', departFg: selItems.length ? '#101218' : '#5A5E6B', departCursor: selItems.length ? 'pointer' : 'not-allowed',
+    clearSel: () => setSel([]), openDepart,
+    runs: runsAll.map((r) => ({ ...r, day: mdDow(r.departAt), time: hm(r.departAt), driver: names(r.drivers), riders: r.riders.map((p: any) => p.name),
+      canSettle: r.canSettle, cantSettle: !r.canSettle,
+      settle: () => { setRunId(r.id); open('settle'); }, cancel: () => { setRunId(r.id); open('cancel'); } })),
+    runCount: runsAll.length, runEmpty: board != null && !runsAll.length,
+    done: doneAll.map((d) => ({ day: md(d.completedAt ?? d.departAt), time: hm(d.completedAt ?? d.departAt), raid: d.raid, driver: names(d.drivers),
+      drv: d.drivers.length, rode: d.rode, noShow: d.noShow ? ` · 안 탄 ${d.noShow}명 차감 없음` : '' })),
+    myWaiting: !!mineQ, myRiding: !mineQ && !!myRunObj, myNone: !mineQ && !myRunObj, myRing: mineQ ? '#2F5A4E' : '#2A2E3A',
+    myApp: mineQ ? { raid: mineQ.raid, when: mineQ.available || '시간 무관' } : { raid: '', when: '' }, myOrder: mine.order ?? 0,
+    myRun: myRunObj ? `${myRunObj.raid} · ${hm(myRunObj.departAt)} 출발${myRunObj.memo ? ' · ' + myRunObj.memo : ''}` : '',
+    cancelMine: () => { if (confirm('탑승 신청을 취소할까요?')) run(() => api('/api/buses/requests/mine', { method: 'DELETE' }), '신청을 취소했어요.'); },
+    applyOff: !applyOk, applyBg: applyOk ? '#F2B84B' : '#2A2E3A', applyFg: applyOk ? '#101218' : '#5A5E6B',
+    raidOpts: [...raidList, CUSTOM].map((value) => ({ value, selected: value === raidSel })), setRaid: (e: any) => setApplyRaid(e.target.value),
+    raidCustom, raidText, setRaidText: (e: any) => setRaidText(e.target.value),
+    leftOpts: LEFTS.map(([value, key]) => ({ value, selected: key === applyLeft })),
+    setLeft: (e: any) => setApplyLeft(LEFTS.find(([l]) => l === e.target.value)?.[1] ?? '7'), leftEtc,
+    applyReason, setReason: (e: any) => setApplyReason(e.target.value), applyWhen, setWhen: (e: any) => setApplyWhen(e.target.value),
+    applyBlocked, applyBtnBg: applyBlocked ? '#2A2E3A' : '#F2B84B', applyBtnFg: applyBlocked ? '#5A5E6B' : '#101218',
+    dep: { raid: selRaid || '', count: selItems.length, slots: slotN, drvCount, party: partyCells,
+      partyLabel: `파티 ${PARTY}명 중 탑승 ${selItems.length}명, 기사 ${drvCount}명`,
+      riders: selItems.map((q) => ({ name: q.name, leftText: q.leftText, when: q.available || '시간 무관', drop: () => setSel(liveSel.filter((x) => x !== q.id)) })) },
+    driverSlots, memo, setMemo: (e: any) => setMemo(e.target.value),
+    st: runObj ? {
+      day: mdDow(runObj.departAt), time: hm(runObj.departAt), raid: runObj.raid, driver: names(runObj.drivers), drv: runObj.drivers.length,
+      rode: rodeN, noShow: runRiders.length - rodeN, hasNoShow: rodeN < runRiders.length,
+      riders: runRiders.map((p) => {
+        const out = !!absent[p.id];
+        return { name: p.name, on: out ? 'false' : 'true', state: out ? '안 탔음' : '탔음', stateColor: out ? '#8F8A7E' : '#4FC1A6',
+          border: out ? '#2A2E3A' : '#2F5A4E', bg: out ? '#14161C' : '#16241F', fg: out ? '#8F8A7E' : '#EDE6D6', toggle: () => setAbsent({ ...absent, [p.id]: !out }) };
+      }),
+    } : { riders: [] },
+    pf: pfq ? { ...pfq, at: atText(pfq.at) } : {},
+    mApply: modal === 'apply' && loggedIn, mDepart: modal === 'depart' && canBus && selItems.length > 0, mSettle: modal === 'settle' && !!runObj?.canSettle,
+    mProof: modal === 'proof' && !!pfq, mCancel: modal === 'cancel' && !!runObj?.canSettle,
+    cc: runObj ? { day: mdDow(runObj.departAt), time: hm(runObj.departAt), raid: runObj.raid, driver: names(runObj.drivers), riders: runRiders.map((p) => p.name), count: runRiders.length } : { riders: [] },
+    submitCancel, closeModal: close,
+    noFile: !f || busy, hasFile: !!f, fileUrl: f?.url ?? '', fileName: f?.file.name ?? '',
     dzBorder: dragging ? '#F2B84B' : '#4A5062', dzBg: dragging ? '#2A2620' : '#101218',
     dragOver: (e: any) => { e.preventDefault(); if (!dragging) setDragging(true); }, dragLeave: () => setDragging(false),
-    drop: (e: any) => { e.preventDefault(); pickFile(e.dataTransfer.files[0]); }, pickFile: (e: any) => pickFile(e.target.files[0]),
-    submitBg: file ? '#F2B84B' : '#2A2E3A', submitFg: file ? '#101218' : '#5A5E6B',
-    submitApply: () => upload(`/api/buses/${busId}/ride`, '탑승 신청했습니다. 10P를 썼어요.'),
-    submitComplete: () => upload(`/api/buses/${busId}/complete`, '운행 완료 처리했습니다. 기사에게 포인트를 지급했어요.'),
-    calTitle: `${cal.y}년 ${cal.m + 1}월`, calWeek: DOWS.map((d, i) => ({ d, fg: i === 0 ? '#E2604E' : '#8F8A7E' })), calDays,
-    calPrev: () => !atMin && shift(-1), calNext: () => shift(1), calPrevOff: atMin, calPrevFg: atMin ? '#4A5062' : '#EDE6D6',
-    hourOpts: Array.from({ length: 24 }, (_, h) => ({ value: p2(h), label: p2(h) + '시', selected: p2(h) === hour })),
-    minOpts: ['00', '10', '20', '30', '40', '50'].map((m) => ({ value: m, label: m + '분', selected: m === min })),
-    setHour: (e: any) => setHour(e.target.value), setMin: (e: any) => setMin(e.target.value), dateText, calOpen, calOpenAttr: calOpen ? 'true' : 'false',
-    calBorder: calOpen ? '#F2B84B' : '#4A5062', calToggle: () => setCalOpen(!calOpen), driverSlots,
-    raid, setRaid: (e: any) => setRaid(e.target.value), raidNames: raidNames ?? [], seats, setSeats: (e: any) => setSeats(e.target.value), memo, setMemo: (e: any) => setMemo(e.target.value),
-    submitCreate,
+    drop: (e: any) => { e.preventDefault(); pickFile(e.dataTransfer.files[0]); }, pickFile: (e: any) => { pickFile(e.target.files[0]); e.target.value = ''; },
+    clip: async () => {
+      try { const fs = await readClipboardImages(); if (fs.length) pickFile(fs[0]); else setClipMsg(CLIP_EMPTY); } catch { setClipMsg(CLIP_BLOCKED); }
+    },
+    clipMsgOn: !!clipMsg, clipMsg,
+    submitBg: f && !busy ? '#F2B84B' : '#2A2E3A', submitFg: f && !busy ? '#101218' : '#5A5E6B',
+    submitApply, submitDepart, submitSettle,
   };
   return <BusView v={v} />;
 }

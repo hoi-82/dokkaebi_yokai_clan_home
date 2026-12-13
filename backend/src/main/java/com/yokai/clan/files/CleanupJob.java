@@ -31,11 +31,14 @@ public class CleanupJob {
                 WHERE f.kind IN ('PROOF', 'REWARD') AND f.deleted_at IS NULL
                   AND COALESCE(b.completed_at, b.depart_at) < now() - make_interval(days => ?)
                 UNION
+                SELECT f.id FROM stored_file f JOIN bus_request q ON q.proof_file_id = f.id
+                WHERE f.deleted_at IS NULL AND q.status IN ('DONE', 'CANCELLED') AND q.closed_at < now() - make_interval(days => ?)
+                UNION
                 SELECT f.id FROM stored_file f WHERE f.kind = 'SYNC' AND f.deleted_at IS NULL AND f.created_at < now() - make_interval(days => ?)
                 UNION
                 SELECT f.id FROM stored_file f WHERE f.kind = 'NOTICE' AND f.deleted_at IS NULL AND f.created_at < now() - interval '1 day'
                   AND NOT EXISTS (SELECT 1 FROM post_image pi WHERE pi.file_id = f.id)
-                """).params(days, days).query(Long.class).list();
+                """).params(days, days, days).query(Long.class).list();
         ids.forEach(files::delete);
         if (!ids.isEmpty()) log.info("오래된 이미지 {}개 삭제", ids.size());
     }
