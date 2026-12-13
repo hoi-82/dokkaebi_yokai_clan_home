@@ -130,6 +130,13 @@ export default function RouletteRaceView({ v }: { v: any }) {
             </div>
             </div>
             {' '}
+            {v.hlTag ? (
+              <div style={{ position: "absolute", left: `${v.hlTag.x * k}px`, top: `${v.hlTag.y * k - (mobile ? 4 : 6)}px`, transform: "translate(-50%, -100%)", pointerEvents: "none", display: "flex", flexDirection: "column", alignItems: "center", zIndex: 1 }}>
+                <span style={{ padding: mobile ? "1px 8px" : "2px 10px", borderRadius: "10px", background: "rgba(16, 18, 24, 0.9)", border: `1px solid ${v.hlTag.c}`, color: v.hlTag.me ? "#F2B84B" : "#EDE6D6", fontSize: mobile ? "11px" : "13px", fontWeight: "700", lineHeight: "1.4", whiteSpace: "nowrap" }}>{v.hlTag.name}{v.hlTag.me ? " (나)" : ""}</span>
+                <span style={{ width: "0", height: "0", borderLeft: "5px solid transparent", borderRight: "5px solid transparent", borderTop: `5px solid ${v.hlTag.c}` }}></span>
+              </div>
+            ) : null}
+            {' '}
             <div style={{ position: "absolute", inset: "0", pointerEvents: "none", background: `radial-gradient(ellipse at 50% 50%, rgba(11, 12, 16, 0) 42%, rgba(11, 12, 16, ${v.vignette}) 100%)` }}></div>
             {' '}
             {v.camOn ? (

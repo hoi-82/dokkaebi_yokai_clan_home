@@ -288,6 +288,7 @@ function raceVals(E: Engine, o: { role: string; title: string; backTo: string; b
   const fr = E.fr!, pt = E.pt;
   const own = res ? res.own : E.job.marbles.map((m) => m.o);
   const marbles: any[] = [], mini: any[] = [];
+  let hlAt: { x: number; y: number; o: number } | null = null;
   const count = ow.map(() => 0), best = ow.map(() => 0);
   for (let k = 0; k < fr.n; k++) {
     const oi = own[k], w = ow[oi], fl = fr.flag[k];
@@ -298,7 +299,7 @@ function raceVals(E: Engine, o: { role: string; title: string; backTo: string; b
     if (fl & 4) glow = `0 0 18px 6px ${w.c}`;
     if (w.me) glow = '0 0 0 2px #FFFFFF' + (glow === 'none' ? '' : `, ${glow}`);
     if (fl & 2) glow = '0 0 0 2px #8FA8FF, 0 0 10px #8FA8FF';
-    if (E.shot && E.shot.kind !== 'lead' && k === E.shot.k) glow = `0 0 0 3px #101218, 0 0 0 5px ${w.c}, 0 0 18px 6px ${w.c}`;
+    if (E.shot && E.shot.kind !== 'lead' && k === E.shot.k) { glow = `0 0 0 3px #101218, 0 0 0 5px ${w.c}, 0 0 18px 6px ${w.c}`; hlAt = { x, y, o: oi }; }
     marbles.push({ l: r1(x - 10.5), t: r1(y - 10.5), bg: w.bg, glow });
     mini.push({ l: r1(x * MK - 1.5), t: r1(y * MK - 1.5), c: w.c });
   }
@@ -334,6 +335,11 @@ function raceVals(E: Engine, o: { role: string; title: string; backTo: string; b
       return { label, on: on ? 'true' : 'false', pick: () => { E.follow = k; }, bg: on ? '#EDE6D6' : 'transparent', fg: on ? '#101218' : '#EDE6D6' };
     });
   const cam = E.camXform();
+  // 하이라이트 구슬 위 닉네임 표: 판 좌표를 화면(720×760) 좌표로 바꿔 넘긴다. 글자는 확대·축소하지 않는다.
+  const hlTag = hlAt ? (() => {
+    const hw = ow[hlAt.o], x = hlAt.x * cam.z + cam.tx, top = (hlAt.y - 10.5 - 5) * cam.z + cam.ty;
+    return x > -40 && x < 760 && top > 0 && top < 760 ? { x: r1(x), y: r1(top), name: hw.name, c: hw.c, me: !!hw.me } : null;
+  })() : null;
   const sh = playing && E.slowAmt() <= 0 ? E.shot : null, sho = sh ? ow[own[sh.k]] : null;
   const sAmt = Math.max(0, Math.min(1, E.slowAmt()));
   const speed = playing ? speedAt(res, pt) : 1;
@@ -366,7 +372,7 @@ function raceVals(E: Engine, o: { role: string; title: string; backTo: string; b
     frameBorder: sAmt > 0.05 ? '#F2B84B' : '#2A2E3A',
     vignette: Math.round(sAmt * 85) / 100, slowOn: sAmt > 0.04, slowO: Math.round(Math.min(1, sAmt * 1.6) * 100) / 100,
     slowWhat: S.rule === 'first' ? '첫 골인 직전' : S.rule === 'nth' ? `${S.n}번째 골인 직전` : '마지막 골인 직전', speedText: (Math.round(speed * 100) / 100).toFixed(2),
-    marbles, mini, fx, skillLog, spinners,
+    marbles, mini, fx, skillLog, spinners, hlTag,
     viewL: r1((-cam.tx / cam.z) * MK), viewT: r1((-cam.ty / cam.z) * MK), viewW: r1((720 / cam.z) * MK), viewH: r1((760 / cam.z) * MK),
     elapsed: r1(pt).toFixed(1), endText: r1(endT).toFixed(1), doneCount: fin.length, allCount: fr.n, myAlive: ME >= 0 ? count[ME] : '—',
     leaders, finished, noFinish: fin.length === 0, follows,
