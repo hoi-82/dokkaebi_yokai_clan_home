@@ -10,8 +10,8 @@ export default function LoginView({ v }: { v: any }) {
       <Header active="" />
       {' '}
       <section style={{ borderBottom: "1px solid #2A2E3A" }}>
-        <div style={{ maxWidth: "1240px", margin: "0 auto", padding: "56px 32px 40px", display: "flex", flexDirection: "column", gap: "10px" }}>
-          <p style={{ margin: "0", fontSize: "13px", letterSpacing: "0.3em", color: "#F2B84B", fontWeight: "700" }}>LOGIN</p>
+        <div className="m-head" style={{ maxWidth: "1240px", margin: "0 auto", padding: "56px 32px 40px", display: "flex", flexDirection: "column", gap: "10px" }}>
+          <p className="eb" style={{ margin: "0", fontSize: "13px", letterSpacing: "0.3em", color: "#F2B84B", fontWeight: "700" }}>LOGIN</p>
           {' '}
           <h1 style={{ margin: "0", fontFamily: 'var(--font)', fontWeight: "900", fontSize: "44px", lineHeight: "1.2" }}>로그인</h1>
           {' '}
@@ -19,7 +19,7 @@ export default function LoginView({ v }: { v: any }) {
         </div>
       </section>
       {' '}
-      <main style={{ flex: "1", width: "100%", maxWidth: "1240px", boxSizing: "border-box", margin: "0 auto", padding: "48px 32px 96px" }}>
+      <main className="m-main" style={{ flex: "1", width: "100%", maxWidth: "1240px", boxSizing: "border-box", margin: "0 auto", padding: "48px 32px 96px" }}>
         <div style={{ display: "flex", justifyContent: "center" }}>
           <section aria-labelledby="login-title" style={{ width: "100%", maxWidth: "440px", boxSizing: "border-box", background: "#1A1D26", border: "1px solid #2A2E3A", borderRadius: "12px", padding: "40px 36px", display: "flex", flexDirection: "column", gap: "20px" }}>
             <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "12px" }}>

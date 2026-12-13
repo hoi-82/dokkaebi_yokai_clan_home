@@ -3,15 +3,17 @@
 import { Fragment } from 'react';
 import Footer from '../components/Footer';
 import Header from '../components/Header';
+import { useMobile } from '../lib/useMobile';
 
 export default function BoardView({ v }: { v: any }) {
+  const mobile = useMobile();
   return (
     <div style={{ minHeight: "100vh", background: "#101218", color: "#EDE6D6", fontFamily: 'var(--font)', fontSize: "16px", lineHeight: "1.6", display: "flex", flexDirection: "column" }}>
       <Header active="공지사항" role={v.role} />
       {' '}
       <section style={{ borderBottom: "1px solid #2A2E3A" }}>
-        <div style={{ maxWidth: "1240px", margin: "0 auto", padding: "56px 32px 40px", display: "flex", flexDirection: "column", gap: "10px" }}>
-          <p style={{ margin: "0", fontSize: "13px", letterSpacing: "0.3em", color: "#F2B84B", fontWeight: "700" }}>NOTICE</p>
+        <div className="m-head" style={{ maxWidth: "1240px", margin: "0 auto", padding: "56px 32px 40px", display: "flex", flexDirection: "column", gap: "10px" }}>
+          <p className="eb" style={{ margin: "0", fontSize: "13px", letterSpacing: "0.3em", color: "#F2B84B", fontWeight: "700" }}>NOTICE</p>
           {' '}
           <h1 style={{ margin: "0", fontWeight: "900", fontSize: "44px", lineHeight: "1.2" }}>공지사항</h1>
           {' '}
@@ -19,12 +21,12 @@ export default function BoardView({ v }: { v: any }) {
         </div>
       </section>
       {' '}
-      <main style={{ flex: "1", width: "100%", maxWidth: "1240px", boxSizing: "border-box", margin: "0 auto", padding: "48px 32px 96px" }}>
+      <main className="m-main" style={{ flex: "1", width: "100%", maxWidth: "1240px", boxSizing: "border-box", margin: "0 auto", padding: "48px 32px 96px" }}>
         {v.showList ? (
           <>
             {v.isAdmin ? (
               <>
-                <section aria-labelledby="pop-now" style={{ display: "flex", flexWrap: "wrap", gap: "12px 24px", alignItems: "center", padding: "16px 20px", marginBottom: "24px", background: "#1A1D26", border: "1px solid #2A2E3A", borderRadius: "10px" }}>
+                <section aria-labelledby="pop-now" style={{ display: "flex", flexWrap: "wrap", gap: mobile ? "8px" : "12px 24px", alignItems: "center", padding: mobile ? "12px 14px" : "16px 20px", marginBottom: mobile ? "16px" : "24px", background: "#1A1D26", border: "1px solid #2A2E3A", borderRadius: "10px" }}>
                   <h2 id="pop-now" style={{ margin: "0", fontSize: "15px", display: "flex", alignItems: "center", gap: "8px" }}>
                     <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#F2B84B" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
                       <rect x="3" y="5" width="18" height="14" rx="2"></rect>
@@ -34,12 +36,12 @@ export default function BoardView({ v }: { v: any }) {
                     <span style={{ fontWeight: "500", color: "#8F8A7E" }}>{v.popCount}개</span>
                   </h2>
                   {' '}
-                  <div style={{ flex: "1", minWidth: "0", display: "flex", flexWrap: "wrap", gap: "8px" }}>
+                  <div style={{ flex: mobile ? "1 1 100%" : "1", minWidth: "0", display: "flex", flexWrap: "wrap", gap: "8px" }}>
                     {(v.popNow as any[]).map((p: any, i_p: number) => (
                       <Fragment key={i_p}>
                         <span style={{ display: "inline-flex", alignItems: "center", gap: "8px", padding: "6px 6px 6px 12px", borderRadius: "999px", background: "#101218", border: "1px solid #3A3F4D", fontSize: "13px" }}>
                           <span style={{ fontWeight: "700", color: p.color }}>{p.tag}</span>
-                          <span style={{ maxWidth: "260px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{p.title}</span>
+                          <span style={{ maxWidth: mobile ? "150px" : "260px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{p.title}</span>
                           <span style={{ color: "#8F8A7E" }}>~{p.until}</span>
                           {' '}
                           <button type="button" onClick={p.off} aria-label={`${p.title} 팝업 내리기`} style={{ minHeight: "28px", padding: "0 10px", border: "0", borderRadius: "999px", background: "#2A2E3A", color: "#EDE6D6", fontSize: "12px", cursor: "pointer" }}>내리기</button>
@@ -54,26 +56,26 @@ export default function BoardView({ v }: { v: any }) {
                     ) : null}
                   </div>
                   {' '}
-                  <span style={{ fontSize: "12px", color: "#8F8A7E" }}>여러 개면 최신 순으로 넘겨 봅니다</span>
+                  {!mobile ? <span style={{ fontSize: "12px", color: "#8F8A7E" }}>여러 개면 최신 순으로 넘겨 봅니다</span> : null}
                 </section>
               </>
             ) : null}
             {' '}
-            <div style={{ display: "flex", flexWrap: "wrap", gap: "16px", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: mobile ? "10px" : "16px", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
               <span style={{ fontSize: "14px", color: "#B9B3A5" }}>
                 {"전체 "}
                 <strong style={{ color: "#EDE6D6" }}>{v.total}</strong>
                 개
               </span>
               {' '}
-              <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
-                <label htmlFor="bq" style={{ fontSize: "14px", color: "#8F8A7E" }}>검색</label>
+              <div style={{ display: "flex", gap: "8px", alignItems: "center", width: mobile ? "100%" : undefined }}>
+                <label htmlFor="bq" style={mobile ? { position: "absolute", width: "1px", height: "1px", overflow: "hidden", clip: "rect(0 0 0 0)" } : { fontSize: "14px", color: "#8F8A7E" }}>검색</label>
                 {' '}
-                <input id="bq" type="search" placeholder="제목, 내용" value={v.q} onChange={v.setQ} style={{ width: "220px", height: "40px", boxSizing: "border-box", padding: "0 12px", background: "#1A1D26", border: "1px solid #4A5062", borderRadius: "6px", color: "#EDE6D6" }} />
+                <input id="bq" type="search" placeholder={mobile ? "제목, 내용 검색" : "제목, 내용"} value={v.q} onChange={v.setQ} style={{ width: mobile ? "auto" : "220px", flex: mobile ? "1" : undefined, minWidth: "0", height: mobile ? "44px" : "40px", fontSize: mobile ? "16px" : undefined, boxSizing: "border-box", padding: "0 12px", background: "#1A1D26", border: "1px solid #4A5062", borderRadius: "6px", color: "#EDE6D6" }} />
                 {' '}
                 {v.isAdmin ? (
                   <>
-                    <button type="button" onClick={v.toggleWrite} style={{ height: "40px", padding: "0 18px", background: "#F2B84B", color: "#101218", fontWeight: "700", border: "0", borderRadius: "6px", fontSize: "14px", cursor: "pointer" }}>{v.writeLabel}</button>
+                    <button type="button" onClick={v.toggleWrite} style={{ flex: "none", whiteSpace: "nowrap", height: mobile ? "44px" : "40px", padding: mobile ? "0 14px" : "0 18px", background: "#F2B84B", color: "#101218", fontWeight: "700", border: "0", borderRadius: "6px", fontSize: "14px", cursor: "pointer" }}>{v.writeLabel}</button>
                   </>
                 ) : null}
               </div>
@@ -81,7 +83,7 @@ export default function BoardView({ v }: { v: any }) {
             {' '}
             {v.writing ? (
               <>
-                <form aria-label={v.formLabel} onSubmit={v.submitPost} style={{ background: "#1A1D26", border: "1px solid #2A2E3A", borderRadius: "8px", padding: "24px", marginBottom: "24px", display: "flex", flexDirection: "column", gap: "16px" }}>
+                <form aria-label={v.formLabel} onSubmit={v.submitPost} style={{ background: "#1A1D26", border: "1px solid #2A2E3A", borderRadius: "8px", padding: mobile ? "16px" : "24px", marginBottom: "24px", display: "flex", flexDirection: "column", gap: "16px" }}>
                   <div style={{ display: "flex", flexWrap: "wrap", gap: "12px" }}>
                     <label style={{ flex: "0 1 140px", display: "flex", flexDirection: "column", gap: "6px", fontSize: "14px", color: "#B9B3A5" }}>
                       말머리
@@ -178,17 +180,17 @@ export default function BoardView({ v }: { v: any }) {
                     {' '}
                     {v.popup ? (
                       <>
-                        <div style={{ display: "flex", flexWrap: "wrap", gap: "12px", alignItems: "flex-end", paddingLeft: "28px" }}>
+                        <div style={{ display: "flex", flexWrap: "wrap", gap: "12px", alignItems: "flex-end", paddingLeft: mobile ? "0" : "28px" }}>
                           <label style={{ display: "flex", flexDirection: "column", gap: "6px", fontSize: "13px", color: "#B9B3A5" }}>
                             시작
-                            <input className="fi" type="date" value={v.form.popupFrom} onChange={v.setPopFrom} style={{ width: "170px" }} />
+                            <input className="fi" type="date" value={v.form.popupFrom} onChange={v.setPopFrom} style={{ width: mobile ? "140px" : "170px" }} />
                           </label>
                           {' '}
                           <span style={{ paddingBottom: "10px", color: "#8F8A7E" }}>~</span>
                           {' '}
                           <label style={{ display: "flex", flexDirection: "column", gap: "6px", fontSize: "13px", color: "#B9B3A5" }}>
                             끝
-                            <input className="fi" type="date" value={v.form.popupUntil} min={v.form.popupFrom} onChange={v.setPopUntil} style={{ width: "170px" }} />
+                            <input className="fi" type="date" value={v.form.popupUntil} min={v.form.popupFrom} onChange={v.setPopUntil} style={{ width: mobile ? "140px" : "170px" }} />
                           </label>
                           {' '}
                           <p style={{ margin: "0 0 10px", fontSize: "13px", color: "#8F8A7E" }}>기간이 끝나면 자동으로 내려갑니다. 문파원은 ‘오늘 하루 보지 않기’로 닫을 수 있어요.</p>
@@ -206,7 +208,24 @@ export default function BoardView({ v }: { v: any }) {
               </>
             ) : null}
             {' '}
-            <div style={{ overflowX: "auto" }}>
+            {mobile ? (
+              <ul style={{ listStyle: "none", margin: "0", padding: "0", borderTop: "2px solid #EDE6D6" }}>
+                {(v.rows as any[]).map((r: any, i_r: number) => (
+                  <li key={i_r} style={{ borderBottom: "1px solid #2A2E3A", background: r.bg }}>
+                    <button type="button" onClick={r.open} style={{ width: "100%", display: "flex", flexDirection: "column", gap: "4px", padding: "14px 4px", background: "transparent", border: "0", color: "#EDE6D6", textAlign: "left", cursor: "pointer" }}>
+                      <span style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "6px" }}>
+                        <span style={{ flex: "none", fontSize: "12px", fontWeight: "700", color: r.color, border: `1px solid ${r.color}`, borderRadius: "4px", padding: "0 6px" }}>{r.tag}</span>
+                        {r.popOn ? <span style={{ fontSize: "12px", fontWeight: "700", color: "#101218", background: "#F2B84B", borderRadius: "999px", padding: "0 8px" }}>팝업 ~{r.until}</span> : null}
+                        {r.hasImg ? <svg width="14" height="14" viewBox="0 0 24 24" role="img" aria-label="이미지 있음" fill="none" stroke="#8F8A7E" strokeWidth="1.8"><rect x="3" y="5" width="18" height="14" rx="2"></rect><circle cx="9" cy="10" r="2"></circle><path d="M21 17 L15 11 L5 19"></path></svg> : null}
+                      </span>
+                      <span style={{ fontSize: "15px", fontWeight: r.weight, lineHeight: "1.45", wordBreak: "keep-all" }}>{r.title}</span>
+                      <span style={{ fontSize: "12px", color: "#8F8A7E" }}>{r.author}{" · "}{r.date}{" · 조회 "}{r.views}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+            <div style={{ overflowX: "auto", display: mobile ? "none" : "block" }}>
               <table className="bt">
                 <thead>
                   <tr>
@@ -271,9 +290,9 @@ export default function BoardView({ v }: { v: any }) {
         {v.showDetail ? (
           <>
             <article style={{ maxWidth: "860px" }}>
-              <button type="button" onClick={v.back} className="ob" style={{ marginBottom: "24px" }}>← 목록으로</button>
+              <button type="button" onClick={v.back} className="ob" style={{ marginBottom: mobile ? "16px" : "24px" }}>← 목록으로</button>
               {' '}
-              <div style={{ borderTop: "2px solid #EDE6D6", borderBottom: "1px solid #2A2E3A", padding: "24px 0", display: "flex", flexDirection: "column", gap: "10px" }}>
+              <div style={{ borderTop: "2px solid #EDE6D6", borderBottom: "1px solid #2A2E3A", padding: mobile ? "16px 0" : "24px 0", display: "flex", flexDirection: "column", gap: "10px" }}>
                 <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", alignItems: "center" }}>
                   <span style={{ fontSize: "12px", fontWeight: "700", color: v.cur.color, border: `1px solid ${v.cur.color}`, borderRadius: "4px", padding: "2px 10px" }}>{v.cur.tag}</span>
                   {' '}
@@ -284,12 +303,12 @@ export default function BoardView({ v }: { v: any }) {
                   ) : null}
                 </div>
                 {' '}
-                <h2 style={{ margin: "0", fontSize: "30px", lineHeight: "1.35" }}>{v.cur.title}</h2>
+                <h2 style={{ margin: "0", fontSize: mobile ? "20px" : "30px", lineHeight: "1.35", wordBreak: "keep-all" }}>{v.cur.title}</h2>
                 {' '}
                 <div style={{ fontSize: "14px", color: "#8F8A7E" }}>{v.cur.author}{" · "}{v.cur.date}{" · 조회 "}{v.cur.views}</div>
               </div>
               {' '}
-              <div style={{ padding: "32px 0", color: "#D6D0C2", whiteSpace: "pre-line", minHeight: "200px" }}>{v.cur.body}</div>
+              <div style={{ padding: mobile ? "20px 0" : "32px 0", color: "#D6D0C2", whiteSpace: "pre-line", minHeight: mobile ? "120px" : "200px", fontSize: mobile ? "15px" : undefined, wordBreak: "break-word" }}>{v.cur.body}</div>
               {(v.cur.images as any[]).length ? (
                 <div style={{ display: "flex", flexDirection: "column", gap: "16px", paddingBottom: "32px" }}>
                   {(v.cur.images as any[]).map((src: string) => (
@@ -300,7 +319,7 @@ export default function BoardView({ v }: { v: any }) {
               {' '}
               {v.isAdmin ? (
                 <>
-                  <div style={{ display: "flex", justifyContent: "flex-end", gap: "8px", borderTop: "1px solid #2A2E3A", paddingTop: "20px" }}>
+                  <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "flex-end", gap: "8px", borderTop: "1px solid #2A2E3A", paddingTop: "20px" }}>
                     {v.cur.popOn ? (
                       <>
                         <button type="button" onClick={v.cur.off} className="ob">팝업 내리기</button>

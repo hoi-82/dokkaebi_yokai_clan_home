@@ -4,15 +4,19 @@ import { Fragment } from 'react';
 import { Link } from 'react-router-dom';
 import Footer from '../components/Footer';
 import Header from '../components/Header';
+import { useMobile } from '../lib/useMobile';
 
 export default function MembersView({ v }: { v: any }) {
+  const mobile = useMobile();
+  const card = { background: "#1A1D26", border: "1px solid #2A2E3A", borderRadius: "8px", padding: mobile ? "12px 14px" : "20px 24px" };
+  const num = mobile ? "20px" : "30px";
   return (
     <div style={{ minHeight: "100vh", background: "#101218", color: "#EDE6D6", fontFamily: 'var(--font)', fontSize: "16px", lineHeight: "1.6", display: "flex", flexDirection: "column" }}>
       <Header active="문파원" role={v.role} />
       {' '}
       <section style={{ borderBottom: "1px solid #2A2E3A" }}>
-        <div style={{ maxWidth: "1240px", margin: "0 auto", padding: "56px 32px 40px", display: "flex", flexDirection: "column", gap: "10px" }}>
-          <p style={{ margin: "0", fontSize: "13px", letterSpacing: "0.3em", color: "#F2B84B", fontWeight: "700" }}>MEMBERS</p>
+        <div className="m-head" style={{ maxWidth: "1240px", margin: "0 auto", padding: "56px 32px 40px", display: "flex", flexDirection: "column", gap: "10px" }}>
+          <p className="eb" style={{ margin: "0", fontSize: "13px", letterSpacing: "0.3em", color: "#F2B84B", fontWeight: "700" }}>MEMBERS</p>
           {' '}
           <h1 style={{ margin: "0", fontFamily: 'var(--font)', fontWeight: "900", fontSize: "44px", lineHeight: "1.2" }}>문파원 명부</h1>
           {' '}
@@ -20,33 +24,48 @@ export default function MembersView({ v }: { v: any }) {
         </div>
       </section>
       {' '}
-      <main style={{ flex: "1", width: "100%", maxWidth: "1240px", boxSizing: "border-box", margin: "0 auto", padding: "48px 32px 96px" }}>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: "16px", marginBottom: "40px" }}>
-          <div style={{ background: "#1A1D26", border: "1px solid #2A2E3A", borderRadius: "8px", padding: "20px 24px" }}>
-            <div style={{ fontSize: "13px", color: "#8F8A7E" }}>문파원</div>
-            <div style={{ fontFamily: 'var(--font)', fontSize: "30px", fontWeight: "700" }}>
+      <main className="m-main" style={{ flex: "1", width: "100%", maxWidth: "1240px", boxSizing: "border-box", margin: "0 auto", padding: "48px 32px 96px" }}>
+        <div style={{ display: "grid", gridTemplateColumns: mobile ? "1fr 1fr" : "repeat(auto-fit, minmax(200px, 1fr))", gap: mobile ? "8px" : "16px", marginBottom: mobile ? "20px" : "40px" }}>
+          <div style={card}>
+            <div style={{ fontSize: mobile ? "12px" : "13px", color: "#8F8A7E" }}>문파원</div>
+            <div style={{ fontFamily: 'var(--font)', fontSize: num, fontWeight: "700" }}>
               {v.count}
               <span style={{ fontSize: "15px", color: "#8F8A7E" }}>{" 명"}</span>
             </div>
           </div>
           {' '}
-          <div style={{ background: "#1A1D26", border: "1px solid #2A2E3A", borderRadius: "8px", padding: "20px 24px" }}>
-            <div style={{ fontSize: "13px", color: "#8F8A7E" }}>총 전투력</div>
-            <div style={{ fontFamily: 'var(--font)', fontSize: "30px", fontWeight: "700" }}>{v.total}</div>
+          <div style={card}>
+            <div style={{ fontSize: mobile ? "12px" : "13px", color: "#8F8A7E" }}>총 전투력</div>
+            <div style={{ fontFamily: 'var(--font)', fontSize: num, fontWeight: "700" }}>{v.total}</div>
           </div>
           {' '}
-          <div style={{ background: "#1A1D26", border: "1px solid #2A2E3A", borderRadius: "8px", padding: "20px 24px" }}>
-            <div style={{ fontSize: "13px", color: "#8F8A7E" }}>평균 전투력</div>
-            <div style={{ fontFamily: 'var(--font)', fontSize: "30px", fontWeight: "700" }}>{v.avg}</div>
+          <div style={card}>
+            <div style={{ fontSize: mobile ? "12px" : "13px", color: "#8F8A7E" }}>평균 전투력</div>
+            <div style={{ fontFamily: 'var(--font)', fontSize: num, fontWeight: "700" }}>{v.avg}</div>
           </div>
           {' '}
-          <div style={{ background: "#1A1D26", border: "1px solid #2A2E3A", borderRadius: "8px", padding: "20px 24px" }}>
-            <div style={{ fontSize: "13px", color: "#8F8A7E" }}>보유 포인트 합계</div>
-            <div style={{ fontFamily: 'var(--font)', fontSize: "30px", fontWeight: "700", color: "#F2B84B" }}>{v.points}P</div>
+          <div style={card}>
+            <div style={{ fontSize: mobile ? "12px" : "13px", color: "#8F8A7E" }}>보유 포인트 합계</div>
+            <div style={{ fontFamily: 'var(--font)', fontSize: num, fontWeight: "700", color: "#F2B84B" }}>{v.points}P</div>
           </div>
         </div>
         {' '}
-        <div style={{ display: "flex", flexWrap: "wrap", gap: "16px", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" }}>
+        {mobile ? (
+          <div style={{ display: "flex", flexDirection: "column", gap: "10px", marginBottom: "12px" }}>
+            <div className="hs" role="group" aria-label="직위" style={{ display: "flex", gap: "8px", overflowX: "auto", margin: "0 -20px", padding: "0 20px" }}>
+              {(v.filters as any[]).map((f: any, i_f: number) => (
+                <button key={i_f} type="button" onClick={f.pick} style={{ flex: "none", minHeight: "40px", padding: "0 16px", borderRadius: "20px", fontSize: "14px", cursor: "pointer", border: `1px solid ${f.border}`, background: f.bg, color: f.fg }}>{f.label}</button>
+              ))}
+            </div>
+            <div style={{ display: "flex", gap: "8px" }}>
+              <input type="search" aria-label="닉네임 검색" placeholder="닉네임 검색" value={v.q} onChange={v.setQ} style={{ flex: "1", minWidth: "0", height: "44px", boxSizing: "border-box", padding: "0 12px", background: "#1A1D26", border: "1px solid #4A5062", borderRadius: "6px", color: "#EDE6D6", fontSize: "16px" }} />
+              <select aria-label="정렬" value={v.sortValue} onChange={v.setSort} style={{ flex: "none", height: "44px", padding: "0 8px", background: "#1A1D26", border: "1px solid #4A5062", borderRadius: "6px", color: "#EDE6D6", fontSize: "14px" }}>
+                {(v.sorts as any[]).map((s: any) => <option key={s.key} value={s.key}>{s.label}</option>)}
+              </select>
+            </div>
+          </div>
+        ) : null}
+        <div style={{ display: mobile ? "none" : "flex", flexWrap: "wrap", gap: "16px", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" }}>
           <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
             {(v.filters as any[]).map((f: any, i_f: number) => (
               <Fragment key={i_f}>
@@ -70,7 +89,33 @@ export default function MembersView({ v }: { v: any }) {
           </div>
         </div>
         {' '}
-        <div style={{ overflowX: "auto" }}>
+        {mobile ? (
+          <ul style={{ listStyle: "none", margin: "0", padding: "0", display: "flex", flexDirection: "column", gap: "8px" }}>
+            {(v.rows as any[]).map((m: any, i_m: number) => {
+              const inner = (
+                <>
+                  <span style={{ flex: "none", width: "24px", textAlign: "center", fontWeight: "700", color: "#8F8A7E", fontSize: "14px" }}>{m.no}</span>
+                  <span style={{ position: "relative", overflow: "hidden", flex: "none", width: "40px", height: "40px", borderRadius: "50%", background: "#3A1A1A", color: "#F2B84B", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "14px" }}>{m.img ? <img src={m.img.src} alt="" style={{ position: "absolute", left: `${m.img.left * 40 / 36}px`, top: `${m.img.top * 40 / 36}px`, width: `${m.img.w * 40 / 36}px`, height: `${m.img.h * 40 / 36}px`, maxWidth: "none", imageRendering: "pixelated" }} /> : "妖"}</span>
+                  <span style={{ flex: "1", minWidth: "0", display: "flex", flexDirection: "column" }}>
+                    <span style={{ display: "flex", alignItems: "center", gap: "6px", minWidth: "0" }}>
+                      <span style={{ fontWeight: "700", fontSize: "15px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", color: "#EDE6D6" }}>{m.name}</span>
+                      <span style={{ flex: "none", fontSize: "12px", fontWeight: "700", color: m.rankColor }}>{m.rank}</span>
+                    </span>
+                    <span style={{ fontSize: "12px", color: "#8F8A7E" }}>{"가입 "}{m.joined}</span>
+                  </span>
+                  <span style={{ flex: "none", display: "flex", flexDirection: "column", alignItems: "flex-end" }}>
+                    <span style={{ fontWeight: "700", fontSize: "15px", color: "#EDE6D6" }}>{m.power}</span>
+                    <span style={{ fontSize: "13px", fontWeight: "700", color: "#F2B84B" }}>{m.points}P</span>
+                  </span>
+                </>
+              );
+              const box = { display: "flex", alignItems: "center", gap: "10px", padding: "10px 12px", background: "#1A1D26", border: "1px solid #2A2E3A", borderRadius: "8px", minHeight: "64px", boxSizing: "border-box" as const };
+              return <li key={i_m}>{v.loggedIn ? <Link to={m.href} style={box}>{inner}</Link> : <div style={box}>{inner}</div>}</li>;
+            })}
+            {v.rows.length === 0 ? <li style={{ padding: "24px 0", textAlign: "center", color: "#8F8A7E", fontSize: "14px" }}>찾는 문파원이 없습니다.</li> : null}
+          </ul>
+        ) : null}
+        <div style={{ overflowX: "auto", display: mobile ? "none" : "block" }}>
           <table className="mt">
             <thead>
               <tr>

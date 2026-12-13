@@ -5,8 +5,11 @@ import { Link } from 'react-router-dom';
 import Header from '../components/Header';
 import Footer from '../components/Footer';
 import YoMark from '../components/YoMark';
+import { useMobile } from '../lib/useMobile';
 
 export default function MainView({ v }: { v: any }) {
+  const mobile = useMobile();
+  const H2 = mobile ? '20px' : '28px';
   return (
     <div style={{ minHeight: "100vh", background: "#101218", color: "#EDE6D6", fontFamily: 'var(--font)', fontSize: "16px", lineHeight: "1.6" }}>
       <Header active="" role={v.role} />
@@ -18,48 +21,48 @@ export default function MainView({ v }: { v: any }) {
         {' '}
         <div aria-hidden="true" style={{ position: "absolute", inset: "0", background: "linear-gradient(90deg, rgba(16,18,24,0.88) 0%, rgba(16,18,24,0.55) 38%, rgba(16,18,24,0) 70%), linear-gradient(180deg, rgba(16,18,24,0.6) 0%, rgba(16,18,24,0) 22%, rgba(16,18,24,0) 70%, #101218 100%)" }}></div>
         {' '}
-        <p style={{ position: "absolute", right: "24px", bottom: "12px", margin: "0", fontSize: "11px", color: "#8F8A7E" }}>이미지 © Kakao Games Corp. & SUPERCAT Inc.</p>
+        <p style={{ position: "absolute", right: mobile ? "20px" : "24px", bottom: "12px", margin: "0", fontSize: mobile ? "10px" : "11px", color: "#8F8A7E" }}>이미지 © Kakao Games Corp. & SUPERCAT Inc.</p>
         {' '}
-        <div style={{ position: "relative", maxWidth: "1240px", minHeight: "560px", boxSizing: "border-box", margin: "0 auto", padding: "96px 32px 72px", display: "flex", flexDirection: "column", justifyContent: "flex-end", gap: "32px" }}>
-          <h1 style={{ margin: `0 0 0 ${v.logoMl}px`, lineHeight: "0" }}>
-            <img src={v.logoSrc} alt="도깨비의 세계 소운1 서버 요괴 문파" width="1299" height="660" style={{ display: "block", width: "100%", maxWidth: `${v.logoW}px`, height: "auto" }} />
+        <div style={{ position: "relative", maxWidth: "1240px", minHeight: mobile ? "0" : "560px", boxSizing: "border-box", margin: "0 auto", padding: mobile ? "72px 20px 44px" : "96px 32px 72px", display: "flex", flexDirection: "column", justifyContent: "flex-end", gap: mobile ? "20px" : "32px" }}>
+          <h1 style={{ margin: mobile ? "0" : `0 0 0 ${v.logoMl}px`, lineHeight: "0" }}>
+            <img src={v.logoSrc} alt="도깨비의 세계 소운1 서버 요괴 문파" width="1299" height="660" style={{ display: "block", width: "100%", maxWidth: mobile ? "240px" : `${v.logoW}px`, height: "auto" }} />
           </h1>
           {' '}
           <div style={{ display: "flex", flexWrap: "wrap", gap: "12px" }}>
-            {v.showJoin ? <Link to={v.joinHref} style={{ padding: "14px 28px", background: v.accent, color: "#101218", fontWeight: "700", borderRadius: "6px" }}>가입 신청하기</Link> : null}
+            {v.showJoin ? <Link to={v.joinHref} style={{ flex: mobile ? "1" : undefined, textAlign: "center", padding: "14px 28px", background: v.accent, color: "#101218", fontWeight: "700", borderRadius: "6px" }}>가입 신청하기</Link> : null}
           </div>
           {' '}
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))", gap: "0", marginTop: "0", maxWidth: "880px", borderTop: "1px solid #2A2E3A" }}>
-            <div style={{ padding: "20px 20px 0 0" }}>
+          <div style={{ display: "grid", gridTemplateColumns: mobile ? "1fr 1fr" : "repeat(auto-fit, minmax(160px, 1fr))", gap: "0", marginTop: "0", maxWidth: "880px", borderTop: "1px solid #2A2E3A" }}>
+            <div style={{ padding: mobile ? "12px 8px 0 0" : "20px 20px 0 0" }}>
               <div style={{ fontSize: "13px", color: "#8F8A7E" }}>문파원</div>
-              <div style={{ fontFamily: 'var(--font)', fontSize: "28px", fontWeight: "700" }}>
+              <div style={{ fontFamily: 'var(--font)', fontSize: mobile ? "20px" : "28px", fontWeight: "700" }}>
                 {v.stats.memberCount}
                 <span style={{ fontSize: "16px", color: "#8F8A7E" }}>{" 명"}</span>
               </div>
             </div>
             {' '}
-            <div style={{ padding: "20px 20px 0 0" }}>
+            <div style={{ padding: mobile ? "12px 8px 0 0" : "20px 20px 0 0" }}>
               <div style={{ fontSize: "13px", color: "#8F8A7E" }}>최고 전투력</div>
-              <div style={{ fontFamily: 'var(--font)', fontSize: "28px", fontWeight: "700" }}>{v.stats.topPower}</div>
+              <div style={{ fontFamily: 'var(--font)', fontSize: mobile ? "20px" : "28px", fontWeight: "700" }}>{v.stats.topPower}</div>
             </div>
             {' '}
-            <div style={{ padding: "20px 20px 0 0" }}>
+            <div style={{ padding: mobile ? "12px 8px 0 0" : "20px 20px 0 0" }}>
               <div style={{ fontSize: "13px", color: "#8F8A7E" }}>창설일</div>
-              <div style={{ fontFamily: 'var(--font)', fontSize: "28px", fontWeight: "700" }}>{v.stats.foundedAt}</div>
+              <div style={{ fontFamily: 'var(--font)', fontSize: mobile ? "20px" : "28px", fontWeight: "700" }}>{v.stats.foundedAt}</div>
             </div>
             {' '}
-            <div style={{ padding: "20px 20px 0 0" }}>
+            <div style={{ padding: mobile ? "12px 8px 0 0" : "20px 20px 0 0" }}>
               <div style={{ fontSize: "13px", color: "#8F8A7E" }}>문주</div>
-              <div style={{ fontFamily: 'var(--font)', fontSize: "28px", fontWeight: "700" }}>{v.stats.master}</div>
+              <div style={{ fontFamily: 'var(--font)', fontSize: mobile ? "20px" : "28px", fontWeight: "700" }}>{v.stats.master}</div>
             </div>
           </div>
         </div>
       </section>
       {' '}
-      <main style={{ maxWidth: "1240px", margin: "0 auto", padding: "80px 32px", display: "flex", flexDirection: "column", gap: "96px" }}>
+      <main style={{ maxWidth: "1240px", margin: "0 auto", padding: mobile ? "32px 20px 48px" : "80px 32px", display: "flex", flexDirection: "column", gap: mobile ? "40px" : "96px" }}>
         <section id="mvp" aria-labelledby="mvp-title">
           <div style={{ display: "flex", flexWrap: "wrap", gap: "8px 24px", justifyContent: "space-between", alignItems: "baseline", borderBottom: "2px solid #EDE6D6", paddingBottom: "12px" }}>
-            <h2 id="mvp-title" style={{ margin: "0", fontFamily: 'var(--font)', fontSize: "28px" }}>주간 MVP</h2>
+            <h2 id="mvp-title" style={{ margin: "0", fontFamily: 'var(--font)', fontSize: H2 }}>주간 MVP</h2>
             {' '}
             <span style={{ fontSize: "14px", color: "#8F8A7E" }}>
               {v.mvpPeriod}{" · 주간 획득 포인트 · 다음 집계 "}
@@ -70,13 +73,13 @@ export default function MainView({ v }: { v: any }) {
           {v.mvpEmpty ? (
             <p style={{ margin: "24px 0 0", padding: "40px 0", textAlign: "center", color: "#8F8A7E" }}>아직 확정된 주간 집계가 없습니다. 매주 수요일 05:00 이후 운영진이 확정하면 표시됩니다.</p>
           ) : null}
-          <div style={{ position: "relative", marginTop: "24px", padding: "56px 24px 0", display: v.mvpEmpty ? "none" : "block" }}>
-            <ol style={{ position: "relative", listStyle: "none", margin: "0 auto", padding: "0", maxWidth: "860px", display: "flex", justifyContent: "center", alignItems: "flex-end", gap: "20px" }}>
+          <div style={{ position: "relative", marginTop: mobile ? "16px" : "24px", padding: mobile ? "8px 0 0" : "56px 24px 0", display: v.mvpEmpty ? "none" : "block" }}>
+            <ol style={{ position: "relative", listStyle: "none", margin: "0 auto", padding: "0", maxWidth: "860px", display: "flex", justifyContent: "center", alignItems: "flex-end", gap: mobile ? "8px" : "20px" }}>
               {(v.mvp as any[]).map((m: any, i_m: number) => (
                 <Fragment key={i_m}>
                   <li style={{ flex: "1 1 0", minWidth: "0", maxWidth: "280px", display: "flex", flexDirection: "column", alignItems: "center", order: m.order }}>
                     <div style={{ position: "relative", width: `${m.d}px`, height: `${m.d}px`, marginBottom: `${m.below}px` }}>
-                      {m.first ? (
+                      {m.first && !mobile ? (
                         <>
                           <svg aria-hidden="true" width="268" height="268" viewBox="0 0 268 268" style={{ position: "absolute", left: "50%", top: "50%", margin: "-134px 0 0 -134px", pointerEvents: "none" }}>
                             <path d="M107.9 238.8 L89.0 232.2 L71.7 222.3 L56.6 209.3 L44.0 193.8 L34.6 176.2 L28.5 157.2 L26.1 137.4 L27.3 117.5 L32.1 98.1 L40.5 80.0 L52.0 63.7 L66.3 49.8" fill="none" stroke="#B5862F" strokeWidth="1.6" strokeLinecap="round"></path>
@@ -147,7 +150,7 @@ export default function MainView({ v }: { v: any }) {
                         </div>
                       </div>
                       {' '}
-                      <span aria-hidden="true" style={{ position: "absolute", left: "50%", bottom: "-14px", width: "32px", height: "32px", marginLeft: "-16px", borderRadius: "50%", background: m.medal, color: "#101218", fontFamily: 'var(--font)', fontSize: "16px", fontWeight: "900", lineHeight: "32px", textAlign: "center", boxShadow: "0 0 0 3px #101218" }}>{m.place}</span>
+                      <span aria-hidden="true" style={{ position: "absolute", left: "50%", bottom: "-14px", width: mobile ? "24px" : "32px", height: mobile ? "24px" : "32px", marginLeft: mobile ? "-12px" : "-16px", borderRadius: "50%", background: m.medal, color: "#101218", fontFamily: 'var(--font)', fontSize: mobile ? "13px" : "16px", fontWeight: "900", lineHeight: mobile ? "24px" : "32px", textAlign: "center", boxShadow: "0 0 0 3px #101218" }}>{m.place}</span>
                     </div>
                     {' '}
                     <div style={{ fontFamily: 'var(--font)', fontSize: `${m.nameSize}px`, fontWeight: "900", lineHeight: "1.3", textAlign: "center", maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
@@ -155,7 +158,7 @@ export default function MainView({ v }: { v: any }) {
                       {m.name}
                     </div>
                     {' '}
-                    <div style={{ fontSize: "13px", fontWeight: "700", color: m.rankColor, marginBottom: "14px" }}>{m.rank}</div>
+                    <div style={{ fontSize: mobile ? "11px" : "13px", fontWeight: "700", color: m.rankColor, marginBottom: mobile ? "6px" : "14px" }}>{m.rank}</div>
                     {' '}
                     <div style={{ width: "100%", height: `${m.ph}px`, boxSizing: "border-box", background: "#1E212B", border: "1px solid #2A2E3A", borderBottom: "0", borderTop: `3px solid ${m.medal}`, borderRadius: "10px 10px 0 0", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-start", paddingTop: "14px" }}>
                       <span style={{ fontFamily: 'var(--font)', fontSize: `${m.ptSize}px`, fontWeight: "900", lineHeight: "1", color: m.ptColor }}>
@@ -175,19 +178,19 @@ export default function MainView({ v }: { v: any }) {
         <div style={{ display: "flex", flexWrap: "wrap", gap: "48px" }}>
           <section id="notice" style={{ flex: "999 1 560px", minWidth: "0" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", borderBottom: "2px solid #EDE6D6", paddingBottom: "12px" }}>
-              <h2 style={{ margin: "0", fontFamily: 'var(--font)', fontSize: "28px" }}>공지사항</h2>
+              <h2 style={{ margin: "0", fontFamily: 'var(--font)', fontSize: H2 }}>공지사항</h2>
               {' '}
               <Link to="/board" style={{ fontSize: "14px", color: "#B9B3A5" }}>전체 보기 →</Link>
             </div>
             {' '}
             {(v.notices as any[]).map((n: any, i_n: number) => (
               <Fragment key={i_n}>
-                <Link to={n.href} style={{ display: "flex", gap: "16px", alignItems: "center", padding: "18px 0", borderBottom: "1px solid #2A2E3A" }}>
-                  <span style={{ flex: "none", width: "56px", fontSize: "12px", fontWeight: "700", color: n.tagColor, border: `1px solid ${n.tagColor}`, borderRadius: "4px", textAlign: "center", padding: "2px 0" }}>{n.tag}</span>
+                <Link to={n.href} style={{ display: "flex", gap: mobile ? "10px" : "16px", alignItems: "center", padding: mobile ? "14px 0" : "18px 0", borderBottom: "1px solid #2A2E3A" }}>
+                  <span style={{ flex: "none", width: mobile ? "44px" : "56px", fontSize: mobile ? "11px" : "12px", fontWeight: "700", color: n.tagColor, border: `1px solid ${n.tagColor}`, borderRadius: "4px", textAlign: "center", padding: "2px 0" }}>{n.tag}</span>
                   {' '}
                   <span style={{ flex: "1", minWidth: "0", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{n.title}</span>
                   {' '}
-                  <span style={{ flex: "none", fontSize: "14px", color: "#8F8A7E" }}>{n.date}</span>
+                  <span style={{ flex: "none", fontSize: mobile ? "12px" : "14px", color: "#8F8A7E" }}>{n.date}</span>
                 </Link>
               </Fragment>
             ))}
@@ -196,7 +199,7 @@ export default function MainView({ v }: { v: any }) {
         {' '}
         <section id="bus">
           <div style={{ display: "flex", flexWrap: "wrap", gap: "16px", justifyContent: "space-between", alignItems: "baseline", borderBottom: "2px solid #EDE6D6", paddingBottom: "12px" }}>
-            <h2 style={{ margin: "0", fontFamily: 'var(--font)', fontSize: "28px" }}><Link to="/bus">레이드 버스 →</Link></h2>
+            <h2 style={{ margin: "0", fontFamily: 'var(--font)', fontSize: H2 }}><Link to="/bus">레이드 버스 →</Link></h2>
             {' '}
             <span style={{ fontSize: "14px", color: "#B9B3A5" }}>
               {"내 포인트 "}
@@ -221,16 +224,16 @@ export default function MainView({ v }: { v: any }) {
                     </Fragment>
                   ))}
                 </div>
-                <Link to="/bus" style={{ minHeight: "44px", display: "inline-flex", alignItems: "center", padding: "0 18px", borderRadius: "6px", fontWeight: "700", fontSize: "14px", background: v.accent, color: "#101218" }}>탑승 신청하기</Link>
+                <Link to="/bus" style={{ minHeight: "44px", display: "inline-flex", alignItems: "center", justifyContent: "center", flex: mobile ? "1 1 100%" : undefined, padding: "0 18px", borderRadius: "6px", fontWeight: "700", fontSize: "14px", background: v.accent, color: "#101218" }}>탑승 신청하기</Link>
               </div>
               {(v.buses as any[]).map((b: any, i_b: number) => (
                 <Fragment key={i_b}>
-                  <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "16px 24px", padding: "16px 0", borderBottom: "1px solid #2A2E3A" }}>
-                    <div style={{ flex: "none", width: "96px" }}>
+                  <div style={{ display: "flex", flexWrap: mobile ? "nowrap" : "wrap", alignItems: "center", gap: mobile ? "12px" : "16px 24px", padding: mobile ? "12px 0" : "16px 0", borderBottom: "1px solid #2A2E3A" }}>
+                    <div style={{ flex: "none", width: mobile ? "64px" : "96px" }}>
                       <div style={{ fontSize: "13px", color: "#8F8A7E" }}>{b.day} 출발</div>
-                      <div style={{ fontSize: "22px", fontWeight: "700" }}>{b.time}</div>
+                      <div style={{ fontSize: mobile ? "17px" : "22px", fontWeight: "700" }}>{b.time}</div>
                     </div>
-                    <div style={{ flex: "1 1 200px", minWidth: "0" }}>
+                    <div style={{ flex: mobile ? "1 1 0" : "1 1 200px", minWidth: "0" }}>
                       <div style={{ fontWeight: "700" }}>{b.raid}</div>
                       <div style={{ fontSize: "14px", color: "#8F8A7E" }}>{"기사 "}{b.driver}{" · 탑승 "}{b.riders}명</div>
                     </div>
@@ -244,7 +247,7 @@ export default function MainView({ v }: { v: any }) {
         {' '}
         <section id="members">
           <div style={{ display: "flex", flexWrap: "wrap", gap: "16px", justifyContent: "space-between", alignItems: "baseline", borderBottom: "2px solid #EDE6D6", paddingBottom: "12px" }}>
-            <h2 style={{ margin: "0", fontFamily: 'var(--font)', fontSize: "28px" }}><Link to="/members">문파원 명부 →</Link></h2>
+            <h2 style={{ margin: "0", fontFamily: 'var(--font)', fontSize: H2 }}><Link to="/members">문파원 명부 →</Link></h2>
             {' '}
             <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
               {(v.filters as any[]).map((f: any, i_f: number) => (
@@ -255,10 +258,10 @@ export default function MainView({ v }: { v: any }) {
             </div>
           </div>
           {' '}
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(240px, 1fr))", gap: "16px", marginTop: "24px" }}>
-            {(v.members as any[]).map((m: any, i_m: number) => (
+          <div style={{ display: "grid", gridTemplateColumns: mobile ? "1fr" : "repeat(auto-fill, minmax(240px, 1fr))", gap: mobile ? "8px" : "16px", marginTop: mobile ? "16px" : "24px" }}>
+            {(mobile ? (v.members as any[]).slice(0, 6) : (v.members as any[])).map((m: any, i_m: number) => (
               <Fragment key={i_m}>
-                <Link to={m.href} style={{ background: "#1A1D26", border: "1px solid #2A2E3A", borderRadius: "8px", padding: "20px", display: "flex", gap: "14px", alignItems: "center", color: "#EDE6D6" }}>
+                <Link to={m.href} style={{ background: "#1A1D26", border: "1px solid #2A2E3A", borderRadius: "8px", padding: mobile ? "12px" : "20px", display: "flex", gap: "14px", alignItems: "center", color: "#EDE6D6" }}>
                   <div style={{ position: "relative", overflow: "hidden", flex: "none", width: "48px", height: "48px", borderRadius: "50%", background: "#3A1A1A", alignSelf: "flex-start", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: 'var(--font)', fontWeight: "700", color: v.accent }}>
                     {m.img ? <img src={m.img.src} alt="" style={{ position: "absolute", left: `${m.img.left}px`, top: `${m.img.top}px`, width: `${m.img.w}px`, height: `${m.img.h}px`, maxWidth: "none", imageRendering: "pixelated" }} /> : m.initial}
                   </div>
@@ -285,20 +288,20 @@ export default function MainView({ v }: { v: any }) {
           </div>
         </section>
         {' '}
-        <section id="join" style={{ background: "#1A1D26", border: "1px solid #2A2E3A", borderRadius: "12px", padding: "56px 48px", display: "flex", flexWrap: "wrap", gap: "32px", alignItems: "center", justifyContent: "space-between" }}>
+        <section id="join" style={{ background: "#1A1D26", border: "1px solid #2A2E3A", borderRadius: "12px", padding: mobile ? "24px 20px" : "56px 48px", display: "flex", flexWrap: "wrap", gap: mobile ? "16px" : "32px", alignItems: "center", justifyContent: "space-between" }}>
           <div style={{ maxWidth: "620px" }}>
-            <h2 style={{ margin: "0 0 12px", fontFamily: 'var(--font)', fontSize: "34px" }}>함께 하실 도사를 모집합니다.</h2>
+            <h2 style={{ margin: "0 0 12px", fontFamily: 'var(--font)', fontSize: mobile ? "20px" : "34px" }}>함께 하실 도사를 모집합니다.</h2>
             {' '}
             <p style={{ margin: "0", color: "#B9B3A5" }}>{v.joinSummary}</p>
           </div>
           {' '}
-          <Link to={v.joinHref} style={{ padding: "16px 32px", background: v.accent, color: "#101218", fontWeight: "700", borderRadius: "6px", fontSize: "17px" }}>가입 신청서 작성</Link>
+          <Link to={v.joinHref} style={{ flex: mobile ? "1 1 100%" : undefined, textAlign: "center", padding: "16px 32px", background: v.accent, color: "#101218", fontWeight: "700", borderRadius: "6px", fontSize: mobile ? "16px" : "17px" }}>가입 신청서 작성</Link>
         </section>
       </main>
       {' '}
       <Footer />
       {v.popShow ? (
-        <div style={{ position: "fixed", inset: "0", zIndex: 50, background: "rgba(8,9,12,0.72)", display: "flex", alignItems: "flex-start", justifyContent: "center", padding: "120px 24px 24px", boxSizing: "border-box" }}>
+        <div style={{ position: "fixed", inset: "0", zIndex: 50, background: "rgba(8,9,12,0.72)", display: "flex", alignItems: "flex-start", justifyContent: "center", padding: mobile ? "72px 16px 16px" : "120px 24px 24px", boxSizing: "border-box" }}>
           <section role="dialog" aria-modal="true" aria-labelledby="pop-title" style={{ position: "relative", width: "100%", maxWidth: "520px", maxHeight: "calc(100vh - 144px)", overflow: "auto", background: "#1A1D26", border: "1px solid #3A3F4D", borderRadius: "14px", boxShadow: "0 24px 64px rgba(0,0,0,0.5)" }}>
             {v.pop.img ? (
               <img src={v.pop.img} alt="" style={{ display: "block", width: "100%", height: "auto", maxHeight: "260px", objectFit: "contain", background: "#101218", borderRadius: "14px 14px 0 0" }} />

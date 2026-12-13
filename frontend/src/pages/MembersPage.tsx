@@ -27,12 +27,12 @@ export default function MembersPage() {
   });
   const sorts = ([['power', '전투력순'], ['points', '포인트순'], ['name', '이름순']] as const).map(([k, label]) => {
     const on = k === sort;
-    return { label, pick: () => setSort(k), bg: on ? '#2A2E3A' : 'transparent', fg: on ? '#F2B84B' : '#B9B3A5', weight: on ? 700 : 400 };
+    return { key: k, label, pick: () => setSort(k), bg: on ? '#2A2E3A' : 'transparent', fg: on ? '#F2B84B' : '#B9B3A5', weight: on ? 700 : 400 };
   });
   const total = raw.reduce((s, m) => s + m.power, 0);
   const canDetail = me?.status === 'ACTIVE';
   const v = {
-    role, isAdmin: !!me?.isAdmin, loggedIn: canDetail, guest: !canDetail, rows, filters, sorts, q, setQ: (e: any) => setQ(e.target.value),
+    role, isAdmin: !!me?.isAdmin, loggedIn: canDetail, guest: !canDetail, rows, filters, sorts, sortValue: sort, setSort: (e: any) => setSort(e.target.value), q, setQ: (e: any) => setQ(e.target.value),
     count: raw.length, total: fmt(total), avg: raw.length ? fmt(Math.round(total / raw.length)) : '—', points: pt(raw.reduce((s, m) => s + m.points, 0)),
   };
   return <MembersView v={v} />;

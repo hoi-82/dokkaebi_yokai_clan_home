@@ -3,14 +3,22 @@
 import { Fragment } from 'react';
 import { Link } from 'react-router-dom';
 import Header from '../components/Header';
+import { useMobile, useViewportWidth } from '../lib/useMobile';
 
 export default function RouletteRaceView({ v }: { v: any }) {
+  const mobile = useMobile();
+  const vw = useViewportWidth();
+  // 모바일: 720×760 판을 화면 너비에 맞춰 줄인다. 글자 배지·결과 카드는 줄이지 않고 위에 겹친다.
+  const k = mobile ? Math.min(1, (vw - 40) / 720) : 1;
+  const BW = Math.round(720 * k), BH = Math.round(760 * k);
+  const ovPad = mobile ? "12px" : "24px";
+  const cardPad = mobile ? "18px" : "28px";
   return (
     <div style={{ minHeight: "100vh", background: "#101218", color: "#EDE6D6", fontFamily: 'var(--font)', fontSize: "16px", lineHeight: "1.6", display: "flex", flexDirection: "column" }}>
       <Header active="놀이터" role={v.role} />
       {' '}
       <section style={{ borderBottom: "1px solid #2A2E3A" }}>
-        <div style={{ maxWidth: "1240px", margin: "0 auto", padding: "28px 32px", display: "flex", flexWrap: "wrap", gap: "16px 32px", alignItems: "center", justifyContent: "space-between" }}>
+        <div className="m-head" style={{ maxWidth: "1240px", margin: "0 auto", padding: "28px 32px", display: "flex", flexWrap: "wrap", gap: "16px 32px", alignItems: "center", justifyContent: "space-between" }}>
           <div style={{ display: "flex", flexDirection: "column", gap: "6px", minWidth: "0" }}>
             <nav aria-label="위치" style={{ fontSize: "14px", color: "#8F8A7E" }}>
               <Link to="/play" style={{ color: "#B9B3A5" }}>놀이터</Link>
@@ -43,7 +51,7 @@ export default function RouletteRaceView({ v }: { v: any }) {
             </div>
           </div>
           {' '}
-          <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", width: mobile ? "100%" : undefined }}>
             {v.replay ? (
               <>
                 <button type="button" onClick={v.togglePause} style={{ minHeight: "44px", padding: "0 18px", borderRadius: "6px", border: "1px solid #4A5062", background: "transparent", color: "#EDE6D6", cursor: "pointer" }}>{v.pauseLabel}</button>
@@ -57,9 +65,10 @@ export default function RouletteRaceView({ v }: { v: any }) {
         </div>
       </section>
       {' '}
-      <main style={{ flex: "1", width: "100%", maxWidth: "1240px", boxSizing: "border-box", margin: "0 auto", padding: "32px 32px 80px", display: "flex", flexWrap: "wrap", gap: "24px", alignItems: "flex-start" }}>
-        <div style={{ flex: "none", maxWidth: "100%", overflowX: "auto", display: "flex", flexDirection: "column", gap: "10px" }}>
-          <div aria-hidden="true" style={{ position: "relative", width: "720px", height: "760px", overflow: "hidden", borderRadius: "10px", border: `1px solid ${v.frameBorder}`, background: "#0B0C10" }}>
+      <main className="m-main" style={{ flex: "1", width: "100%", maxWidth: "1240px", boxSizing: "border-box", margin: "0 auto", padding: "32px 32px 80px", display: "flex", flexWrap: "wrap", gap: mobile ? "16px" : "24px", alignItems: "flex-start" }}>
+        <div style={{ flex: "none", maxWidth: "100%", overflowX: mobile ? "visible" : "auto", display: "flex", flexDirection: "column", gap: "10px" }}>
+          <div aria-hidden="true" style={{ position: "relative", width: `${BW}px`, height: `${BH}px`, overflow: "hidden", borderRadius: "10px", border: `1px solid ${v.frameBorder}`, background: "#0B0C10", boxSizing: "content-box" }}>
+            <div style={{ position: "absolute", left: "0", top: "0", width: "720px", height: "760px", overflow: "hidden", transformOrigin: "0 0", transform: k < 1 ? `scale(${k})` : undefined }}>
             <div style={{ position: "absolute", left: "0", top: "0", width: "720px", height: `${v.courseH}px`, transformOrigin: "0 0", transform: `translate(${v.camX}px, ${v.camY}px) scale(${v.camZ})` }}>
               {(v.bands as any[]).map((b: any, i_b: number) => (
                 <Fragment key={i_b}>
@@ -119,12 +128,13 @@ export default function RouletteRaceView({ v }: { v: any }) {
                 </Fragment>
               ))}
             </div>
+            </div>
             {' '}
             <div style={{ position: "absolute", inset: "0", pointerEvents: "none", background: `radial-gradient(ellipse at 50% 50%, rgba(11, 12, 16, 0) 42%, rgba(11, 12, 16, ${v.vignette}) 100%)` }}></div>
             {' '}
             {v.camOn ? (
               <>
-                <div style={{ position: "absolute", left: "14px", top: "14px", display: "inline-flex", alignItems: "center", gap: "8px", padding: "6px 14px 6px 8px", borderRadius: "16px", background: "rgba(16, 18, 24, 0.88)", border: "1px solid #4A5062", fontSize: "14px", lineHeight: "1.3", pointerEvents: "none" }}>
+                <div style={{ position: "absolute", left: mobile ? "8px" : "14px", top: mobile ? "8px" : "14px", display: "inline-flex", alignItems: "center", gap: "8px", padding: mobile ? "3px 10px 3px 5px" : "6px 14px 6px 8px", borderRadius: "16px", background: "rgba(16, 18, 24, 0.88)", border: "1px solid #4A5062", fontSize: mobile ? "12px" : "14px", lineHeight: "1.3", pointerEvents: "none" }}>
                   <span style={{ width: "16px", height: "16px", borderRadius: "50%", background: v.camBall }}></span>
                   {' '}
                   <span style={{ fontWeight: "700", color: v.camColor }}>{v.camName}</span>
@@ -134,10 +144,10 @@ export default function RouletteRaceView({ v }: { v: any }) {
               </>
             ) : null}
             {' '}
-            <div aria-live="off" style={{ position: "absolute", left: "14px", bottom: "14px", display: "flex", flexDirection: "column", alignItems: "flex-start", gap: "6px", pointerEvents: "none" }}>
+            <div aria-live="off" style={{ position: "absolute", left: mobile ? "8px" : "14px", bottom: mobile ? "8px" : "14px", display: "flex", flexDirection: "column", alignItems: "flex-start", gap: "6px", pointerEvents: "none" }}>
               {(v.skillLog as any[]).map((g: any, i_g: number) => (
                 <Fragment key={i_g}>
-                  <div style={{ opacity: g.o, transform: `translateY(${g.y}px)`, display: "inline-flex", alignItems: "center", gap: "8px", padding: "6px 14px 6px 8px", borderRadius: "16px", background: g.bg, border: `1px solid ${g.c}`, fontSize: "14px", lineHeight: "1.3", whiteSpace: "nowrap", boxShadow: "0 4px 14px rgba(0, 0, 0, 0.4)" }}>
+                  <div style={{ opacity: g.o, transform: `translateY(${g.y}px)`, display: "inline-flex", alignItems: "center", gap: "8px", padding: "6px 14px 6px 8px", borderRadius: "16px", background: g.bg, border: `1px solid ${g.c}`, fontSize: mobile ? "12px" : "14px", lineHeight: "1.3", whiteSpace: "nowrap", boxShadow: "0 4px 14px rgba(0, 0, 0, 0.4)" }}>
                     <span style={{ flex: "none", width: "14px", height: "14px", borderRadius: "50%", background: g.ball, boxShadow: `0 0 6px ${g.oc}` }}></span>
                     <strong style={{ color: "#EDE6D6" }}>{g.name}</strong>
                     <span style={{ color: g.c, fontWeight: "800" }}>{g.skill}</span>
@@ -149,8 +159,8 @@ export default function RouletteRaceView({ v }: { v: any }) {
             {' '}
             {v.slowOn ? (
               <>
-                <div style={{ position: "absolute", left: "0", right: "0", top: "18px", display: "flex", justifyContent: "center", pointerEvents: "none", opacity: v.slowO }}>
-                  <span style={{ display: "inline-flex", alignItems: "center", gap: "10px", padding: "6px 16px", borderRadius: "18px", background: "rgba(16, 18, 24, 0.85)", border: "1px solid #F2B84B", color: "#F2B84B", fontWeight: "800", fontSize: "15px", letterSpacing: "0.08em" }}>
+                <div style={{ position: "absolute", left: "0", right: "0", top: mobile ? "40px" : "18px", display: "flex", justifyContent: "center", pointerEvents: "none", opacity: v.slowO }}>
+                  <span style={{ display: "inline-flex", alignItems: "center", gap: "10px", padding: "6px 16px", borderRadius: "18px", background: "rgba(16, 18, 24, 0.85)", border: "1px solid #F2B84B", color: "#F2B84B", fontWeight: "800", fontSize: mobile ? "12px" : "15px", letterSpacing: "0.08em" }}>
                     {"슬로 모션 · "}{v.slowWhat}
                     <span style={{ fontSize: "13px", fontWeight: "700", color: "#EDE6D6", fontVariantNumeric: "tabular-nums" }}>×{v.speedText}</span>
                   </span>
@@ -160,11 +170,11 @@ export default function RouletteRaceView({ v }: { v: any }) {
             {' '}
             {v.calcOn ? (
               <>
-                <div style={{ position: "absolute", inset: "0", background: "rgba(11, 12, 16, 0.82)", display: "flex", alignItems: "center", justifyContent: "center", padding: "24px" }}>
-                  <div role="status" style={{ width: "100%", maxWidth: "400px", boxSizing: "border-box", background: "#1A1D26", border: "1px solid #4A5062", borderRadius: "12px", padding: "28px", display: "flex", flexDirection: "column", gap: "12px", textAlign: "center" }}>
+                <div style={{ position: "absolute", inset: "0", background: "rgba(11, 12, 16, 0.82)", display: "flex", alignItems: "center", justifyContent: "center", padding: ovPad }}>
+                  <div role="status" style={{ width: "100%", maxWidth: "400px", boxSizing: "border-box", background: "#1A1D26", border: "1px solid #4A5062", borderRadius: "12px", padding: cardPad, display: "flex", flexDirection: "column", gap: mobile ? "8px" : "12px", textAlign: "center" }}>
                     <p style={{ margin: "0", fontSize: "13px", letterSpacing: "0.2em", fontWeight: "700", color: "#8FA8FF" }}>{v.calcHead}</p>
                     {' '}
-                    <p style={{ margin: "0", fontFamily: 'var(--font)', fontWeight: "900", fontSize: "22px", lineHeight: "1.35" }}>{v.calcTitle}</p>
+                    <p style={{ margin: "0", fontFamily: 'var(--font)', fontWeight: "900", fontSize: mobile ? "18px" : "22px", lineHeight: "1.35" }}>{v.calcTitle}</p>
                     {' '}
                     <div style={{ height: "6px", borderRadius: "3px", background: "#2A2E3A", overflow: "hidden" }}>
                       <div style={{ height: "100%", width: `${v.calcPct}%`, background: "#8FA8FF" }}></div>
@@ -178,11 +188,11 @@ export default function RouletteRaceView({ v }: { v: any }) {
             {' '}
             {v.readyOn ? (
               <>
-                <div style={{ position: "absolute", inset: "0", background: "rgba(11, 12, 16, 0.7)", display: "flex", alignItems: "center", justifyContent: "center", padding: "24px" }}>
-                  <div role="status" style={{ width: "100%", maxWidth: "400px", boxSizing: "border-box", background: "#1A1D26", border: "1px solid #4FC1A6", borderRadius: "12px", padding: "28px", display: "flex", flexDirection: "column", alignItems: "center", gap: "8px", textAlign: "center" }}>
+                <div style={{ position: "absolute", inset: "0", background: "rgba(11, 12, 16, 0.7)", display: "flex", alignItems: "center", justifyContent: "center", padding: ovPad }}>
+                  <div role="status" style={{ width: "100%", maxWidth: "400px", boxSizing: "border-box", background: "#1A1D26", border: "1px solid #4FC1A6", borderRadius: "12px", padding: cardPad, display: "flex", flexDirection: "column", alignItems: "center", gap: mobile ? "4px" : "8px", textAlign: "center" }}>
                     <p style={{ margin: "0", fontSize: "13px", letterSpacing: "0.2em", fontWeight: "700", color: "#4FC1A6" }}>{v.readyHead}</p>
                     {' '}
-                    <p style={{ margin: "0", fontFamily: 'var(--font)', fontWeight: "900", fontSize: "64px", lineHeight: "1.1", fontVariantNumeric: "tabular-nums" }}>{v.countText}</p>
+                    <p style={{ margin: "0", fontFamily: 'var(--font)', fontWeight: "900", fontSize: mobile ? "44px" : "64px", lineHeight: "1.1", fontVariantNumeric: "tabular-nums" }}>{v.countText}</p>
                     {' '}
                     <p style={{ margin: "0", fontSize: "14px", color: "#B9B3A5" }}>{v.readyText}</p>
                     {' '}
@@ -194,13 +204,13 @@ export default function RouletteRaceView({ v }: { v: any }) {
             {' '}
             {v.hasWinner ? (
               <>
-                <div style={{ position: "absolute", inset: "0", background: "rgba(11, 12, 16, 0.8)", display: "flex", alignItems: "center", justifyContent: "center", padding: "24px" }}>
-                  <div style={{ width: "100%", maxWidth: "380px", boxSizing: "border-box", background: "#1A1D26", border: "1px solid #F2B84B", borderRadius: "12px", padding: "32px 28px", display: "flex", flexDirection: "column", alignItems: "center", gap: "10px", textAlign: "center" }}>
-                    <span style={{ width: "56px", height: "56px", borderRadius: "50%", background: v.winnerColor, boxShadow: "0 0 0 4px rgba(237, 230, 214, 0.15)" }}></span>
+                <div style={{ position: "absolute", inset: "0", background: "rgba(11, 12, 16, 0.8)", display: "flex", alignItems: "center", justifyContent: "center", padding: ovPad }}>
+                  <div style={{ width: "100%", maxWidth: "380px", boxSizing: "border-box", background: "#1A1D26", border: "1px solid #F2B84B", borderRadius: "12px", padding: mobile ? "18px 16px" : "32px 28px", display: "flex", flexDirection: "column", alignItems: "center", gap: mobile ? "4px" : "10px", textAlign: "center" }}>
+                    <span style={{ width: mobile ? "40px" : "56px", height: mobile ? "40px" : "56px", borderRadius: "50%", background: v.winnerColor, boxShadow: "0 0 0 4px rgba(237, 230, 214, 0.15)" }}></span>
                     {' '}
                     <p style={{ margin: "6px 0 0", fontSize: "13px", letterSpacing: "0.2em", color: "#F2B84B", fontWeight: "700" }}>{v.ruleText}{" · "}{v.winTime}초</p>
                     {' '}
-                    <p style={{ margin: "0", fontFamily: 'var(--font)', fontWeight: "900", fontSize: "32px", lineHeight: "1.25" }}>{v.winnerName}</p>
+                    <p style={{ margin: "0", fontFamily: 'var(--font)', fontWeight: "900", fontSize: mobile ? "24px" : "32px", lineHeight: "1.25", wordBreak: "break-all" }}>{v.winnerName}</p>
                     {' '}
                     <p style={{ margin: "0", color: "#B9B3A5" }}>{v.prizeName} 당첨</p>
                     {' '}
@@ -219,8 +229,8 @@ export default function RouletteRaceView({ v }: { v: any }) {
           {' '}
           {v.replay ? (
             <>
-              <div style={{ width: "720px", display: "flex", flexDirection: "column", gap: "6px" }}>
-                <div onClick={v.seek} title="눌러서 원하는 지점으로 이동" style={{ position: "relative", height: "14px", borderRadius: "7px", background: "#1A1D26", border: "1px solid #2A2E3A", overflow: "hidden", cursor: "pointer" }}>
+              <div style={{ width: `${BW}px`, maxWidth: "100%", display: "flex", flexDirection: "column", gap: "6px" }}>
+                <div onClick={v.seek} title="눌러서 원하는 지점으로 이동" style={{ position: "relative", height: mobile ? "20px" : "14px", borderRadius: "7px", background: "#1A1D26", border: "1px solid #2A2E3A", overflow: "hidden", cursor: "pointer" }}>
                   <div style={{ position: "absolute", left: `${v.slowL}%`, top: "0", width: `${v.slowW}%`, height: "100%", background: "rgba(242, 184, 75, 0.25)" }}></div>
                   {' '}
                   <div style={{ position: "absolute", left: "0", top: "0", width: `${v.playPct}%`, height: "100%", background: "#B9B3A5", opacity: "0.55" }}></div>
@@ -238,16 +248,16 @@ export default function RouletteRaceView({ v }: { v: any }) {
           ) : null}
         </div>
         {' '}
-        <div style={{ flex: "1 1 340px", minWidth: "0", display: "flex", flexDirection: "column", gap: "20px" }}>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: "8px" }}>
+        <div style={{ flex: "1 1 340px", minWidth: "0", display: "flex", flexDirection: "column", gap: mobile ? "14px" : "20px" }}>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: "8px", order: mobile ? -1 : undefined }}>
             <div style={{ background: "#1A1D26", border: "1px solid #2A2E3A", borderRadius: "8px", padding: "12px 14px" }}>
               <div style={{ fontSize: "12px", color: "#8F8A7E" }}>경과</div>
-              <div style={{ fontFamily: 'var(--font)', fontSize: "22px", fontWeight: "700", fontVariantNumeric: "tabular-nums" }}>{v.elapsed}초</div>
+              <div style={{ fontFamily: 'var(--font)', fontSize: mobile ? "18px" : "22px", fontWeight: "700", fontVariantNumeric: "tabular-nums" }}>{v.elapsed}초</div>
             </div>
             {' '}
             <div style={{ background: "#1A1D26", border: "1px solid #2A2E3A", borderRadius: "8px", padding: "12px 14px" }}>
               <div style={{ fontSize: "12px", color: "#8F8A7E" }}>골인</div>
-              <div style={{ fontFamily: 'var(--font)', fontSize: "22px", fontWeight: "700" }}>
+              <div style={{ fontFamily: 'var(--font)', fontSize: mobile ? "18px" : "22px", fontWeight: "700" }}>
                 {v.doneCount}
                 <span style={{ fontSize: "14px", color: "#8F8A7E" }}>{" / "}{v.allCount}</span>
               </div>
@@ -255,7 +265,7 @@ export default function RouletteRaceView({ v }: { v: any }) {
             {' '}
             <div style={{ background: "#1A1D26", border: "1px solid #F2B84B", borderRadius: "8px", padding: "12px 14px" }}>
               <div style={{ fontSize: "12px", color: "#8F8A7E" }}>내 구슬</div>
-              <div style={{ fontFamily: 'var(--font)', fontSize: "22px", fontWeight: "700", color: "#F2B84B" }}>{v.myAlive}</div>
+              <div style={{ fontFamily: 'var(--font)', fontSize: mobile ? "18px" : "22px", fontWeight: "700", color: "#F2B84B" }}>{v.myAlive}</div>
             </div>
           </div>
           {' '}
@@ -279,7 +289,7 @@ export default function RouletteRaceView({ v }: { v: any }) {
             </dl>
           </section>
           {' '}
-          <div role="group" aria-label="화면 따라가기" style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", border: "1px solid #4A5062", borderRadius: "6px", overflow: "hidden" }}>
+          <div role="group" aria-label="화면 따라가기" style={{ order: mobile ? -2 : undefined, display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", border: "1px solid #4A5062", borderRadius: "6px", overflow: "hidden" }}>
             {(v.follows as any[]).map((f: any, i_f: number) => (
               <Fragment key={i_f}>
                 <button type="button" aria-pressed={f.on} onClick={f.pick} style={{ minHeight: "44px", border: "0", background: f.bg, color: f.fg, fontWeight: "700", fontSize: "14px", cursor: "pointer" }}>{f.label}</button>
@@ -316,7 +326,7 @@ export default function RouletteRaceView({ v }: { v: any }) {
             <h2 id="lead-title" style={{ margin: "0", fontFamily: 'var(--font)', fontSize: "20px", borderBottom: "2px solid #EDE6D6", paddingBottom: "8px" }}>구슬 현황</h2>
             {' '}
             <div style={{ display: "flex", gap: "16px", alignItems: "flex-start" }}>
-              <div aria-hidden="true" style={{ flex: "none", position: "relative", width: "72px", height: `${v.miniH}px`, borderRadius: "6px", border: "1px solid #2A2E3A", background: "#0B0C10", overflow: "hidden" }}>
+              <div aria-hidden="true" style={{ display: mobile ? "none" : "block", flex: "none", position: "relative", width: "72px", height: `${v.miniH}px`, borderRadius: "6px", border: "1px solid #2A2E3A", background: "#0B0C10", overflow: "hidden" }}>
                 {(v.miniBands as any[]).map((b: any, i_b: number) => (
                   <Fragment key={i_b}>
                     <div style={{ position: "absolute", left: "0", top: `${b.t}px`, width: "72px", height: `${b.h}px`, background: b.bg }}></div>

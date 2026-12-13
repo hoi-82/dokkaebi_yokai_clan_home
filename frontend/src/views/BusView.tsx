@@ -3,15 +3,17 @@
 import { Fragment } from 'react';
 import Footer from '../components/Footer';
 import Header from '../components/Header';
+import { useMobile } from '../lib/useMobile';
 
 export default function BusView({ v }: { v: any }) {
+  const mobile = useMobile();
   return (
     <div style={{ minHeight: "100vh", background: "#101218", color: "#EDE6D6", fontFamily: 'var(--font)', fontSize: "16px", lineHeight: "1.6", display: "flex", flexDirection: "column" }}>
       <Header active="레이드 버스" role={v.role} />
       {' '}
       <section style={{ borderBottom: "1px solid #2A2E3A" }}>
-        <div style={{ maxWidth: "1240px", margin: "0 auto", padding: "56px 32px 32px", display: "flex", flexDirection: "column", gap: "10px" }}>
-          <p style={{ margin: "0", fontSize: "13px", letterSpacing: "0.3em", color: "#F2B84B", fontWeight: "700" }}>RAID BUS</p>
+        <div className="m-head" style={{ maxWidth: "1240px", margin: "0 auto", padding: "56px 32px 32px", display: "flex", flexDirection: "column", gap: "10px" }}>
+          <p className="eb" style={{ margin: "0", fontSize: "13px", letterSpacing: "0.3em", color: "#F2B84B", fontWeight: "700" }}>RAID BUS</p>
           {' '}
           <h1 style={{ margin: "0", fontWeight: "900", fontSize: "44px", lineHeight: "1.2" }}>레이드 버스</h1>
           {' '}
@@ -21,10 +23,10 @@ export default function BusView({ v }: { v: any }) {
             인 문파원이 먼저 탑승 신청을 올리고, 기사가 신청 목록에서 인원을 뽑아 출발합니다. 운행이 끝나면 기사가 보상 화면을 올려 정산해요.
           </p>
           {' '}
-          <ol style={{ listStyle: "none", margin: "12px 0 0", padding: "0", display: "flex", flexWrap: "wrap", gap: "8px" }}>
+          <ol className={mobile ? "hs" : undefined} style={{ listStyle: "none", margin: mobile ? "8px -20px 0" : "12px 0 0", padding: mobile ? "0 20px" : "0", display: "flex", flexWrap: mobile ? "nowrap" : "wrap", overflowX: mobile ? "auto" : undefined, gap: "8px" }}>
             {(v.steps as any[]).map((s: any, i_s: number) => (
               <Fragment key={i_s}>
-                <li style={{ display: "inline-flex", alignItems: "center", gap: "10px", padding: "8px 14px 8px 8px", borderRadius: "999px", background: "#1A1D26", border: "1px solid #2A2E3A", fontSize: "14px" }}>
+                <li style={{ flex: "none", whiteSpace: "nowrap", display: "inline-flex", alignItems: "center", gap: mobile ? "8px" : "10px", padding: mobile ? "6px 12px 6px 6px" : "8px 14px 8px 8px", borderRadius: "999px", background: "#1A1D26", border: "1px solid #2A2E3A", fontSize: "14px" }}>
                   <span style={{ width: "24px", height: "24px", borderRadius: "50%", background: "#F2B84B", color: "#101218", fontSize: "13px", fontWeight: "900", display: "inline-flex", alignItems: "center", justifyContent: "center" }}>{s.n}</span>
                   <span>
                     <strong>{s.t}</strong>
@@ -38,14 +40,14 @@ export default function BusView({ v }: { v: any }) {
         </div>
       </section>
       {' '}
-      <main style={{ flex: "1", width: "100%", maxWidth: "1240px", boxSizing: "border-box", margin: "0 auto", padding: "40px 32px 96px" }}>
-        <div style={{ display: "flex", flexWrap: "wrap", gap: "40px", alignItems: "flex-start" }}>
-          <div style={{ flex: "999 1 680px", minWidth: "0", display: "flex", flexDirection: "column", gap: "48px" }}>
+      <main className="m-main" style={{ flex: "1", width: "100%", maxWidth: "1240px", boxSizing: "border-box", margin: "0 auto", padding: "40px 32px 96px" }}>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: mobile ? "16px" : "40px", alignItems: "flex-start" }}>
+          <div style={{ flex: "999 1 680px", minWidth: "0", display: "flex", flexDirection: "column", gap: mobile ? "36px" : "48px" }}>
             <section aria-labelledby="q-title">
               <div style={{ display: "flex", flexWrap: "wrap", gap: "12px", justifyContent: "space-between", alignItems: "center", borderBottom: "2px solid #EDE6D6", paddingBottom: "12px" }}>
-                <h2 id="q-title" style={{ margin: "0", fontSize: "26px" }}>
+                <h2 id="q-title" style={{ margin: "0", fontSize: mobile ? "20px" : "26px" }}>
                   {"탑승 신청 목록 "}
-                  <span style={{ fontSize: "16px", fontWeight: "500", color: "#8F8A7E" }}>{"대기 "}{v.queueCount}명</span>
+                  <span style={{ fontSize: mobile ? "14px" : "16px", fontWeight: "500", color: "#8F8A7E" }}>{"대기 "}{v.queueCount}명</span>
                 </h2>
                 {' '}
                 <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "8px" }}>
@@ -68,7 +70,7 @@ export default function BusView({ v }: { v: any }) {
               {' '}
               {v.canBus ? (
                 <>
-                  <p style={{ margin: "12px 0 0", fontSize: "14px", color: "#B9B3A5" }}>
+                  <p style={{ margin: "12px 0 0", fontSize: mobile ? "13px" : "14px", color: "#B9B3A5" }}>
                     {"레이드는 기사 포함 "}
                     <strong style={{ color: "#EDE6D6" }}>{v.party}명</strong>
                     {"이라 탑승객은 같은 레이드 신청에서 최대 "}
@@ -78,7 +80,36 @@ export default function BusView({ v }: { v: any }) {
                 </>
               ) : null}
               {' '}
-              <div style={{ overflowX: "auto" }}>
+              {mobile ? (
+                <ul style={{ listStyle: "none", margin: "12px 0 0", padding: "0", display: "flex", flexDirection: "column", gap: "8px" }}>
+                  {(v.queue as any[]).map((q: any, i_q: number) => (
+                    <li key={i_q} style={{ display: "flex", gap: "12px", alignItems: "flex-start", padding: "12px 14px", background: q.sel ? "#232016" : "#1A1D26", border: `1px solid ${q.sel ? "#F2B84B" : "#2A2E3A"}`, borderRadius: "10px", opacity: q.lock ? 0.55 : 1 }}>
+                      {v.canBus ? (
+                        <label style={{ flex: "none", width: "28px", height: "44px", display: "flex", alignItems: "center", justifyContent: "center", margin: "-6px 0 -6px -4px" }}>
+                          <input type="checkbox" checked={q.sel} disabled={q.lock} onChange={q.toggle} aria-label={`${q.name} 태우기`} style={{ width: "22px", height: "22px", accentColor: "#F2B84B", cursor: q.cursor }} />
+                        </label>
+                      ) : null}
+                      <div style={{ flex: "1", minWidth: "0", display: "flex", flexDirection: "column", gap: "2px" }}>
+                        <div style={{ display: "flex", alignItems: "center", gap: "6px", flexWrap: "wrap" }}>
+                          <strong style={{ fontSize: "15px" }}>{q.name}</strong>
+                          {q.mine ? <span style={{ fontSize: "12px", fontWeight: "700", color: "#101218", background: "#F2B84B", borderRadius: "999px", padding: "0 8px" }}>나</span> : null}
+                          <span style={{ fontSize: "13px", color: "#B9B3A5" }}>{q.raid}</span>
+                        </div>
+                        <div style={{ fontSize: "13px", color: "#8F8A7E" }}>{"전투력 "}{q.power}{q.when ? ` · ${q.when}` : ""}</div>
+                        <div style={{ display: "flex", alignItems: "center", gap: "6px", flexWrap: "wrap", fontSize: "13px" }}>
+                          <span style={{ color: "#8F8A7E" }}>남은 횟수</span>
+                          <span style={{ fontWeight: "700", color: q.leftColor }}>{q.leftText}</span>
+                          {q.isEtc ? <span style={{ fontSize: "11px", fontWeight: "700", color: "#101218", background: "#F2B84B", borderRadius: "999px", padding: "0 6px" }}>예외</span> : null}
+                          <span style={{ color: "#8F8A7E" }}>{" · "}{q.at}</span>
+                        </div>
+                        {q.isEtc ? <div style={{ fontSize: "12px", color: "#B9B3A5" }}>{"사유: "}{q.reason}</div> : null}
+                      </div>
+                      {v.canBus ? <button type="button" onClick={q.proof} style={{ flex: "none", minHeight: "36px", padding: "0 10px", background: "transparent", border: "1px solid #4A5062", borderRadius: "6px", color: "#B9B3A5", fontSize: "12px", cursor: "pointer" }}>보기</button> : null}
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+              <div style={{ overflowX: "auto", display: mobile ? "none" : "block" }}>
                 <table className="qt" style={{ marginTop: "8px" }}>
                   <thead>
                     <tr>
@@ -155,18 +186,18 @@ export default function BusView({ v }: { v: any }) {
               {' '}
               {v.canBus ? (
                 <>
-                  <div style={{ display: "flex", flexWrap: "wrap", gap: "12px 20px", alignItems: "center", justifyContent: "space-between", marginTop: "16px", padding: "14px 18px", borderRadius: "10px", background: "#1A1D26", border: `1px solid ${v.selRing}` }}>
-                    <div style={{ fontSize: "14px", color: "#B9B3A5" }}>
+                  <div style={mobile ? { position: "sticky", bottom: "0", zIndex: 20, margin: "16px -20px 0", padding: "10px 20px calc(10px + env(safe-area-inset-bottom))", background: "rgba(16,18,24,0.96)", borderTop: `1px solid ${v.selRing}`, display: "flex", flexDirection: "column", gap: "8px" } : { display: "flex", flexWrap: "wrap", gap: "12px 20px", alignItems: "center", justifyContent: "space-between", marginTop: "16px", padding: "14px 18px", borderRadius: "10px", background: "#1A1D26", border: `1px solid ${v.selRing}` }}>
+                    <div style={{ fontSize: mobile ? "13px" : "14px", color: "#B9B3A5" }}>
                       {"탑승객 "}
-                      <strong style={{ fontSize: "20px", color: v.selColor }}>{v.selCount}</strong>
+                      <strong style={{ fontSize: mobile ? "17px" : "20px", color: v.selColor }}>{v.selCount}</strong>
                       {" / "}{v.seats}{"명 "}
                       <span style={{ marginLeft: "8px" }}>{v.selHint}</span>
                     </div>
                     {' '}
                     <div style={{ display: "flex", gap: "8px" }}>
-                      <button type="button" onClick={v.clearSel} className="ob" style={{ minHeight: "44px" }}>선택 해제</button>
+                      <button type="button" onClick={v.clearSel} className="ob" style={{ minHeight: "44px", flex: "none" }}>{mobile ? "해제" : "선택 해제"}</button>
                       {' '}
-                      <button type="button" onClick={v.openDepart} disabled={v.departOff} style={{ minHeight: "44px", padding: "0 22px", border: "0", borderRadius: "6px", fontWeight: "700", fontSize: "15px", cursor: v.departCursor, background: v.departBg, color: v.departFg }}>{"선택한 "}{v.selCount}명 태우고 출발</button>
+                      <button type="button" onClick={v.openDepart} disabled={v.departOff} style={{ flex: mobile ? "1" : undefined, minHeight: "44px", padding: "0 22px", border: "0", borderRadius: "6px", fontWeight: "700", fontSize: "15px", cursor: v.departCursor, background: v.departBg, color: v.departFg }}>{"선택한 "}{v.selCount}명 태우고 출발</button>
                     </div>
                   </div>
                 </>
@@ -175,21 +206,21 @@ export default function BusView({ v }: { v: any }) {
             {' '}
             <section aria-labelledby="run-title">
               <div style={{ borderBottom: "2px solid #EDE6D6", paddingBottom: "12px" }}>
-                <h2 id="run-title" style={{ margin: "0", fontSize: "26px" }}>
+                <h2 id="run-title" style={{ margin: "0", fontSize: mobile ? "20px" : "26px" }}>
                   {"운행 중 "}
-                  <span style={{ fontSize: "16px", fontWeight: "500", color: "#8F8A7E" }}>{v.runCount}대 · 끝나면 기사가 정산</span>
+                  <span style={{ fontSize: mobile ? "13px" : "16px", fontWeight: "500", color: "#8F8A7E" }}>{v.runCount}대 · 끝나면 기사가 정산</span>
                 </h2>
               </div>
               {' '}
               {(v.runs as any[]).map((r: any, i_r: number) => (
                 <Fragment key={i_r}>
-                  <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "16px 24px", padding: "18px 0", borderBottom: "1px solid #2A2E3A" }}>
-                    <div style={{ flex: "none", width: "104px" }}>
+                  <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: mobile ? "10px 12px" : "16px 24px", padding: mobile ? "14px 0" : "18px 0", borderBottom: "1px solid #2A2E3A" }}>
+                    <div style={{ flex: "none", width: mobile ? "76px" : "104px" }}>
                       <div style={{ fontSize: "13px", color: "#8F8A7E" }}>{r.day}{" 출발"}</div>
-                      <div style={{ fontSize: "22px", fontWeight: "700" }}>{r.time}</div>
+                      <div style={{ fontSize: mobile ? "18px" : "22px", fontWeight: "700" }}>{r.time}</div>
                     </div>
                     {' '}
-                    <div style={{ flex: "1 1 260px", minWidth: "0" }}>
+                    <div style={{ flex: mobile ? "1 1 160px" : "1 1 260px", minWidth: "0" }}>
                       <div style={{ fontWeight: "700" }}>
                         {r.raid}{" "}
                         <span style={{ fontSize: "13px", fontWeight: "500", color: "#8F8A7E" }}>{"· 기사 "}{r.driver}</span>
@@ -208,13 +239,13 @@ export default function BusView({ v }: { v: any }) {
                     {' '}
                     {r.canSettle ? (
                       <>
-                        <button type="button" onClick={r.cancel} style={{ flex: "none", minHeight: "44px", padding: "0 16px", background: "transparent", border: "1px solid #6A2E28", borderRadius: "6px", color: "#E2604E", fontWeight: "700", fontSize: "14px", cursor: "pointer" }}>출발 취소</button>
+                        <button type="button" onClick={r.cancel} style={{ flex: mobile ? "1" : "none", minHeight: "44px", padding: "0 16px", background: "transparent", border: "1px solid #6A2E28", borderRadius: "6px", color: "#E2604E", fontWeight: "700", fontSize: "14px", cursor: "pointer" }}>출발 취소</button>
                       </>
                     ) : null}
                     {' '}
                     {r.canSettle ? (
                       <>
-                        <button type="button" onClick={r.settle} style={{ flex: "none", minHeight: "44px", padding: "0 20px", border: "0", borderRadius: "6px", background: "#F2B84B", color: "#101218", fontWeight: "700", fontSize: "14px", cursor: "pointer" }}>정산하기</button>
+                        <button type="button" onClick={r.settle} style={{ flex: mobile ? "1" : "none", minHeight: "44px", padding: "0 20px", border: "0", borderRadius: "6px", background: "#F2B84B", color: "#101218", fontWeight: "700", fontSize: "14px", cursor: "pointer" }}>정산하기</button>
                       </>
                     ) : null}
                     {' '}
@@ -235,12 +266,12 @@ export default function BusView({ v }: { v: any }) {
             </section>
             {' '}
             <section aria-labelledby="done-title">
-              <div style={{ borderBottom: "2px solid #EDE6D6", paddingBottom: "12px" }}><h2 id="done-title" style={{ margin: "0", fontSize: "22px" }}>최근 정산</h2></div>
+              <div style={{ borderBottom: "2px solid #EDE6D6", paddingBottom: "12px" }}><h2 id="done-title" style={{ margin: "0", fontSize: mobile ? "18px" : "22px" }}>최근 정산</h2></div>
               {' '}
               {(v.done as any[]).map((d: any, i_d: number) => (
                 <Fragment key={i_d}>
                   <div style={{ display: "flex", flexWrap: "wrap", gap: "8px 20px", alignItems: "baseline", padding: "14px 0", borderBottom: "1px solid #2A2E3A", fontSize: "14px" }}>
-                    <span style={{ flex: "none", width: "104px", color: "#8F8A7E" }}>{d.day}{" "}{d.time}</span>
+                    <span style={{ flex: "none", width: mobile ? "100%" : "104px", fontSize: mobile ? "12px" : undefined, color: "#8F8A7E" }}>{d.day}{" "}{d.time}</span>
                     {' '}
                     <span style={{ flex: "1 1 240px", minWidth: "0" }}>
                       <strong>{d.raid}</strong>
@@ -261,18 +292,18 @@ export default function BusView({ v }: { v: any }) {
             </section>
           </div>
           {' '}
-          <aside style={{ flex: "1 1 320px", minWidth: "0", display: "flex", flexDirection: "column", gap: "16px" }}>
-            <div style={{ background: "#1A1D26", border: "1px solid #2A2E3A", borderRadius: "8px", padding: "24px" }}>
-              <div style={{ fontSize: "14px", color: "#8F8A7E" }}>{v.myName} 님의 포인트</div>
+          <aside style={{ flex: "1 1 320px", minWidth: "0", display: mobile ? "contents" : "flex", flexDirection: "column", gap: "16px" }}>
+            <div style={{ background: "#1A1D26", border: "1px solid #2A2E3A", borderRadius: "8px", padding: mobile ? "12px 14px" : "24px", order: mobile ? -2 : undefined, flex: mobile ? "1 1 100%" : undefined, boxSizing: "border-box", display: mobile ? "grid" : "block", gridTemplateColumns: mobile ? "1fr auto" : undefined, alignItems: "center", columnGap: "12px" }}>
+              <div style={{ fontSize: mobile ? "13px" : "14px", color: "#8F8A7E" }}>{v.myName} 님의 포인트</div>
               {' '}
-              <div style={{ fontSize: "48px", fontWeight: "900", color: "#F2B84B", lineHeight: "1.2" }}>{v.myPoints}P</div>
+              <div style={{ fontSize: mobile ? "24px" : "48px", fontWeight: "900", color: "#F2B84B", lineHeight: "1.2", gridRow: mobile ? "1 / span 2" : undefined, gridColumn: mobile ? "2" : undefined }}>{v.myPoints}P</div>
               {' '}
-              <div style={{ fontSize: "14px", color: "#B9B3A5" }}>탑승은 1회 10P · 정산할 때 차감돼요.</div>
+              <div style={{ fontSize: mobile ? "12px" : "14px", color: "#B9B3A5" }}>탑승은 1회 10P · 정산할 때 차감돼요.</div>
             </div>
             {' '}
             {v.loggedIn ? (
               <>
-                <div style={{ background: "#1A1D26", border: `1px solid ${v.myRing}`, borderRadius: "8px", padding: "24px", display: "flex", flexDirection: "column", gap: "10px" }}>
+                <div style={{ background: "#1A1D26", border: `1px solid ${v.myRing}`, borderRadius: "8px", padding: mobile ? "14px" : "24px", display: "flex", flexDirection: "column", gap: mobile ? "8px" : "10px", order: mobile ? -1 : undefined, flex: mobile ? "1 1 100%" : undefined, boxSizing: "border-box" }}>
                   <h3 style={{ margin: "0", fontSize: "16px" }}>내 탑승 신청</h3>
                   {' '}
                   {v.myWaiting ? (
@@ -307,14 +338,14 @@ export default function BusView({ v }: { v: any }) {
                     <>
                       <p style={{ margin: "0", fontSize: "14px", color: "#B9B3A5" }}>신청한 버스가 없어요.</p>
                       {' '}
-                      <button type="button" onClick={v.openApply} disabled={v.applyOff} style={{ alignSelf: "flex-start", minHeight: "44px", padding: "0 18px", border: "0", borderRadius: "6px", fontWeight: "700", cursor: "pointer", background: v.applyBg, color: v.applyFg }}>탑승 신청</button>
+                      <button type="button" onClick={v.openApply} disabled={v.applyOff} style={{ alignSelf: mobile ? "stretch" : "flex-start", minHeight: "44px", padding: "0 18px", border: "0", borderRadius: "6px", fontWeight: "700", cursor: "pointer", background: v.applyBg, color: v.applyFg }}>탑승 신청</button>
                     </>
                   ) : null}
                 </div>
               </>
             ) : null}
             {' '}
-            <div style={{ background: "#1A1D26", border: "1px solid #2A2E3A", borderRadius: "8px", padding: "24px" }}>
+            <div style={{ background: "#1A1D26", border: "1px solid #2A2E3A", borderRadius: "8px", padding: mobile ? "14px" : "24px", flex: mobile ? "1 1 100%" : undefined, boxSizing: "border-box", marginTop: mobile ? "20px" : undefined }}>
               <h3 style={{ margin: "0 0 8px", fontSize: "16px" }}>포인트 내역</h3>
               {' '}
               {(v.log as any[]).map((l: any, i_l: number) => (

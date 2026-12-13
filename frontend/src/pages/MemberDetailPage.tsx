@@ -209,6 +209,8 @@ export default function MemberDetailPage() {
   const firstName = nicknames.length ? nicknames[nicknames.length - 1].old : d.nickname;
   const subline = ['가입 ' + (ymd(d.joinedAt) || '—'), nicknames.length ? '이전 닉네임 ' + nicknames.map((n: any) => n.old).join(', ') : null].filter(Boolean).join(' · ');
 
+  // 모바일에서 400px 위치 맞추기 판을 줄여 보여 주므로, 끄는 거리도 같은 비율로 되돌린다
+  const stageScale = typeof window === 'undefined' ? 1 : Math.min(1, (window.innerWidth - 34) / 400);
   const v = {
     role, denied: false, allowed: true, name: d.nickname, roleLabel: d.roleLabel, roleColor: RANK_COLOR[d.roleLabel] ?? '#B9B3A5', subline,
     rankText: d.powerRank ? `${d.powerRank}위` : '—', points: pt(d.points), nowPower: fmt(d.power),
@@ -226,12 +228,12 @@ export default function MemberDetailPage() {
     openCrop: () => { setCropOpen(true); setDraft(saved); setDraftBase(draftBase ?? saved); },
     closeCrop: () => { setCropOpen(false); setDraft(null); setDrag(null); setDraftFile(null); },
     saveCrop, draftSrc: draftFile || d.charImage ? dr.src : null, stageImg: place(dr, 320, 40), prevBig: place(dr, 132, 0), prevSmall: place(dr, 48, 0),
-    stageCursor: drag ? 'grabbing' : 'grab', zoomVal: dr.s, zoomText: '×' + dr.s.toFixed(1),
+    stageCursor: drag ? 'grabbing' : 'grab', stageScale, zoomVal: dr.s, zoomText: '×' + dr.s.toFixed(1),
     zoomIn: () => zoomTo(dr.s + 0.5), zoomOut: () => zoomTo(dr.s - 0.5), zoomSet: (e: any) => zoomTo(parseFloat(e.target.value)),
     nudgeUp: () => nudge(0, -2), nudgeDown: () => nudge(0, 2), nudgeLeft: () => nudge(-2, 0), nudgeRight: () => nudge(2, 0),
     nudgeKey: (e: any) => { const m = ({ ArrowUp: [0, -2], ArrowDown: [0, 2], ArrowLeft: [-2, 0], ArrowRight: [2, 0] } as any)[e.key]; if (m) { e.preventDefault(); nudge(m[0] * (e.shiftKey ? 5 : 1), m[1] * (e.shiftKey ? 5 : 1)); } },
     dragStart: (e: any) => { e.currentTarget.setPointerCapture?.(e.pointerId); setDrag({ px: e.clientX, py: e.clientY, x0: dr.x, y0: dr.y }); },
-    dragMove: (e: any) => { if (!drag) return; patch({ x: drag.x0 + Math.round(e.clientX - drag.px), y: drag.y0 + Math.round(e.clientY - drag.py) }); },
+    dragMove: (e: any) => { if (!drag) return; patch({ x: drag.x0 + Math.round((e.clientX - drag.px) / stageScale), y: drag.y0 + Math.round((e.clientY - drag.py) / stageScale) }); },
     dragEnd: () => drag && setDrag(null),
     fileOver: (e: any) => e.preventDefault(), fileDrop: (e: any) => { e.preventDefault(); loadChar(e.dataTransfer.files[0]); },
     filePick: (e: any) => loadChar(e.target.files[0]),

@@ -4,15 +4,24 @@ import { Fragment } from 'react';
 import { Link } from 'react-router-dom';
 import Footer from '../components/Footer';
 import Header from '../components/Header';
+import { useMobile } from '../lib/useMobile';
+
+// 모바일에서는 가벼운 작업(문파원 관리 · 가입 신청 · 포인트 조정)을 앞에 두고, 나머지는 PC 권장 표시
+const M_FIRST = ['문파원 관리', '가입 신청', '포인트 조정'];
+const josa = (w: string) => { const c = w.charCodeAt(w.length - 1) - 0xac00; return c >= 0 && c <= 11171 && c % 28 ? '은' : '는'; };
 
 export default function AdminView({ v }: { v: any }) {
+  const mobile = useMobile();
+  const tabList: any[] = mobile ? [...(v.tabs as any[])].sort((a, b) => { const ia = M_FIRST.indexOf(a.label), ib = M_FIRST.indexOf(b.label); return (ia < 0 ? 9 : ia) - (ib < 0 ? 9 : ib); }) : v.tabs;
+  const curTab = (v.tabs as any[]).find((t) => t.selected === 'true')?.label ?? '';
+  const pcOnly = mobile && curTab && !M_FIRST.includes(curTab);
   return (
     <div style={{ minHeight: "100vh", background: "#101218", color: "#EDE6D6", fontFamily: 'var(--font)', fontSize: "16px", lineHeight: "1.6", display: "flex", flexDirection: "column" }}>
       <Header active="관리" role={v.role} />
       {' '}
       <section style={{ borderBottom: "1px solid #2A2E3A" }}>
-        <div style={{ maxWidth: "1240px", margin: "0 auto", padding: "56px 32px 40px", display: "flex", flexDirection: "column", gap: "10px" }}>
-          <p style={{ margin: "0", fontSize: "13px", letterSpacing: "0.3em", color: "#F2B84B", fontWeight: "700" }}>ADMIN · 문주 · 부문주 · 관리자</p>
+        <div className="m-head" style={{ maxWidth: "1240px", margin: "0 auto", padding: "56px 32px 40px", display: "flex", flexDirection: "column", gap: "10px" }}>
+          <p className="eb" style={{ margin: "0", fontSize: "13px", letterSpacing: "0.3em", color: "#F2B84B", fontWeight: "700" }}>ADMIN · 문주 · 부문주 · 관리자</p>
           {' '}
           <h1 style={{ margin: "0", fontFamily: 'var(--font)', fontWeight: "900", fontSize: "44px", lineHeight: "1.2" }}>문파 관리</h1>
           {' '}
@@ -20,7 +29,7 @@ export default function AdminView({ v }: { v: any }) {
         </div>
       </section>
       {' '}
-      <main style={{ flex: "1", width: "100%", maxWidth: "1240px", boxSizing: "border-box", margin: "0 auto", padding: "48px 32px 96px" }}>
+      <main className="m-main" style={{ flex: "1", width: "100%", maxWidth: "1240px", boxSizing: "border-box", margin: "0 auto", padding: "48px 32px 96px" }}>
         {v.denied ? (
           <>
             <div style={{ maxWidth: "520px", margin: "40px auto", textAlign: "center", background: "#1A1D26", border: "1px solid #2A2E3A", borderRadius: "12px", padding: "48px 32px" }}>
@@ -37,16 +46,22 @@ export default function AdminView({ v }: { v: any }) {
         {v.isAdmin ? (
           <>
             {v.dbUsage ? <p style={{ margin: "0 0 12px", fontSize: "13px", textAlign: "right", color: v.dbUsage.color }}>{v.dbUsage.text}</p> : null}
-            <div role="tablist" aria-label="관리 메뉴" style={{ display: "flex", flexWrap: "wrap", gap: "8px", borderBottom: "1px solid #2A2E3A", marginBottom: "32px" }}>
-              {(v.tabs as any[]).map((t: any, i_t: number) => (
+            <div role="tablist" aria-label="관리 메뉴" className={mobile ? "hs" : undefined} style={{ display: "flex", flexWrap: mobile ? "nowrap" : "wrap", overflowX: mobile ? "auto" : undefined, gap: mobile ? "0" : "8px", borderBottom: "1px solid #2A2E3A", marginBottom: mobile ? "16px" : "32px", marginLeft: mobile ? "-20px" : undefined, marginRight: mobile ? "-20px" : undefined, padding: mobile ? "0 8px" : undefined }}>
+              {tabList.map((t: any, i_t: number) => (
                 <Fragment key={i_t}>
-                  <button type="button" role="tab" aria-selected={t.selected} onClick={t.pick} style={{ minHeight: "52px", padding: "0 24px", marginBottom: "-1px", background: "transparent", border: "0", borderBottom: `3px solid ${t.line}`, color: t.fg, fontSize: "17px", fontWeight: t.weight, cursor: "pointer" }}>
+                  <button type="button" role="tab" aria-selected={t.selected} onClick={t.pick} style={{ flex: "none", whiteSpace: "nowrap", minHeight: mobile ? "48px" : "52px", padding: mobile ? "0 12px" : "0 24px", marginBottom: "-1px", background: "transparent", border: "0", borderBottom: `3px solid ${t.line}`, color: t.fg, fontSize: mobile ? "15px" : "17px", fontWeight: t.weight, cursor: "pointer" }}>
                     {t.label}{" "}
+                    {mobile && !M_FIRST.includes(t.label) ? <span style={{ fontSize: "10px", fontWeight: 700, padding: "0 4px", borderRadius: "3px", border: "1px solid #4A5062", color: "#8F8A7E", verticalAlign: "2px" }}>PC</span> : null}
                     <span style={{ fontSize: "13px", color: "#F2B84B" }}>{t.badge}</span>
                   </button>
                 </Fragment>
               ))}
             </div>
+            {pcOnly ? (
+              <p role="note" style={{ margin: "0 0 16px", padding: "10px 14px", borderRadius: "8px", background: "#1A1D26", border: "1px solid #4A5062", fontSize: "13px", color: "#B9B3A5" }}>
+                {curTab}{josa(curTab)} PC에서 쓰기 좋아요. 표가 넓어서 옆으로 밀어 봐야 해요.
+              </p>
+            ) : null}
             {' '}
             {v.tabApply ? (
               <>
@@ -54,7 +69,7 @@ export default function AdminView({ v }: { v: any }) {
                   {v.appsEmpty ? <p style={{ margin: "0", padding: "40px 0", textAlign: "center", color: "#8F8A7E" }}>대기 중인 가입 신청이 없습니다.</p> : null}
                   {(v.apps as any[]).map((a: any, i_a: number) => (
                     <Fragment key={i_a}>
-                      <div style={{ background: "#1A1D26", border: "1px solid #2A2E3A", borderRadius: "8px", padding: "20px 24px", display: "flex", flexWrap: "wrap", gap: "16px 32px", alignItems: "center" }}>
+                      <div style={{ background: "#1A1D26", border: "1px solid #2A2E3A", borderRadius: "8px", padding: mobile ? "14px" : "20px 24px", display: "flex", flexWrap: "wrap", gap: mobile ? "10px 16px" : "16px 32px", alignItems: "center" }}>
                         <div style={{ flex: "1 1 260px", minWidth: "0", display: "flex", alignItems: "center", gap: "14px" }}>
                           <span aria-hidden="true" style={{ flex: "none", width: "44px", height: "44px", borderRadius: "50%", background: "#5865F2", color: "#FFFFFF", display: "flex", alignItems: "center", justifyContent: "center" }}>
                             <svg width="22" height="17" viewBox="0 0 127.14 96.36" aria-hidden="true" fill="currentColor" style={{ flex: "none" }}>
@@ -63,9 +78,9 @@ export default function AdminView({ v }: { v: any }) {
                           </span>
                           {' '}
                           <div style={{ minWidth: "0" }}>
-                            <div style={{ fontFamily: 'var(--font)', fontSize: "20px", fontWeight: "700" }}>{a.name}</div>
+                            <div style={{ fontFamily: 'var(--font)', fontSize: mobile ? "17px" : "20px", fontWeight: "700" }}>{a.name}</div>
                             {' '}
-                            <div style={{ fontSize: "14px", color: "#8F8A7E" }}>{"디스코드 "}{a.discord}{" · 신청 "}{a.date}</div>
+                            <div style={{ fontSize: mobile ? "12px" : "14px", color: "#8F8A7E" }}>{"디스코드 "}{a.discord}{" · 신청 "}{a.date}</div>
                           </div>
                         </div>
                         {' '}
@@ -79,12 +94,12 @@ export default function AdminView({ v }: { v: any }) {
                           {a.times}{" · "}{a.msg}
                         </div>
                         {' '}
-                        <div style={{ flex: "none", display: "flex", gap: "8px", alignItems: "center" }}>
+                        <div style={{ flex: mobile ? "1 1 100%" : "none", display: "flex", gap: "8px", alignItems: "center" }}>
                           {a.pending ? (
                             <>
-                              <button type="button" onClick={a.reject} style={{ minHeight: "44px", padding: "0 16px", background: "transparent", border: "1px solid #E2604E", borderRadius: "6px", color: "#E2604E", fontWeight: "700", cursor: "pointer" }}>거절</button>
+                              <button type="button" onClick={a.reject} style={{ flex: mobile ? "1" : undefined, minHeight: "44px", padding: "0 16px", background: "transparent", border: "1px solid #E2604E", borderRadius: "6px", color: "#E2604E", fontWeight: "700", cursor: "pointer" }}>거절</button>
                               {' '}
-                              <button type="button" onClick={a.approve} style={{ minHeight: "44px", padding: "0 20px", background: "#F2B84B", border: "0", borderRadius: "6px", color: "#101218", fontWeight: "700", cursor: "pointer" }}>승인</button>
+                              <button type="button" onClick={a.approve} style={{ flex: mobile ? "2" : undefined, minHeight: "44px", padding: "0 20px", background: "#F2B84B", border: "0", borderRadius: "6px", color: "#101218", fontWeight: "700", cursor: "pointer" }}>승인</button>
                             </>
                           ) : null}
                           {' '}
@@ -827,15 +842,15 @@ export default function AdminView({ v }: { v: any }) {
             {v.tabRole ? (
               <>
                 <div style={{ display: "flex", flexWrap: "wrap", gap: "12px 24px", alignItems: "center", justifyContent: "space-between", marginBottom: "16px" }}>
-                  <p style={{ margin: "0", color: "#B9B3A5" }}>
+                  <p style={{ margin: "0", color: "#B9B3A5", fontSize: mobile ? "13px" : undefined }}>
                     {"문파원 "}
                     <strong style={{ color: "#EDE6D6" }}>{v.memberCount}명</strong>
                     {" · 권한을 바꾸거나, 탈퇴한 문파원의 기록을 삭제합니다."}
                   </p>
                   {' '}
-                  <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
-                    <label htmlFor="mq" style={{ fontSize: "14px", color: "#8F8A7E" }}>검색</label>
-                    <input id="mq" type="search" placeholder="닉네임" value={v.mq} onChange={v.setMq} style={{ width: "200px", height: "40px", boxSizing: "border-box", padding: "0 12px", background: "#1A1D26", border: "1px solid #4A5062", borderRadius: "6px", color: "#EDE6D6" }} />
+                  <div style={{ display: "flex", gap: "8px", alignItems: "center", width: mobile ? "100%" : undefined }}>
+                    <label htmlFor="mq" style={{ fontSize: "14px", color: "#8F8A7E", flex: "none" }}>검색</label>
+                    <input id="mq" type="search" placeholder="닉네임" value={v.mq} onChange={v.setMq} style={{ width: mobile ? "auto" : "200px", flex: mobile ? "1" : undefined, minWidth: "0", fontSize: mobile ? "16px" : undefined, height: mobile ? "44px" : "40px", boxSizing: "border-box", padding: "0 12px", background: "#1A1D26", border: "1px solid #4A5062", borderRadius: "6px", color: "#EDE6D6" }} />
                   </div>
                 </div>
                 {' '}
@@ -848,7 +863,31 @@ export default function AdminView({ v }: { v: any }) {
                   </>
                 ) : null}
                 {' '}
-                <div style={{ overflowX: "auto" }}>
+                {mobile ? (
+                  <ul style={{ listStyle: "none", margin: "0", padding: "0", display: "flex", flexDirection: "column", gap: "8px" }}>
+                    {(v.members as any[]).map((m: any, i_m: number) => {
+                      const cur = (m.opts as any[]).find((o) => o.on === 'true');
+                      return (
+                        <li key={i_m} style={{ background: "#1A1D26", border: "1px solid #2A2E3A", borderRadius: "10px", padding: "12px 14px", display: "flex", flexDirection: "column", gap: "10px" }}>
+                          <div style={{ display: "flex", justifyContent: "space-between", gap: "12px", alignItems: "flex-start" }}>
+                            <div style={{ minWidth: "0" }}>
+                              <div style={{ fontWeight: "700", fontSize: "16px" }}>{m.name}</div>
+                              <div style={{ fontSize: "12px", color: "#8F8A7E" }}>{"가입 "}{m.joined}{" · 전투력 "}{m.power}</div>
+                            </div>
+                            <span style={{ flex: "none", fontWeight: "700", color: "#F2B84B" }}>{m.points}P</span>
+                          </div>
+                          <div style={{ display: "flex", gap: "8px" }}>
+                            <select aria-label={`${m.name} 권한`} value={cur?.label ?? ''} onChange={(e) => (m.opts as any[]).find((o) => o.label === e.target.value)?.pick()} style={{ flex: "1", minWidth: "0", height: "44px", padding: "0 10px", background: "#101218", border: `1px solid ${cur?.border ?? "#4A5062"}`, borderRadius: "6px", color: cur?.bg && cur.bg !== "transparent" ? cur.bg : "#EDE6D6", fontSize: "15px", fontWeight: 700 }}>
+                              {(m.opts as any[]).map((o: any) => <option key={o.label} value={o.label}>{o.label}</option>)}
+                            </select>
+                            <button type="button" onClick={m.del} disabled={m.delOff} title={m.delTip} aria-label={`${m.name} 삭제`} style={{ flex: "none", minHeight: "44px", padding: "0 14px", borderRadius: "6px", fontSize: "14px", fontWeight: "700", background: "transparent", border: `1px solid ${m.delBorder}`, color: m.delFg, cursor: m.delCursor }}>삭제</button>
+                          </div>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                ) : null}
+                <div style={{ overflowX: "auto", display: mobile ? "none" : "block" }}>
                   <table className="at">
                     <thead>
                       <tr>
@@ -897,8 +936,8 @@ export default function AdminView({ v }: { v: any }) {
                 {' '}
                 {v.delOpen ? (
                   <>
-                    <div style={{ position: "fixed", inset: "0", zIndex: "60", background: "rgba(6,7,10,0.78)", display: "flex", alignItems: "flex-start", justifyContent: "center", padding: "96px 24px 24px", boxSizing: "border-box" }}>
-                      <form role="alertdialog" aria-modal="true" aria-labelledby="del-title" aria-describedby="del-desc" onSubmit={v.delConfirm} style={{ width: "100%", maxWidth: "520px", maxHeight: "calc(100vh - 120px)", overflowY: "auto", boxSizing: "border-box", background: "#1A1D26", border: "1px solid #6A2E28", borderRadius: "12px", padding: "28px 32px", boxShadow: "0 24px 64px rgba(0,0,0,0.55)", display: "flex", flexDirection: "column", gap: "16px" }}>
+                    <div style={{ position: "fixed", inset: "0", zIndex: "60", background: "rgba(6,7,10,0.78)", display: "flex", alignItems: mobile ? "flex-end" : "flex-start", justifyContent: "center", padding: mobile ? "0" : "96px 24px 24px", boxSizing: "border-box" }}>
+                      <form role="alertdialog" aria-modal="true" aria-labelledby="del-title" aria-describedby="del-desc" onSubmit={v.delConfirm} style={{ width: "100%", maxWidth: mobile ? "none" : "520px", maxHeight: mobile ? "92vh" : "calc(100vh - 120px)", overflowY: "auto", boxSizing: "border-box", background: "#1A1D26", border: "1px solid #6A2E28", borderRadius: mobile ? "16px 16px 0 0" : "12px", padding: mobile ? "20px" : "28px 32px", boxShadow: "0 24px 64px rgba(0,0,0,0.55)", display: "flex", flexDirection: "column", gap: "16px" }}>
                         <div style={{ display: "flex", gap: "14px", alignItems: "flex-start" }}>
                           <span aria-hidden="true" style={{ flex: "none", width: "44px", height: "44px", borderRadius: "50%", background: "#3A1F1C", display: "flex", alignItems: "center", justifyContent: "center" }}>
                             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#E2604E" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -908,7 +947,7 @@ export default function AdminView({ v }: { v: any }) {
                           </span>
                           {' '}
                           <div>
-                            <h2 id="del-title" style={{ margin: "0", fontSize: "22px", lineHeight: "1.35" }}>{v.delTarget.name}{" 문파원을 삭제할까요?"}</h2>
+                            <h2 id="del-title" style={{ margin: "0", fontSize: mobile ? "18px" : "22px", lineHeight: "1.35" }}>{v.delTarget.name}{" 문파원을 삭제할까요?"}</h2>
                             {' '}
                             <p id="del-desc" style={{ margin: "4px 0 0", fontSize: "14px", color: "#B9B3A5" }}>
                               {"탈퇴한 문파원의 기록을 "}
@@ -1365,8 +1404,8 @@ export default function AdminView({ v }: { v: any }) {
             {' '}
             {v.tabPoint ? (
               <>
-                <div style={{ display: "flex", flexWrap: "wrap", gap: "40px", alignItems: "flex-start" }}>
-                  <form style={{ flex: "1 1 360px", background: "#1A1D26", border: "1px solid #2A2E3A", borderRadius: "8px", padding: "24px", display: "flex", flexDirection: "column", gap: "16px" }}>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: mobile ? "28px" : "40px", alignItems: "flex-start" }}>
+                  <form style={{ flex: "1 1 360px", minWidth: "0", boxSizing: "border-box", background: "#1A1D26", border: "1px solid #2A2E3A", borderRadius: "8px", padding: mobile ? "16px" : "24px", display: "flex", flexDirection: "column", gap: "16px" }}>
                     <h2 style={{ margin: "0", fontFamily: 'var(--font)', fontSize: "22px" }}>포인트 수동 조정</h2>
                     {' '}
                     <label style={{ display: "flex", flexDirection: "column", gap: "6px", fontSize: "14px", color: "#B9B3A5" }}>
@@ -1378,7 +1417,7 @@ export default function AdminView({ v }: { v: any }) {
                     </label>
                     {' '}
                     <div style={{ display: "flex", gap: "12px" }}>
-                      <label style={{ display: "flex", flexDirection: "column", gap: "6px", fontSize: "14px", color: "#B9B3A5", flex: "0 0 120px" }}>
+                      <label style={{ display: "flex", flexDirection: "column", gap: "6px", fontSize: "14px", color: "#B9B3A5", flex: mobile ? "0 0 108px" : "0 0 120px" }}>
                         구분
                         <select value={v.pf.sign} onChange={(e) => v.setPf("sign", e.target.value)} style={{ height: "44px", boxSizing: "border-box", padding: "0 12px", background: "#101218", border: "1px solid #4A5062", borderRadius: "6px", color: "#EDE6D6" }}>
                           <option value="+">지급 (+)</option>
@@ -1386,9 +1425,9 @@ export default function AdminView({ v }: { v: any }) {
                         </select>
                       </label>
                       {' '}
-                      <label style={{ display: "flex", flexDirection: "column", gap: "6px", fontSize: "14px", color: "#B9B3A5", flex: "1" }}>
+                      <label style={{ display: "flex", flexDirection: "column", gap: "6px", fontSize: "14px", color: "#B9B3A5", flex: "1", minWidth: "0" }}>
                         포인트
-                        <input type="number" min="0.01" step="0.01" value={v.pf.amount} onChange={(e) => v.setPf("amount", e.target.value)} inputMode="decimal" style={{ height: "44px", boxSizing: "border-box", padding: "0 12px", background: "#101218", border: "1px solid #4A5062", borderRadius: "6px", color: "#EDE6D6" }} />
+                        <input type="number" min="0.01" step="0.01" value={v.pf.amount} onChange={(e) => v.setPf("amount", e.target.value)} inputMode="decimal" style={{ width: "100%", height: "44px", boxSizing: "border-box", padding: "0 12px", background: "#101218", border: "1px solid #4A5062", borderRadius: "6px", color: "#EDE6D6" }} />
                       </label>
                     </div>
                     {' '}
@@ -1406,14 +1445,14 @@ export default function AdminView({ v }: { v: any }) {
                     {' '}
                     {(v.plog as any[]).map((l: any, i_l: number) => (
                       <Fragment key={i_l}>
-                        <div style={{ display: "flex", gap: "16px", alignItems: "baseline", padding: "12px 0", borderBottom: "1px solid #2A2E3A", fontSize: "14px" }}>
-                          <span style={{ flex: "none", width: "48px", color: "#8F8A7E" }}>{l.date}</span>
+                        <div style={{ display: "flex", flexWrap: mobile ? "wrap" : "nowrap", gap: mobile ? "2px 10px" : "16px", alignItems: "baseline", padding: "12px 0", borderBottom: "1px solid #2A2E3A", fontSize: mobile ? "13px" : "14px" }}>
+                          <span style={{ flex: "none", width: mobile ? "40px" : "48px", color: "#8F8A7E" }}>{l.date}</span>
                           {' '}
-                          <span style={{ flex: "none", width: "96px", fontWeight: "700" }}>{l.who}</span>
+                          <span style={{ flex: "none", width: mobile ? "72px" : "96px", fontWeight: "700", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{l.who}</span>
                           {' '}
-                          <span style={{ flex: "1", minWidth: "0", color: "#B9B3A5" }}>{l.text}</span>
+                          <span style={{ flex: "1", minWidth: mobile ? "120px" : "0", color: "#B9B3A5" }}>{l.text}</span>
                           {' '}
-                          <span style={{ flex: "none", width: "64px", textAlign: "right", fontWeight: "700", color: l.color }}>{l.delta}</span>
+                          <span style={{ flex: "none", width: mobile ? "auto" : "64px", textAlign: "right", fontWeight: "700", color: l.color }}>{l.delta}</span>
                         </div>
                       </Fragment>
                     ))}

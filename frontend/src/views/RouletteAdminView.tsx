@@ -4,14 +4,16 @@ import { Fragment } from 'react';
 import { Link } from 'react-router-dom';
 import Footer from '../components/Footer';
 import Header from '../components/Header';
+import { useMobile } from '../lib/useMobile';
 
 export default function RouletteAdminView({ v }: { v: any }) {
+  const mobile = useMobile();
   return (
     <div style={{ minHeight: "100vh", background: "#101218", color: "#EDE6D6", fontFamily: 'var(--font)', fontSize: "16px", lineHeight: "1.6", display: "flex", flexDirection: "column" }}>
       <Header active="관리" role={v.role} />
       {' '}
       <section style={{ borderBottom: "1px solid #2A2E3A" }}>
-        <div style={{ maxWidth: "1240px", margin: "0 auto", padding: "40px 32px 32px", display: "flex", flexDirection: "column", gap: "8px" }}>
+        <div className="m-head" style={{ maxWidth: "1240px", margin: "0 auto", padding: "40px 32px 32px", display: "flex", flexDirection: "column", gap: "8px" }}>
           <nav aria-label="위치" style={{ fontSize: "14px", color: "#8F8A7E" }}>
             <Link to="/admin" style={{ color: "#B9B3A5" }}>관리</Link>
             {" › 놀이터"}
@@ -23,8 +25,13 @@ export default function RouletteAdminView({ v }: { v: any }) {
         </div>
       </section>
       {' '}
-      <main style={{ flex: "1", width: "100%", maxWidth: "1240px", boxSizing: "border-box", margin: "0 auto", padding: "40px 32px 96px", display: "flex", flexDirection: "column", gap: "64px" }}>
-        <div style={{ display: "flex", flexWrap: "wrap", gap: "32px", alignItems: "flex-start" }}>
+      <main className="m-main" style={{ flex: "1", width: "100%", maxWidth: "1240px", boxSizing: "border-box", margin: "0 auto", padding: "40px 32px 96px", display: "flex", flexDirection: "column", gap: mobile ? "24px" : "64px" }}>
+        {mobile ? (
+          <p role="note" style={{ margin: "0", padding: "12px 14px", borderRadius: "8px", background: "#1A1D26", border: "1px solid #4A5062", fontSize: "13px", color: "#B9B3A5" }}>
+            회차 만들기 · 고치기는 PC에서 쓰기 좋아요. 여기서는 지급 완료 표시, 회차 취소, 레이스 보기를 할 수 있어요.
+          </p>
+        ) : null}
+        <div style={{ display: mobile ? "none" : "flex", flexWrap: "wrap", gap: "32px", alignItems: "flex-start" }}>
           <form aria-labelledby="new-title" style={{ flex: "999 1 560px", minWidth: "0", boxSizing: "border-box", background: "#1A1D26", border: "1px solid #2A2E3A", borderRadius: "10px", padding: "32px", display: "flex", flexDirection: "column", gap: "22px" }}>
             <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "baseline", gap: "8px" }}>
               <h2 id="new-title" style={{ margin: "0", fontFamily: 'var(--font)', fontSize: "24px" }}>{v.formTitle}</h2>
@@ -277,9 +284,34 @@ export default function RouletteAdminView({ v }: { v: any }) {
         </div>
         {' '}
         <section aria-labelledby="list-title" style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
-          <h2 id="list-title" style={{ margin: "0", fontFamily: 'var(--font)', fontSize: "28px", borderBottom: "2px solid #EDE6D6", paddingBottom: "12px" }}>회차 목록</h2>
+          <h2 id="list-title" style={{ margin: "0", fontFamily: 'var(--font)', fontSize: mobile ? "20px" : "28px", borderBottom: "2px solid #EDE6D6", paddingBottom: "12px" }}>회차 목록</h2>
           {' '}
-          <div style={{ overflowX: "auto" }}>
+          {mobile ? (
+            <ul style={{ listStyle: "none", margin: "4px 0 0", padding: "0", display: "flex", flexDirection: "column", gap: "8px" }}>
+              {(v.rounds as any[]).map((r: any, i_r: number) => {
+                const acts = (r.actions as any[]).filter((a) => a.label !== '고치기');
+                return (
+                  <li key={i_r} style={{ background: "#1A1D26", border: "1px solid #2A2E3A", borderRadius: "10px", padding: "14px", display: "flex", flexDirection: "column", gap: "8px" }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+                      <strong style={{ fontSize: "16px" }}>{r.no}</strong>
+                      <span style={{ fontSize: "12px", fontWeight: "700", padding: "1px 10px", borderRadius: "10px", color: r.sfg, background: r.sbg }}>{r.status}</span>
+                      <span style={{ marginLeft: "auto", fontSize: "13px", color: r.payColor }}>{r.pay}</span>
+                    </div>
+                    <div style={{ fontSize: "14px" }}>{r.prize}</div>
+                    <div style={{ fontSize: "13px", color: "#8F8A7E" }}>{"추첨 "}{r.when}{" · "}{r.people}{"명 · 구슬 "}{r.orbs}개{r.winner !== "—" ? <>{" · 당첨 "}<strong style={{ color: "#F2B84B" }}>{r.winner}</strong></> : null}</div>
+                    {acts.length ? (
+                      <div style={{ display: "flex", flexWrap: "wrap", gap: "6px", marginTop: "2px" }}>
+                        {acts.map((a: any, i_a: number) => (
+                          <button key={i_a} type="button" onClick={a.act} style={{ flex: "1 1 auto", minHeight: "44px", padding: "0 12px", borderRadius: "6px", border: `1px solid ${a.border}`, background: "transparent", color: a.color, fontSize: "14px", cursor: "pointer", whiteSpace: "nowrap" }}>{a.label}</button>
+                        ))}
+                      </div>
+                    ) : null}
+                  </li>
+                );
+              })}
+            </ul>
+          ) : null}
+          <div style={{ overflowX: "auto", display: mobile ? "none" : "block" }}>
             <table className="at">
               <thead>
                 <tr>

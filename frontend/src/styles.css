@@ -37,3 +37,24 @@ input[type=range],input[type=checkbox],input[type=radio]{accent-color:#F2B84B}
 .ft{display:flex;flex-direction:column;gap:6px}.ft label,.ft .lb{font-size:14px;color:#B9B3A5;font-weight:500}
 .in{height:44px;box-sizing:border-box;padding:0 12px;background:#101218;border:1px solid #4A5062;border-radius:6px;color:#EDE6D6;width:100%}
 .at{border-collapse:separate;border-spacing:0;width:100%}.at th,.at td{border-bottom:1px solid #2A2E3A;padding:12px 10px;text-align:left;vertical-align:middle}.at thead th{border-bottom:2px solid #EDE6D6;font-size:13px;color:#8F8A7E;font-weight:500}
+/* 모바일 (640px 이하). 화면이 인라인 스타일이라 덮을 때 !important 를 쓴다 */
+.hs{scrollbar-width:none}.hs::-webkit-scrollbar{display:none}
+@media (max-width:640px){
+  html,body{overflow-x:hidden}
+  .m-pad{padding-left:20px!important;padding-right:20px!important}
+  .m-foot{padding:20px!important;font-size:12px!important}
+  /* 팝업은 아래에서 올라오는 시트로 */
+  .ov{padding:0!important;align-items:flex-end!important}
+  .dlg{max-width:none!important;max-height:92vh!important;border-radius:16px 16px 0 0!important;padding:20px!important;border-width:1px 0 0!important;gap:16px!important}
+}
+@media (max-width:640px){
+  .m-head{padding:20px 20px 16px!important;gap:6px!important}
+  .m-head h1{font-size:24px!important}
+  .m-head p{font-size:13px!important}
+  .m-head .eb{display:none!important}
+  .m-main{padding:20px 20px 48px!important}
+}
+@media (max-width:640px){
+  .m-card{padding:18px 16px!important}
+  .m-dl{grid-template-columns:96px 1fr!important;padding:14px!important;font-size:14px!important}
+}

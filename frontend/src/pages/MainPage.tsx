@@ -6,6 +6,7 @@ import { useApi } from '../lib/useApi';
 import { fmt, hm, md, mdDow, mdDowHm, NOTICE_COLOR, pt, RANK_COLOR, todayKst } from '../lib/fmt';
 import { circ, type CharImage } from '../lib/char';
 import { SITE } from '../site';
+import { useMobile } from '../lib/useMobile';
 
 const ACCENT = '#F2B84B';
 const POP_KEY = 'yokai.popHide';
@@ -14,9 +15,15 @@ const PODIUM = [
   { order: 3, d: 132, ph: 72, medal: '#C3CBD6', nameSize: 20, ptSize: 30, ptColor: '#EDE6D6', below: 26 },
   { order: 1, d: 132, ph: 48, medal: '#C98A5A', nameSize: 20, ptSize: 30, ptColor: '#EDE6D6', below: 26 },
 ];
+const PODIUM_M = [
+  { order: 2, d: 88, ph: 64, medal: '#F2B84B', nameSize: 15, ptSize: 20, ptColor: '#F2B84B', below: 16 },
+  { order: 3, d: 72, ph: 48, medal: '#C3CBD6', nameSize: 14, ptSize: 17, ptColor: '#EDE6D6', below: 14 },
+  { order: 1, d: 72, ph: 36, medal: '#C98A5A', nameSize: 14, ptSize: 17, ptColor: '#EDE6D6', below: 14 },
+];
 
 export default function MainPage() {
   const { me } = useAuth();
+  const mobile = useMobile();
   const role = roleName(me);
   const home = useApi('/api/home');
   const buses = useApi<any>('/api/buses');
@@ -34,7 +41,7 @@ export default function MainPage() {
   const pop = curPop ? { tag: curPop.category, color: NOTICE_COLOR[curPop.category] ?? ACCENT, date: md(curPop.createdAt), title: curPop.title, body: curPop.body,
     img: curPop.images?.length ? `/api/files/${curPop.images[0]}` : null, href: `/board/${curPop.id}` } : { tag: '', color: ACCENT, date: '', title: '', body: '', img: null, href: '/board' };
   const mvp = (h?.mvp?.top ?? []).map((m: any, i: number) => {
-    const p = PODIUM[i];
+    const p = (mobile ? PODIUM_M : PODIUM)[i];
     const img = m.charImage ? circ(m.charImage as CharImage, p.d - 12) : null;
     return { ...p, place: m.place, name: m.name, rank: m.roleLabel, points: pt(m.points), first: i === 0, rankColor: RANK_COLOR[m.roleLabel] ?? '#B9B3A5',
       src: img?.src ?? null, inner: p.d - 12, img: img ?? { left: 0, top: 0, w: 0, h: 0 } };

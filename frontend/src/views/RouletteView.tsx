@@ -4,15 +4,17 @@ import { Fragment } from 'react';
 import { Link } from 'react-router-dom';
 import Footer from '../components/Footer';
 import Header from '../components/Header';
+import { useMobile } from '../lib/useMobile';
 
 export default function RouletteView({ v }: { v: any }) {
+  const mobile = useMobile();
   return (
     <div style={{ minHeight: "100vh", background: "#101218", color: "#EDE6D6", fontFamily: 'var(--font)', fontSize: "16px", lineHeight: "1.6", display: "flex", flexDirection: "column" }}>
       <Header active="놀이터" role={v.role} />
       {' '}
       <section style={{ borderBottom: "1px solid #2A2E3A" }}>
-        <div style={{ maxWidth: "1240px", margin: "0 auto", padding: "40px 32px 36px", display: "flex", flexWrap: "wrap", gap: "24px 48px", alignItems: "flex-end", justifyContent: "space-between" }}>
-          <div style={{ display: "flex", flexDirection: "column", gap: "10px", flex: "1 1 520px", minWidth: "0" }}>
+        <div className="m-head" style={{ maxWidth: "1240px", margin: "0 auto", padding: "40px 32px 36px", display: "flex", flexWrap: "wrap", gap: mobile ? "10px" : "24px 48px", alignItems: mobile ? "stretch" : "flex-end", justifyContent: "space-between" }}>
+          <div style={{ display: "flex", flexDirection: "column", gap: mobile ? "6px" : "10px", flex: mobile ? "1 1 100%" : "1 1 520px", minWidth: "0" }}>
             <nav aria-label="위치" style={{ fontSize: "14px", color: "#8F8A7E" }}>
               <Link to="/play" style={{ color: "#B9B3A5" }}>놀이터</Link>
               {" › 도깨비불 룰렛"}
@@ -32,34 +34,34 @@ export default function RouletteView({ v }: { v: any }) {
             </h1>
           </div>
           {' '}
-          <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: "2px" }}>
+          <div style={mobile ? { flex: "1 1 100%", display: "flex", justifyContent: "space-between", alignItems: "center", gap: "12px", padding: "10px 14px", background: "#1A1D26", border: "1px solid #2A2E3A", borderRadius: "8px" } : { display: "flex", flexDirection: "column", alignItems: "flex-end", gap: "2px" }}>
             <span style={{ fontSize: "13px", color: "#8F8A7E" }}>{v.drawText}</span>
             {' '}
-            <span style={{ fontFamily: 'var(--font)', fontWeight: "900", fontSize: "48px", lineHeight: "1.1", color: "#F2B84B", fontVariantNumeric: "tabular-nums" }}>{v.countdown}</span>
+            <span style={{ fontFamily: 'var(--font)', fontWeight: "900", fontSize: mobile ? "24px" : "48px", lineHeight: "1.1", color: "#F2B84B", fontVariantNumeric: "tabular-nums" }}>{v.countdown}</span>
           </div>
         </div>
       </section>
       {' '}
-      <main style={{ flex: "1", width: "100%", maxWidth: "1240px", boxSizing: "border-box", margin: "0 auto", padding: "40px 32px 96px", display: "flex", flexDirection: "column", gap: "72px" }}>
-        <div style={{ display: "flex", flexWrap: "wrap", gap: "32px", alignItems: "flex-start" }}>
-          <div style={{ flex: "999 1 560px", minWidth: "0", display: "flex", flexDirection: "column", gap: "40px" }}>
-            <section aria-labelledby="prize-title" style={{ display: "flex", flexWrap: "wrap", gap: "24px", background: "#1A1D26", border: "1px solid #2A2E3A", borderRadius: "10px", padding: "24px" }}>
-              {v.prizeImg ? <img src={v.prizeImg} alt={`${v.prizeName} 이미지`} style={{ flex: "0 0 200px", width: "200px", height: "200px", borderRadius: "8px", background: "#23262F", objectFit: "contain" }} /> : <div style={{ flex: "0 0 200px", width: "200px", height: "200px", borderRadius: "8px", background: "#23262F", color: "#8F8A7E", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "14px" }}>상품 이미지</div>}
+      <main className="m-main" style={{ flex: "1", width: "100%", maxWidth: "1240px", boxSizing: "border-box", margin: "0 auto", padding: "40px 32px 96px", display: "flex", flexDirection: "column", gap: mobile ? "40px" : "72px" }}>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: mobile ? "24px" : "32px", alignItems: "flex-start" }}>
+          <div style={{ flex: "999 1 560px", minWidth: "0", display: "flex", flexDirection: "column", gap: mobile ? "32px" : "40px" }}>
+            <section aria-labelledby="prize-title" style={{ display: "flex", flexWrap: mobile ? "nowrap" : "wrap", alignItems: mobile ? "flex-start" : undefined, gap: mobile ? "14px" : "24px", background: "#1A1D26", border: "1px solid #2A2E3A", borderRadius: "10px", padding: mobile ? "14px" : "24px" }}>
+              {v.prizeImg ? <img src={v.prizeImg} alt={`${v.prizeName} 이미지`} style={{ flex: mobile ? "0 0 88px" : "0 0 200px", width: mobile ? "88px" : "200px", height: mobile ? "88px" : "200px", borderRadius: "8px", background: "#23262F", objectFit: "contain" }} /> : <div style={{ flex: mobile ? "0 0 88px" : "0 0 200px", width: mobile ? "88px" : "200px", height: mobile ? "88px" : "200px", borderRadius: "8px", background: "#23262F", color: "#8F8A7E", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "14px" }}>상품 이미지</div>}
               {' '}
-              <div style={{ flex: "1 1 260px", minWidth: "0", display: "flex", flexDirection: "column", gap: "8px" }}>
-                <p style={{ margin: "0", fontSize: "13px", letterSpacing: "0.2em", color: "#F2B84B", fontWeight: "700" }}>이번 회차 상품</p>
+              <div style={{ flex: mobile ? "1" : "1 1 260px", minWidth: "0", display: "flex", flexDirection: "column", gap: mobile ? "2px" : "8px" }}>
+                <p style={{ margin: "0", fontSize: mobile ? "11px" : "13px", letterSpacing: "0.2em", color: "#F2B84B", fontWeight: "700" }}>이번 회차 상품</p>
                 {' '}
-                <h2 id="prize-title" style={{ margin: "0", fontFamily: 'var(--font)', fontSize: "28px", lineHeight: "1.3" }}>{v.prizeName}</h2>
+                <h2 id="prize-title" style={{ margin: "0", fontFamily: 'var(--font)', fontSize: mobile ? "19px" : "28px", lineHeight: "1.3", wordBreak: "keep-all" }}>{v.prizeName}</h2>
                 {' '}
-                {v.prizeDesc ? <p style={{ margin: "0", color: "#B9B3A5", whiteSpace: "pre-line" }}>{v.prizeDesc}</p> : null}
+                {v.prizeDesc ? <p style={{ margin: "0", color: "#B9B3A5", whiteSpace: "pre-line", fontSize: mobile ? "14px" : undefined }}>{v.prizeDesc}</p> : null}
                 {' '}
-                <p style={{ margin: "8px 0 0", fontSize: "14px", color: "#8F8A7E" }}>당첨자는 추첨 다음 날까지 문주 또는 부문주가 게임 안에서 전달합니다.</p>
+                <p style={{ margin: mobile ? "4px 0 0" : "8px 0 0", fontSize: mobile ? "12px" : "14px", color: "#8F8A7E" }}>당첨자는 추첨 다음 날까지 문주 또는 부문주가 게임 안에서 전달합니다.</p>
               </div>
             </section>
             {' '}
             <section aria-labelledby="ent-title" style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
               <div style={{ display: "flex", flexWrap: "wrap", gap: "8px 24px", justifyContent: "space-between", alignItems: "baseline", borderBottom: "2px solid #EDE6D6", paddingBottom: "12px" }}>
-                <h2 id="ent-title" style={{ margin: "0", fontFamily: 'var(--font)', fontSize: "28px" }}>참가자</h2>
+                <h2 id="ent-title" style={{ margin: "0", fontFamily: 'var(--font)', fontSize: mobile ? "20px" : "28px" }}>참가자</h2>
                 {' '}
                 <span style={{ fontSize: "14px", color: "#8F8A7E" }}>
                   {v.entrantCount}{"명 · 구슬 "}
@@ -68,7 +70,23 @@ export default function RouletteView({ v }: { v: any }) {
                 </span>
               </div>
               {' '}
-              <div style={{ overflowX: "auto" }}>
+              {mobile ? (
+                <ul style={{ listStyle: "none", margin: "0", padding: "0" }}>
+                  {(v.entrants as any[]).map((e: any, i_e: number) => (
+                    <li key={i_e} style={{ padding: "10px 4px", borderBottom: "1px solid #2A2E3A", background: e.rowBg, display: "flex", flexDirection: "column", gap: "6px" }}>
+                      <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                        <span aria-hidden="true" style={{ flex: "none", width: "14px", height: "14px", borderRadius: "50%", background: `radial-gradient(circle at 35% 30%, #FFF6D8 0%, ${e.c} 45%, ${e.d} 100%)`, boxShadow: `0 0 8px ${e.c}` }}></span>
+                        <strong style={{ flex: "1", minWidth: "0", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{e.name}{e.me ? <span style={{ marginLeft: "6px", fontSize: "12px", fontWeight: "700", padding: "0 8px", borderRadius: "10px", color: "#101218", background: "#F2B84B" }}>나</span> : null}</strong>
+                        <span style={{ flex: "none", fontSize: "14px" }}><strong>{e.orbs}</strong><span style={{ color: "#8F8A7E" }}>개 · </span><span style={{ color: "#B9B3A5" }}>{e.chance}%</span></span>
+                      </div>
+                      <div aria-hidden="true" style={{ height: "6px", borderRadius: "3px", background: "#2A2E3A", overflow: "hidden", marginLeft: "22px" }}>
+                        <div style={{ height: "100%", width: `${e.share}%`, background: e.c }}></div>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+              <div style={{ overflowX: "auto", display: mobile ? "none" : "block" }}>
                 <table className="rt">
                   <thead>
                     <tr>
@@ -111,9 +129,9 @@ export default function RouletteView({ v }: { v: any }) {
             </section>
           </div>
           {' '}
-          <section aria-labelledby="entry-title" style={{ flex: "1 1 360px", minWidth: "0", boxSizing: "border-box", background: "#1A1D26", border: "1px solid #F2B84B", borderRadius: "10px", padding: "28px", display: "flex", flexDirection: "column", gap: "18px" }}>
+          <section aria-labelledby="entry-title" style={{ flex: "1 1 360px", minWidth: "0", order: mobile ? -1 : undefined, boxSizing: "border-box", background: "#1A1D26", border: "1px solid #F2B84B", borderRadius: "10px", padding: mobile ? "18px" : "28px", display: "flex", flexDirection: "column", gap: mobile ? "14px" : "18px" }}>
             <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "baseline", gap: "4px 12px" }}>
-              <h2 id="entry-title" style={{ margin: "0", fontFamily: 'var(--font)', fontSize: "24px", whiteSpace: "nowrap" }}>구슬 넣기</h2>
+              <h2 id="entry-title" style={{ margin: "0", fontFamily: 'var(--font)', fontSize: mobile ? "20px" : "24px", whiteSpace: "nowrap" }}>구슬 넣기</h2>
               {' '}
               <span style={{ fontSize: "14px", color: "#8F8A7E" }}>
                 {"내 포인트 "}
@@ -209,7 +227,7 @@ export default function RouletteView({ v }: { v: any }) {
               </div>
             ) : null}
             {' '}
-            <ul style={{ margin: "0", padding: "0 0 0 18px", fontSize: "13px", color: "#8F8A7E", display: "flex", flexDirection: "column", gap: "4px" }}>
+            <ul style={{ margin: "0", padding: "0 0 0 18px", fontSize: mobile ? "12px" : "13px", color: "#8F8A7E", display: "flex", flexDirection: "column", gap: "4px" }}>
               <li>1P = 구슬 1개. 한도 없이 가진 포인트를 전부 넣을 수 있어요.</li>
               <li>구슬은 1P 단위로만 넣어요. 소수점 아래 포인트(예: 0.83P)는 그대로 남아요.</li>
               <li>마감 전까지 몇 번이든 더 넣을 수 있고, 넣은 구슬은 뺄 수 없어요.</li>
@@ -218,19 +236,19 @@ export default function RouletteView({ v }: { v: any }) {
           </section>
         </div>
         {' '}
-        <section aria-labelledby="skill-title" style={{ display: "flex", flexDirection: "column", gap: "24px" }}>
+        <section aria-labelledby="skill-title" style={{ display: "flex", flexDirection: "column", gap: mobile ? "14px" : "24px" }}>
           <div style={{ display: "flex", flexWrap: "wrap", gap: "8px 24px", justifyContent: "space-between", alignItems: "baseline", borderBottom: "2px solid #EDE6D6", paddingBottom: "12px" }}>
-            <h2 id="skill-title" style={{ margin: "0", fontFamily: 'var(--font)', fontSize: "28px" }}>구슬 스킬</h2>
+            <h2 id="skill-title" style={{ margin: "0", fontFamily: 'var(--font)', fontSize: mobile ? "20px" : "28px" }}>구슬 스킬</h2>
             {' '}
             <Link to={v.previewTo} style={{ fontSize: "14px", color: "#F2B84B", fontWeight: "700" }}>{v.previewLabel}</Link>
           </div>
           {' '}
-          <p style={{ margin: "0", maxWidth: "760px", color: "#B9B3A5" }}>{v.skillIntro} 구슬이 많을수록 내 구슬에 스킬이 걸릴 확률도 커져요.</p>
+          <p style={{ margin: "0", maxWidth: "760px", color: "#B9B3A5", fontSize: mobile ? "14px" : undefined }}>{v.skillIntro} 구슬이 많을수록 내 구슬에 스킬이 걸릴 확률도 커져요.</p>
           {' '}
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))", gap: "12px" }}>
+          <div className={mobile ? "hs" : undefined} style={mobile ? { display: "flex", gap: "10px", overflowX: "auto", margin: "0 -20px", padding: "0 20px", scrollSnapType: "x mandatory", scrollPaddingLeft: "20px" } : { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))", gap: "12px" }}>
             {(v.skills as any[]).map((k: any, i_k: number) => (
               <Fragment key={i_k}>
-                <div style={{ background: "#1A1D26", border: `1px solid ${k.border}`, borderRadius: "8px", padding: "22px", display: "flex", flexDirection: "column", gap: "10px" }}>
+                <div style={{ flex: mobile ? "0 0 200px" : undefined, scrollSnapAlign: mobile ? "start" : undefined, boxSizing: "border-box", background: "#1A1D26", border: `1px solid ${k.border}`, borderRadius: "8px", padding: mobile ? "16px" : "22px", display: "flex", flexDirection: "column", gap: mobile ? "6px" : "10px" }}>
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                     <span style={{ width: "48px", height: "48px", borderRadius: "50%", background: "#101218", border: `1px solid ${k.c}`, color: k.c, display: "flex", alignItems: "center", justifyContent: "center" }}>
                       {k.isPush ? (
@@ -279,7 +297,7 @@ export default function RouletteView({ v }: { v: any }) {
                     </span>
                   </div>
                   {' '}
-                  <span style={{ fontFamily: 'var(--font)', fontSize: "20px", fontWeight: "700" }}>{k.name}</span>
+                  <span style={{ fontFamily: 'var(--font)', fontSize: mobile ? "17px" : "20px", fontWeight: "700" }}>{k.name}</span>
                   {' '}
                   <span style={{ fontSize: "14px", color: "#B9B3A5" }}>{k.desc}</span>
                 </div>

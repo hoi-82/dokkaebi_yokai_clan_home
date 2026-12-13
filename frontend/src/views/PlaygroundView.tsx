@@ -4,16 +4,18 @@ import { Fragment } from 'react';
 import { Link } from 'react-router-dom';
 import Footer from '../components/Footer';
 import Header from '../components/Header';
+import { useMobile } from '../lib/useMobile';
 
 export default function PlaygroundView({ v }: { v: any }) {
+  const mobile = useMobile();
   return (
     <div style={{ minHeight: "100vh", background: "#101218", color: "#EDE6D6", fontFamily: 'var(--font)', fontSize: "16px", lineHeight: "1.6", display: "flex", flexDirection: "column" }}>
       <Header active="놀이터" role={v.role} />
       {' '}
       <section style={{ borderBottom: "1px solid #2A2E3A" }}>
-        <div style={{ maxWidth: "1240px", margin: "0 auto", padding: "56px 32px 40px", display: "flex", flexWrap: "wrap", gap: "24px 48px", alignItems: "flex-end", justifyContent: "space-between" }}>
-          <div style={{ display: "flex", flexDirection: "column", gap: "10px", flex: "1 1 520px", minWidth: "0" }}>
-            <p style={{ margin: "0", fontSize: "13px", letterSpacing: "0.3em", color: "#F2B84B", fontWeight: "700" }}>PLAYGROUND</p>
+        <div className="m-head" style={{ maxWidth: "1240px", margin: "0 auto", padding: "56px 32px 40px", display: "flex", flexWrap: "wrap", gap: mobile ? "10px" : "24px 48px", alignItems: "flex-end", justifyContent: "space-between" }}>
+          <div style={{ display: "flex", flexDirection: "column", gap: mobile ? "6px" : "10px", flex: mobile ? "1 1 100%" : "1 1 520px", minWidth: "0" }}>
+            <p className="eb" style={{ margin: "0", fontSize: "13px", letterSpacing: "0.3em", color: "#F2B84B", fontWeight: "700" }}>PLAYGROUND</p>
             {' '}
             <h1 style={{ margin: "0", fontFamily: 'var(--font)', fontWeight: "900", fontSize: "44px", lineHeight: "1.2" }}>놀이터</h1>
             {' '}
@@ -21,24 +23,24 @@ export default function PlaygroundView({ v }: { v: any }) {
             {' '}
             {v.isAdmin ? (
               <>
-                <div style={{ marginTop: "6px" }}>
-                  <Link to="/play/admin" style={{ display: "inline-flex", alignItems: "center", minHeight: "44px", padding: "0 18px", border: "1px solid #F2B84B", borderRadius: "6px", color: "#F2B84B", fontWeight: "700", fontSize: "14px" }}>놀이터 관리 →</Link>
+                <div style={{ marginTop: mobile ? "2px" : "6px" }}>
+                  <Link to="/play/admin" style={{ display: "inline-flex", alignItems: "center", minHeight: mobile ? "40px" : "44px", padding: "0 18px", border: "1px solid #F2B84B", borderRadius: "6px", color: "#F2B84B", fontWeight: "700", fontSize: "14px" }}>놀이터 관리 →</Link>
                 </div>
               </>
             ) : null}
           </div>
           {' '}
-          <div style={{ flex: "0 1 300px", background: "#1A1D26", border: "1px solid #2A2E3A", borderRadius: "8px", padding: "20px 24px" }}>
+          <div style={mobile ? { flex: "1 1 100%", display: "flex", justifyContent: "space-between", alignItems: "center", background: "#1A1D26", border: "1px solid #2A2E3A", borderRadius: "8px", padding: "10px 14px" } : { flex: "0 1 300px", background: "#1A1D26", border: "1px solid #2A2E3A", borderRadius: "8px", padding: "20px 24px" }}>
             <div style={{ fontSize: "13px", color: "#8F8A7E" }}>내 포인트</div>
             {' '}
-            <div style={{ fontFamily: 'var(--font)', fontSize: "34px", fontWeight: "700", color: "#F2B84B", lineHeight: "1.3" }}>{v.myPoints}P</div>
+            <div style={{ fontFamily: 'var(--font)', fontSize: mobile ? "22px" : "34px", fontWeight: "700", color: "#F2B84B", lineHeight: "1.3" }}>{v.myPoints}P</div>
           </div>
         </div>
       </section>
       {' '}
-      <main style={{ flex: "1", width: "100%", maxWidth: "1240px", boxSizing: "border-box", margin: "0 auto", padding: "48px 32px 96px", display: "flex", flexDirection: "column", gap: "64px" }}>
+      <main className="m-main" style={{ flex: "1", width: "100%", maxWidth: "1240px", boxSizing: "border-box", margin: "0 auto", padding: "48px 32px 96px", display: "flex", flexDirection: "column", gap: mobile ? "36px" : "64px" }}>
         <section aria-labelledby="rl-title" style={{ display: "flex", flexWrap: "wrap", background: "#1A1D26", border: "1px solid #2A2E3A", borderRadius: "10px", overflow: "hidden" }}>
-          <div style={{ flex: "1 1 460px", minWidth: "0", boxSizing: "border-box", padding: "40px", display: "flex", flexDirection: "column", gap: "20px" }}>
+          <div style={{ flex: "1 1 460px", minWidth: "0", boxSizing: "border-box", padding: mobile ? "20px" : "40px", display: "flex", flexDirection: "column", gap: mobile ? "14px" : "20px" }}>
             <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", alignItems: "center" }}>
               {v.hasRound ? <span style={{ fontSize: "13px", fontWeight: "700", padding: "2px 12px", borderRadius: "12px", color: "#101218", background: v.cur.statusBg }}>{v.cur.statusLabel}</span> : null}
               {' '}
@@ -46,15 +48,15 @@ export default function PlaygroundView({ v }: { v: any }) {
             </div>
             {' '}
             <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
-              <h2 id="rl-title" style={{ margin: "0", fontFamily: 'var(--font)', fontWeight: "900", fontSize: "36px", lineHeight: "1.25" }}>도깨비불 룰렛</h2>
+              <h2 id="rl-title" style={{ margin: "0", fontFamily: 'var(--font)', fontWeight: "900", fontSize: mobile ? "24px" : "36px", lineHeight: "1.25" }}>도깨비불 룰렛</h2>
               {' '}
-              <p style={{ margin: "0", color: "#B9B3A5" }}>
+              <p style={{ margin: "0", color: "#B9B3A5", fontSize: mobile ? "14px" : undefined }}>
                 가진 포인트만큼 도깨비불 구슬을 넣고, 정해진 시각에 다 함께 굴립니다. 회차마다 정한 순서(첫 번째 · N번째 · 마지막)로 골인한 구슬의 주인이 상품을 가져가요.
               </p>
             </div>
             {' '}
             {v.hasRound ? (
-              <dl style={{ margin: "0", display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: "16px", borderTop: "1px solid #2A2E3A", paddingTop: "20px" }}>
+              <dl style={{ margin: "0", display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: mobile ? "12px" : "16px", borderTop: "1px solid #2A2E3A", paddingTop: mobile ? "14px" : "20px", fontSize: mobile ? "14px" : undefined }}>
                 <div>
                   <dt style={{ fontSize: "13px", color: "#8F8A7E" }}>상품</dt>
                   <dd style={{ margin: "0", fontWeight: "700" }}>{v.cur.prizeName}</dd>
@@ -75,13 +77,14 @@ export default function PlaygroundView({ v }: { v: any }) {
             ) : (
               <p style={{ margin: "0", borderTop: "1px solid #2A2E3A", paddingTop: "20px", color: "#8F8A7E" }}>{v.emptyText}</p>
             )}
-            <div style={{ display: "flex", flexWrap: "wrap", gap: "12px", marginTop: "4px" }}>
-              {v.hasRound ? <Link to={v.ctaTo} style={{ display: "inline-flex", alignItems: "center", minHeight: "48px", padding: "0 28px", background: "#F2B84B", color: "#101218", fontWeight: "700", borderRadius: "6px" }}>{v.ctaLabel}</Link> : null}
-              {v.replayTo ? <Link to={v.replayTo} style={{ display: "inline-flex", alignItems: "center", minHeight: "48px", padding: "0 22px", border: "1px solid #4A5062", borderRadius: "6px", color: "#EDE6D6" }}>지난 회차 다시 보기</Link> : null}
+            <div style={{ display: "flex", flexWrap: "wrap", gap: mobile ? "8px" : "12px", marginTop: "4px" }}>
+              {v.hasRound ? <Link to={v.ctaTo} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", flex: mobile ? "1 1 100%" : undefined, minHeight: "48px", padding: "0 28px", background: "#F2B84B", color: "#101218", fontWeight: "700", borderRadius: "6px" }}>{v.ctaLabel}</Link> : null}
+              {v.replayTo ? <Link to={v.replayTo} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", flex: mobile ? "1 1 100%" : undefined, minHeight: mobile ? "44px" : "48px", padding: "0 22px", border: "1px solid #4A5062", borderRadius: "6px", color: "#EDE6D6" }}>지난 회차 다시 보기</Link> : null}
             </div>
           </div>
           {' '}
-          <div aria-hidden="true" style={{ flex: "1 1 360px", position: "relative", minHeight: "380px", background: "#0B0C10", borderLeft: "1px solid #2A2E3A", overflow: "hidden" }}>
+          <div aria-hidden="true" style={{ flex: "1 1 360px", position: "relative", minHeight: mobile ? "171px" : "380px", height: mobile ? "171px" : undefined, order: mobile ? -1 : undefined, background: "#0B0C10", borderLeft: mobile ? "0" : "1px solid #2A2E3A", borderBottom: mobile ? "1px solid #2A2E3A" : "0", overflow: "hidden" }}>
+            <div style={mobile ? { position: "absolute", left: "0", top: "0", width: "222.2%", height: "380px", transform: "scale(0.45)", transformOrigin: "0 0" } : { position: "absolute", inset: "0" }}>
             {(v.pegs as any[]).map((p: any, i_p: number) => (
               <Fragment key={i_p}>
                 <span style={{ position: "absolute", left: `${p.x}%`, top: `${p.y}px`, width: "10px", height: "10px", margin: "-5px 0 0 -5px", borderRadius: "50%", background: "#4A5062" }}></span>
@@ -105,25 +108,26 @@ export default function PlaygroundView({ v }: { v: any }) {
                 <span style={{ position: "absolute", left: `${o.x}%`, top: `${o.y}px`, width: "14px", height: "14px", margin: "-7px 0 0 -7px", borderRadius: "50%", background: `radial-gradient(circle at 35% 30%, #FFF6D8 0%, ${o.c} 45%, ${o.d} 100%)`, boxShadow: `0 0 12px ${o.c}` }}></span>
               </Fragment>
             ))}
+            </div>
           </div>
         </section>
         {' '}
         <section aria-labelledby="more-title" style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
-          <h2 id="more-title" style={{ margin: "0", fontFamily: 'var(--font)', fontSize: "28px", borderBottom: "2px solid #EDE6D6", paddingBottom: "12px" }}>다른 놀이</h2>
+          <h2 id="more-title" style={{ margin: "0", fontFamily: 'var(--font)', fontSize: mobile ? "20px" : "28px", borderBottom: "2px solid #EDE6D6", paddingBottom: "12px" }}>다른 놀이</h2>
           {' '}
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: "16px" }}>
-            <div style={{ border: "1px dashed #4A5062", borderRadius: "8px", padding: "28px", display: "flex", flexDirection: "column", gap: "6px", minHeight: "120px" }}>
+            <div style={{ border: "1px dashed #4A5062", borderRadius: "8px", padding: mobile ? "16px" : "28px", display: "flex", flexDirection: "column", gap: mobile ? "2px" : "6px", minHeight: mobile ? "0" : "120px" }}>
               <span style={{ fontSize: "13px", fontWeight: "700", color: "#8F8A7E" }}>준비 중</span>
               {' '}
-              <span style={{ fontFamily: 'var(--font)', fontSize: "20px", fontWeight: "700", color: "#B9B3A5" }}>다음 놀이</span>
+              <span style={{ fontFamily: 'var(--font)', fontSize: mobile ? "17px" : "20px", fontWeight: "700", color: "#B9B3A5" }}>다음 놀이</span>
               {' '}
               <span style={{ fontSize: "14px", color: "#8F8A7E" }}>새 놀이가 열리면 여기에 카드가 생깁니다.</span>
             </div>
             {' '}
-            <div style={{ border: "1px dashed #4A5062", borderRadius: "8px", padding: "28px", display: "flex", flexDirection: "column", gap: "6px", minHeight: "120px" }}>
+            <div style={{ border: "1px dashed #4A5062", borderRadius: "8px", padding: mobile ? "16px" : "28px", display: "flex", flexDirection: "column", gap: mobile ? "2px" : "6px", minHeight: mobile ? "0" : "120px" }}>
               <span style={{ fontSize: "13px", fontWeight: "700", color: "#8F8A7E" }}>준비 중</span>
               {' '}
-              <span style={{ fontFamily: 'var(--font)', fontSize: "20px", fontWeight: "700", color: "#B9B3A5" }}>다음 놀이</span>
+              <span style={{ fontFamily: 'var(--font)', fontSize: mobile ? "17px" : "20px", fontWeight: "700", color: "#B9B3A5" }}>다음 놀이</span>
               {' '}
               <span style={{ fontSize: "14px", color: "#8F8A7E" }}>새 놀이가 열리면 여기에 카드가 생깁니다.</span>
             </div>
@@ -132,10 +136,26 @@ export default function PlaygroundView({ v }: { v: any }) {
         {' '}
         <section aria-labelledby="hist-title" style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
           <div style={{ display: "flex", flexWrap: "wrap", gap: "8px 24px", justifyContent: "space-between", alignItems: "baseline" }}>
-            <h2 id="hist-title" style={{ margin: "0", fontFamily: 'var(--font)', fontSize: "28px" }}>내 놀이 기록</h2>
+            <h2 id="hist-title" style={{ margin: "0", fontFamily: 'var(--font)', fontSize: mobile ? "20px" : "28px" }}>내 놀이 기록</h2>
           </div>
           {' '}
-          <div style={{ overflowX: "auto" }}>
+          {mobile ? (
+            <ul style={{ listStyle: "none", margin: "0", padding: "0", borderTop: "2px solid #EDE6D6" }}>
+              {(v.history as any[]).map((h: any, i_h: number) => (
+                <li key={i_h} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "12px", padding: "12px 2px", borderBottom: "1px solid #2A2E3A" }}>
+                  <span style={{ minWidth: "0", display: "flex", flexDirection: "column" }}>
+                    <span style={{ fontWeight: "700", fontSize: "15px" }}>{h.round}</span>
+                    <span style={{ fontSize: "12px", color: "#8F8A7E" }}>{h.date}{" · 구슬 "}{h.orbs}개{" · "}<span style={{ color: "#F2B84B" }}>{h.spent}P</span></span>
+                  </span>
+                  <span style={{ flex: "none", textAlign: "right", fontSize: "14px" }}>
+                    <span style={{ fontWeight: "700", color: h.color }}>{h.result}</span>
+                    {h.detail ? <span style={{ display: "block", color: "#8F8A7E", fontSize: "12px" }}>{h.detail}</span> : null}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          <div style={{ overflowX: "auto", display: mobile ? "none" : "block" }}>
             <table className="pt">
               <thead>
                 <tr>

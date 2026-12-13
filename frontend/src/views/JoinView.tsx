@@ -11,8 +11,8 @@ export default function JoinView({ v }: { v: any }) {
       <Header active="" />
       {' '}
       <section style={{ borderBottom: "1px solid #2A2E3A" }}>
-        <div style={{ maxWidth: "1240px", margin: "0 auto", padding: "56px 32px 40px", display: "flex", flexDirection: "column", gap: "10px" }}>
-          <p style={{ margin: "0", fontSize: "13px", letterSpacing: "0.3em", color: "#F2B84B", fontWeight: "700" }}>JOIN · 요괴</p>
+        <div className="m-head" style={{ maxWidth: "1240px", margin: "0 auto", padding: "56px 32px 40px", display: "flex", flexDirection: "column", gap: "10px" }}>
+          <p className="eb" style={{ margin: "0", fontSize: "13px", letterSpacing: "0.3em", color: "#F2B84B", fontWeight: "700" }}>JOIN · 요괴</p>
           {' '}
           <h1 style={{ margin: "0", fontFamily: 'var(--font)', fontWeight: "900", fontSize: "44px", lineHeight: "1.2" }}>함께 하실 도사를 모집합니다.</h1>
           {' '}
@@ -20,12 +20,12 @@ export default function JoinView({ v }: { v: any }) {
         </div>
       </section>
       {' '}
-      <main style={{ flex: "1", width: "100%", maxWidth: "1240px", boxSizing: "border-box", margin: "0 auto", padding: "48px 32px 96px" }}>
+      <main className="m-main" style={{ flex: "1", width: "100%", maxWidth: "1240px", boxSizing: "border-box", margin: "0 auto", padding: "48px 32px 96px" }}>
         <div style={{ display: "flex", flexWrap: "wrap", gap: "40px", alignItems: "flex-start" }}>
           <div style={{ flex: "999 1 600px", minWidth: "0" }}>
             {v.isLogin ? (
               <>
-                <section aria-labelledby="start-title" style={{ background: "#1A1D26", border: "1px solid #2A2E3A", borderRadius: "12px", padding: "48px 40px", display: "flex", flexDirection: "column", alignItems: "center", gap: "20px", textAlign: "center" }}>
+                <section aria-labelledby="start-title" className="m-card" style={{ background: "#1A1D26", border: "1px solid #2A2E3A", borderRadius: "12px", padding: "48px 40px", display: "flex", flexDirection: "column", alignItems: "center", gap: "20px", textAlign: "center" }}>
                   <img src="/img/logo.png" alt="" width="64" height="64" style={{ width: "64px", height: "64px", borderRadius: "10px" }} />
                   {' '}
                   <h2 id="start-title" style={{ margin: "0", fontFamily: 'var(--font)', fontSize: "26px" }}>가입 신청은 디스코드 계정으로 시작합니다</h2>
@@ -46,7 +46,7 @@ export default function JoinView({ v }: { v: any }) {
             {' '}
             {v.isForm ? (
               <>
-                <form style={{ background: "#1A1D26", border: "1px solid #2A2E3A", borderRadius: "12px", padding: "32px", display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: "18px 20px" }}>
+                <form className="m-card" style={{ background: "#1A1D26", border: "1px solid #2A2E3A", borderRadius: "12px", padding: "32px", display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: "18px 20px" }}>
                   <div style={{ gridColumn: "1 / -1", display: "flex", flexWrap: "wrap", alignItems: "center", gap: "12px 16px", padding: "14px 16px", background: "#101218", border: "1px solid #2A2E3A", borderRadius: "8px" }}>
                     <span aria-hidden="true" style={{ flex: "none", width: "44px", height: "44px", borderRadius: "50%", background: "#5865F2", color: "#FFFFFF", display: "flex", alignItems: "center", justifyContent: "center" }}>
                       <svg width="24" height="18" viewBox="0 0 127.14 96.36" aria-hidden="true" fill="currentColor" style={{ flex: "none" }}>
@@ -121,7 +121,7 @@ export default function JoinView({ v }: { v: any }) {
             {' '}
             {v.isPending ? (
               <>
-                <section aria-labelledby="pending-title" style={{ background: "#1A1D26", border: "1px solid #2A2E3A", borderRadius: "12px", padding: "36px 32px", display: "flex", flexDirection: "column", gap: "20px" }}>
+                <section aria-labelledby="pending-title" className="m-card" style={{ background: "#1A1D26", border: "1px solid #2A2E3A", borderRadius: "12px", padding: "36px 32px", display: "flex", flexDirection: "column", gap: "20px" }}>
                   <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "12px" }}>
                     <span style={{ fontSize: "13px", fontWeight: "700", padding: "3px 12px", borderRadius: "999px", background: "#3A3220", color: "#F2B84B" }}>검토 중</span>
                     {' '}
@@ -134,7 +134,7 @@ export default function JoinView({ v }: { v: any }) {
                     운영진이 확인하고 승인하면 게임에서 문파 초대를 보내 드립니다. 승인되기 전에는 공개 페이지만 볼 수 있고, 승인되면 같은 디스코드 계정으로 문파원 기능을 바로 쓸 수 있어요.
                   </p>
                   {' '}
-                  <dl style={{ margin: "0", display: "grid", gridTemplateColumns: "140px 1fr", gap: "10px 16px", padding: "20px", background: "#101218", border: "1px solid #2A2E3A", borderRadius: "8px", fontSize: "15px" }}>
+                  <dl className="m-dl" style={{ margin: "0", display: "grid", gridTemplateColumns: "140px 1fr", gap: "10px 16px", padding: "20px", background: "#101218", border: "1px solid #2A2E3A", borderRadius: "8px", fontSize: "15px" }}>
                     <dt style={{ color: "#8F8A7E" }}>디스코드</dt>
                     <dd style={{ margin: "0" }}>
                       {v.discordName + " "}
