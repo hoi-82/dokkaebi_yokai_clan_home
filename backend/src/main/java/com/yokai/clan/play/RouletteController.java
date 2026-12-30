@@ -241,6 +241,7 @@ public class RouletteController {
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id
                 """).params(no, q.name().trim(), q.prizeName().trim(), blank(q.prizeDesc()), q.prizeFileId(), Fmt.ts(q.drawAt()), q.closeMin(), q.minPeople(),
                 q.rule(), n, skillsCsv(q.skills()), q.every(), q.open() ? "OPEN" : "DRAFT", me.id()).query(Long.class).single();
+        svc.checkSoon();
         return Map.of("id", id);
     }
 
@@ -264,6 +265,7 @@ public class RouletteController {
                     .params(q.prizeName().trim(), blank(q.prizeDesc()), q.prizeFileId(), Fmt.ts(q.drawAt()), q.closeMin(), id).update();
         } else throw ApiException.bad("접수가 끝난 회차는 고칠 수 없어요.");
         if (r.prizeFileId() != null && !r.prizeFileId().equals(q.prizeFileId())) files.delete(r.prizeFileId());
+        svc.checkSoon();
         return Map.of("id", id);
     }
 

@@ -28,6 +28,8 @@ import com.yokai.clan.point.PointService;
  * 접수 마감 때 참가자 순서를 고정하고 레이스 번호(시드)를 뽑아 서버가 끝까지 계산해 당첨자와 결과 지문을 저장한다.
  * 화면은 추첨 시각 조금 전에 같은 시드를 받아 똑같이 계산해 서버 시각에 맞춰 재생한다.
  * 서버가 잠들어 있어도 회차 화면을 여는 순간 밀린 마감 · 계산을 먼저 처리한다.
+ * 무료 DB(Neon)는 5분간 요청이 없어야 잠들어 사용 시간을 아낀다. 그래서 주기 확인은 메모리에 기억한 다음 마감 시각만 보고,
+ * 그 시각이 됐을 때만 DB에 묻는다. 회차가 없으면 DB를 깨우지 않는다.
  */
 @Service
 public class RouletteService {
@@ -41,6 +43,9 @@ public class RouletteService {
     private final ObjectMapper om;
     private final TransactionTemplate tx;
     private final SecureRandom random = new SecureRandom();
+    /** 다음에 DB를 확인할 시각 (접수 마감 또는 재생 끝). 처음에는 서버가 켜지자마자 한 번 확인한다 */
+    private volatile Instant nextCheck = Instant.EPOCH;
+    private static final Instant NEVER = Instant.parse("9999-12-31T00:00:00Z");
 
     public RouletteService(JdbcClient db, PointService points, ObjectMapper om, TransactionTemplate tx) {
         this.db = db;
@@ -101,12 +106,21 @@ public class RouletteService {
 
     // ── 진행 ──
 
+    /** 15초마다 메모리만 본다. 확인할 시각이 됐을 때만 DB에 묻는다 */
     @Scheduled(fixedDelay = 15000, initialDelay = 5000)
     public void tick() {
-        try { process(); } catch (Exception e) { log.warn("룰렛 진행 처리 실패", e); }
+        if (Instant.now().isBefore(nextCheck)) return;
+        try { process(); } catch (Exception e) {
+            // DB가 막혀 있으면 5분 뒤에 다시 (15초마다 두드리지 않게)
+            nextCheck = Instant.now().plusSeconds(300);
+            log.warn("룰렛 진행 처리 실패", e);
+        }
     }
 
-    /** 마감 시각이 지난 회차를 마감 · 계산하고, 재생이 끝난 회차를 종료로 바꾼다 */
+    /** 회차를 만들거나 마감 · 추첨 시각을 바꾼 뒤: 다음 주기 확인 때 다시 계산한다 */
+    public void checkSoon() { nextCheck = Instant.EPOCH; }
+
+    /** 마감 시각이 지난 회차를 마감 · 계산하고, 재생이 끝난 회차를 종료로 바꾼다. 끝나면 다음 확인 시각을 다시 정한다 */
     public synchronized void process() {
         Instant now = Instant.now();
         List<Long> due = db.sql("SELECT id FROM roulette_round WHERE status = 'OPEN' AND draw_at - make_interval(mins => close_min) <= ?")
@@ -114,6 +128,14 @@ public class RouletteService {
         for (Long id : due) tx.executeWithoutResult(s -> close(id));
         db.sql("UPDATE roulette_round SET status = 'DONE' WHERE status = 'CLOSED' AND draw_at + make_interval(secs => COALESCE(win_time, 0) + 5) <= ?")
                 .param(Fmt.ts(now)).update();
+        OffsetDateTime next = db.sql("""
+                SELECT min(t) FROM (
+                  SELECT draw_at - make_interval(mins => close_min) AS t FROM roulette_round WHERE status = 'OPEN'
+                  UNION ALL
+                  SELECT draw_at + make_interval(secs => COALESCE(win_time, 0) + 5) FROM roulette_round WHERE status = 'CLOSED'
+                ) x
+                """).query((rs, i) -> rs.getObject(1, OffsetDateTime.class)).optional().orElse(null);
+        nextCheck = next == null ? NEVER : next.toInstant();
     }
 
     private void close(long id) {
