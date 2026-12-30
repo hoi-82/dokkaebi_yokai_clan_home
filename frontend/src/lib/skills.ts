@@ -20,13 +20,16 @@ export function useCatalog(): Catalog | null {
   return c;
 }
 
-/** 계열 레벨 색 (0 / 1~15 / 16~30 / 31~45 / 46~50) */
+/** 계열 레벨 최대 */
+export const LV_MAX = 100;
+
+/** 계열 레벨 색 (0 / 1~30 / 31~60 / 61~90 / 91~100) */
 export const levelTone = (lv: number | null): [string, string] =>
-  lv === null ? ['transparent', '#5A5E6B'] : lv === 0 ? ['#22252F', '#8F8A7E'] : lv <= 15 ? ['#66522A', '#EDE6D6'] : lv <= 30 ? ['#7E6129', '#FFFFFF'] : lv <= 45 ? ['#C9973A', '#101218'] : ['#F2B84B', '#101218'];
+  lv === null ? ['transparent', '#5A5E6B'] : lv === 0 ? ['#22252F', '#8F8A7E'] : lv <= 30 ? ['#66522A', '#EDE6D6'] : lv <= 60 ? ['#7E6129', '#FFFFFF'] : lv <= 90 ? ['#C9973A', '#101218'] : ['#F2B84B', '#101218'];
 
 /** 돌파 색 (0 / 1~3 / 4~6 / 7~9 / 10) */
 export const btTone = (v: number): [string, string] =>
   v === 0 ? ['#22252F', '#B9B3A5'] : v <= 3 ? ['#66522A', '#EDE6D6'] : v <= 6 ? ['#7E6129', '#FFFFFF'] : v <= 9 ? ['#C9973A', '#101218'] : ['#F2B84B', '#101218'];
 
 export const BT_LEGEND = [['0', '#22252F'], ['1~3', '#66522A'], ['4~6', '#7E6129'], ['7~9', '#C9973A'], ['10', '#F2B84B']].map(([label, bg]) => ({ label, bg }));
-export const LV_LEGEND = [['0', '#22252F'], ['1~15', '#66522A'], ['16~30', '#7E6129'], ['31~45', '#C9973A'], ['46~50', '#F2B84B']].map(([label, bg]) => ({ label, bg }));
+export const LV_LEGEND = [['0', '#22252F'], ['1~30', '#66522A'], ['31~60', '#7E6129'], ['61~90', '#C9973A'], ['91~100', '#F2B84B']].map(([label, bg]) => ({ label, bg }));

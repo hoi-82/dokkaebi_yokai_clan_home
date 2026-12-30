@@ -9,7 +9,7 @@ import { CLIP_BLOCKED, CLIP_EMPTY, pastedImages, readClipboardImages, shrinkChar
 import { api, errMsg } from '../lib/api';
 import { fmt, md, pt, RANK_COLOR, ymd } from '../lib/fmt';
 import { charInit, place, SAMPLE_CHAR, type CharImage } from '../lib/char';
-import { asset, BT_LEGEND, btTone, GROUPS, useCatalog } from '../lib/skills';
+import { asset, BT_LEGEND, btTone, GROUPS, LV_MAX, useCatalog } from '../lib/skills';
 
 const DAY = 86400000;
 
@@ -105,7 +105,7 @@ export default function MemberDetailPage() {
   const STYLES = catalog.styles;
   const canEdit = isMe;
   const ed = canEdit && editing;
-  const setLv = (s: string, val: number) => setLvMap({ ...lv, [s]: Math.max(0, Math.min(50, Number.isFinite(val) ? Math.round(val) : 0)) });
+  const setLv = (s: string, val: number) => setLvMap({ ...lv, [s]: Math.max(0, Math.min(LV_MAX, Number.isFinite(val) ? Math.round(val) : 0)) });
   const flip = (key: string) => { const next = { ...bt }; if (key in next) delete next[key]; else next[key] = 0; setBtMap(next); };
   const only = onlyOwned && !ed;
   const ownedIn = (n: string) => STYLES.find((s) => s.name === n)!.skills.filter((k) => k.key in bt).length;

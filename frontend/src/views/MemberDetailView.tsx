@@ -54,7 +54,7 @@ export default function MemberDetailView({ v }: { v: any }) {
       <button type="button" onClick={st.dec} aria-label={`${st.name} 계열 레벨 낮추기`} style={{ width: mobile ? "44px" : "36px", height: mobile ? "44px" : "36px", borderRadius: "6px", border: "1px solid #4A5062", background: "transparent", color: "#EDE6D6", fontSize: "18px", cursor: "pointer" }}>−</button>
       <label style={{ display: "flex", alignItems: "center", gap: "2px", fontSize: "13px", color: "#8F8A7E" }}>
         Lv
-        <input type="number" min="0" max="50" value={st.level} onChange={st.setLevel} aria-label={`${st.name} 계열 레벨`} style={{ width: "52px", height: mobile ? "44px" : "36px", boxSizing: "border-box", textAlign: "center", background: "#101218", border: "1px solid #4A5062", borderRadius: "6px", color: "#EDE6D6", fontWeight: "700" }} />
+        <input type="number" min="0" max="100" value={st.level} onChange={st.setLevel} aria-label={`${st.name} 계열 레벨`} style={{ width: "52px", height: mobile ? "44px" : "36px", boxSizing: "border-box", textAlign: "center", background: "#101218", border: "1px solid #4A5062", borderRadius: "6px", color: "#EDE6D6", fontWeight: "700" }} />
       </label>
       <button type="button" onClick={st.inc} aria-label={`${st.name} 계열 레벨 올리기`} style={{ width: mobile ? "44px" : "36px", height: mobile ? "44px" : "36px", borderRadius: "6px", border: "1px solid #4A5062", background: "transparent", color: "#EDE6D6", fontSize: "18px", cursor: "pointer" }}>+</button>
     </div>
@@ -374,7 +374,7 @@ export default function MemberDetailView({ v }: { v: any }) {
               {v.editing ? (
                 <>
                   <p style={{ margin: "8px 0 0", fontSize: "14px", color: "#B9B3A5" }}>
-                    가진 도술 아이콘을 눌러 체크하고, 체크한 도술의 돌파 단계(0~10)를 고르세요. 계열 레벨(0~50)은 각 계열 왼쪽에서 맞춥니다. 궁극기는 돌파가 없어서 고르지 않습니다. 같은 계열 일반 도술을 3개 이상 체크하면 자동으로 활성화됩니다.
+                    가진 도술 아이콘을 눌러 체크하고, 체크한 도술의 돌파 단계(0~10)를 고르세요. 계열 레벨(0~100)은 각 계열 왼쪽에서 맞춥니다. 궁극기는 돌파가 없어서 고르지 않습니다. 같은 계열 일반 도술을 3개 이상 체크하면 자동으로 활성화됩니다.
                   </p>
                 </>
               ) : null}

@@ -106,14 +106,14 @@ public class MemberController {
 
     public record SkillsRequest(@NotNull Map<String, Integer> styles, @NotNull Map<String, Integer> skills) {}
 
-    /** 내 도술 저장: 계열 레벨(0~50), 보유 도술과 돌파(0~10) */
+    /** 내 도술 저장: 계열 레벨(0~100), 보유 도술과 돌파(0~10) */
     @PutMapping("/api/me/skills")
     @Transactional
     public Map<String, Object> saveSkills(@Valid @RequestBody SkillsRequest req) {
         Account me = current.requireActive();
         for (var e : req.styles().entrySet()) {
             if (!catalog.isStyle(e.getKey())) throw ApiException.bad("없는 계열: " + e.getKey());
-            if (e.getValue() == null || e.getValue() < 0 || e.getValue() > 50) throw ApiException.bad("계열 레벨은 0~50입니다.");
+            if (e.getValue() == null || e.getValue() < 0 || e.getValue() > 100) throw ApiException.bad("계열 레벨은 0~100입니다.");
         }
         for (var e : req.skills().entrySet()) {
             if (!catalog.isRegularSkill(e.getKey())) throw ApiException.bad("없는 도술: " + e.getKey());

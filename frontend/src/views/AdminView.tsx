@@ -362,7 +362,7 @@ export default function AdminView({ v }: { v: any }) {
                 {v.viewLevel ? (
                   <>
                     <div style={{ display: "flex", flexWrap: "wrap", gap: "16px 24px", alignItems: "flex-end", justifyContent: "space-between", marginBottom: "16px" }}>
-                      <p style={{ margin: "0", color: "#B9B3A5", maxWidth: "620px" }}>문파원별 12계열 레벨(0~50)입니다. 궁극기는 돌파가 없어 도술 현황에서 뺐습니다.</p>
+                      <p style={{ margin: "0", color: "#B9B3A5", maxWidth: "620px" }}>문파원별 12계열 레벨(0~100)입니다. 궁극기는 돌파가 없어 도술 현황에서 뺐습니다.</p>
                       {' '}
                       <div style={{ display: "flex", flexWrap: "wrap", gap: "16px", alignItems: "flex-end" }}>
                         <label style={{ display: "flex", flexDirection: "column", gap: "4px", fontSize: "13px", color: "#8F8A7E" }}>

@@ -40,7 +40,9 @@ input[type=range],input[type=checkbox],input[type=radio]{accent-color:#F2B84B}
 /* 모바일 (640px 이하). 화면이 인라인 스타일이라 덮을 때 !important 를 쓴다 */
 .hs{scrollbar-width:none}.hs::-webkit-scrollbar{display:none}
 @media (max-width:640px){
-  html,body{overflow-x:hidden}
+  /* body 에 hidden 을 주면 body 가 스크롤 상자가 되어 아래에 붙는 버튼(sticky)이 안 붙는다 → clip */
+  html{overflow-x:hidden}
+  body{overflow-x:clip}
   .m-pad{padding-left:20px!important;padding-right:20px!important}
   .m-foot{padding:20px!important;font-size:12px!important}
   /* 팝업은 아래에서 올라오는 시트로 */

@@ -6,7 +6,7 @@ import { useApi } from '../lib/useApi';
 import { api, errMsg } from '../lib/api';
 import { CLIP_BLOCKED, CLIP_EMPTY, pastedImages, readClipboardImages, shrinkSync } from '../lib/image';
 import { fmt, md, mdDowHm, pt, RANK_COLOR, ymd, hm } from '../lib/fmt';
-import { asset, BT_LEGEND, btTone, GROUPS, levelTone, LV_LEGEND, useCatalog, type Style } from '../lib/skills';
+import { asset, BT_LEGEND, btTone, GROUPS, levelTone, LV_LEGEND, LV_MAX, useCatalog, type Style } from '../lib/skills';
 import { PageMessage, Shell, toast } from '../components/ui';
 import CostNotice from '../components/CostNotice';
 
@@ -189,7 +189,7 @@ export default function AdminPage() {
     const condsN = fConds.map(fix);
     const fConds2 = condsN.map((c, i) => {
       const st = styleOf(c.style);
-      const meta: [string, string, number, number, string] = c.kind === '도술 돌파' ? ['돌파', '이상', 0, 10, '돌파 단계'] : c.kind === '타입 보유 개수' ? ['보유', '개 이상', 1, st.skills.length, '보유 개수'] : ['Lv', '이상', 1, 50, '타입 레벨'];
+      const meta: [string, string, number, number, string] = c.kind === '도술 돌파' ? ['돌파', '이상', 0, 10, '돌파 단계'] : c.kind === '타입 보유 개수' ? ['보유', '개 이상', 1, st.skills.length, '보유 개수'] : ['Lv', '이상', 1, LV_MAX, '타입 레벨'];
       return { join: i === 0 ? '조건 1' : fMode === '모두' ? '그리고' : '또는', isSkill: c.kind === '도술 돌파', pre: meta[0], post: meta[1], min: meta[2], max: meta[3], nLabel: meta[4], n: c.n,
         kindOpts: F_KINDS.map((value) => ({ value, selected: value === c.kind })), styleOpts: STYLES.map((x) => ({ value: x.name, selected: x.name === c.style })),
         skillOpts: st.skills.map((k) => ({ value: k.name, selected: k.name === c.skill })), hit: inputs.filter((r) => condOk(r, c)).length,

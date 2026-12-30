@@ -326,7 +326,7 @@ function MFilter({ v }: { v: any }) {
                 <span>{c.pre}</span>
                 <span style={{ display: 'inline-flex', alignItems: 'center', border: '1px solid #4A5062', borderRadius: '6px', overflow: 'hidden' }}>
                   <button type="button" onClick={step(-1)} aria-label="줄이기" style={{ width: '44px', height: '44px', border: 0, background: '#101218', color: '#EDE6D6', fontSize: '18px', cursor: 'pointer' }}>−</button>
-                  <b aria-label={c.nLabel} style={{ minWidth: '40px', textAlign: 'center', color: '#EDE6D6', fontSize: '16px' }}>{c.n}</b>
+                  <input type="number" inputMode="numeric" min={c.min} max={c.max} value={c.n} onChange={(e) => c.setN({ target: { value: Math.max(c.min, Math.min(c.max, Number(e.target.value) || 0)) } })} aria-label={c.nLabel} style={{ width: '56px', height: '44px', boxSizing: 'border-box', padding: 0, textAlign: 'center', background: '#1A1D26', border: 0, borderLeft: '1px solid #4A5062', borderRight: '1px solid #4A5062', color: '#EDE6D6', fontSize: '16px', fontWeight: 700 }} />
                   <button type="button" onClick={step(1)} aria-label="늘리기" style={{ width: '44px', height: '44px', border: 0, background: '#101218', color: '#EDE6D6', fontSize: '18px', cursor: 'pointer' }}>+</button>
                 </span>
                 <span>{c.post}</span>
