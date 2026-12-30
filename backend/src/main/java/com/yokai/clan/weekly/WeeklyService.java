@@ -37,7 +37,8 @@ import com.yokai.clan.sync.OcrService;
  * - 전투력 순위: 1~10위 10P, 11~20위 8P, 21~30위 6P, 31~40위 4P, 41~50위 2P
  * - 콘텐츠: 요신토벌령 · 결계지방어(재도전 최대 3회) · 신기쟁탈전 · 미혹의정원(1회), 만점 2.5P
  *   점수 = 2.5P × 참여 회차 ÷ 도전 횟수 (소수점 둘째 자리 반올림)
- *   회차마다 디스코드 봇 집계 캡처를 올리면 미참여 · 분신 인원을 읽어 미참여로 계산한다. 캡처 전 회차는 모두 참여로 본다.
+ *   기본은 모두 참여. 회차 칸을 눌러 미참여를 직접 표시한다.
+ *   결과 캡처 한 장("요신 토벌령: 수란, 초석; 결계지 방어: 수란")을 읽으면 적힌 콘텐츠마다 이름을 1회차 미참여로 넣는다.
  * - 버스 운행 포인트는 운행 때 이미 지급되므로, 확정 시에는 전투력 + 콘텐츠만 지급하고 합계(MVP)에만 더한다.
  */
 @Service
@@ -138,20 +139,25 @@ public class WeeklyService {
         return m;
     }
 
-    /** 콘텐츠별 회차 수, 회차별 캡처, 회차별 미참여 표시 */
+    /** 콘텐츠별 회차 수, 회차별 캡처, 회차별 미참여 표시 (표시가 없으면 참여) */
     record Board(Map<String, Integer> attempts, Map<String, Map<Integer, Map<String, Object>>> captures,
                  Map<String, Map<Integer, Map<Long, String>>> marks) {
         int n(Content c) { return c.retry() ? attempts.getOrDefault(c.key(), 1) : 1; }
-        boolean captured(Content c, int no) { return captures.getOrDefault(c.key(), Map.of()).containsKey(no); }
-        /** in / out / clone / wait */
+        /** 그 주에 이 콘텐츠의 결과 캡처나 직접 표시한 미참여가 하나라도 있으면 기록이 있는 것 */
+        boolean recorded(Content c) {
+            for (int no = 1; no <= n(c); no++) {
+                if (captures.getOrDefault(c.key(), Map.of()).containsKey(no)) return true;
+                if (!marks.getOrDefault(c.key(), Map.of()).getOrDefault(no, Map.of()).isEmpty()) return true;
+            }
+            return false;
+        }
+        /** in / out */
         String mark(Content c, int no, long accountId) {
-            if (!captured(c, no)) return "wait";
-            String k = marks.getOrDefault(c.key(), Map.of()).getOrDefault(no, Map.of()).get(accountId);
-            return k == null ? "in" : "CLONE".equals(k) ? "clone" : "out";
+            return marks.getOrDefault(c.key(), Map.of()).getOrDefault(no, Map.of()).containsKey(accountId) ? "out" : "in";
         }
         int attended(Content c, long accountId) {
             int a = 0;
-            for (int no = 1; no <= n(c); no++) { String k = mark(c, no, accountId); if (k.equals("in") || k.equals("wait")) a++; }
+            for (int no = 1; no <= n(c); no++) if (mark(c, no, accountId).equals("in")) a++;
             return a;
         }
     }
@@ -163,13 +169,14 @@ public class WeeklyService {
         if (sid == null) return new Board(att, caps, marks);
         db.sql("SELECT content_key, attempts FROM weekly_attempts WHERE settlement_id = ?").param(sid)
                 .query((rs, i) -> att.put(rs.getString(1), rs.getInt(2))).list();
-        db.sql("SELECT content_key, attempt_no, file_id, file_name, parsed_json FROM weekly_capture WHERE settlement_id = ?").param(sid)
+        db.sql("SELECT content_key, attempt_no, file_id, file_name, parsed_json, created_at FROM weekly_capture WHERE settlement_id = ?").param(sid)
                 .query((rs, i) -> {
                     Map<String, Object> c = new HashMap<>();
                     long fid = rs.getLong("file_id");
                     c.put("fileId", rs.wasNull() ? null : fid);
                     c.put("fileName", rs.getString("file_name"));
                     c.put("parsed", rs.getString("parsed_json"));
+                    c.put("createdAt", Fmt.instant(rs.getObject("created_at", OffsetDateTime.class)));
                     return caps.computeIfAbsent(rs.getString(1), k -> new HashMap<>()).put(rs.getInt(2), c);
                 }).list();
         db.sql("SELECT content_key, attempt_no, account_id, kind FROM weekly_absence WHERE settlement_id = ?").param(sid)
@@ -213,16 +220,8 @@ public class WeeklyService {
                 Map<String, Object> x = new LinkedHashMap<>();
                 x.put("fileId", cap.get("fileId"));
                 x.put("fileName", cap.get("fileName"));
-                List<String> outs = new ArrayList<>(), clones = new ArrayList<>();
-                bd.marks().getOrDefault(c.key(), Map.of()).getOrDefault(no, Map.of()).forEach((id, k) -> {
-                    String nm = names.getOrDefault(id, "#" + id);
-                    if ("CLONE".equals(k)) clones.add(nm); else outs.add(nm);
-                });
-                outs.sort(String::compareTo);
-                clones.sort(String::compareTo);
-                x.put("outs", outs);
-                x.put("clones", clones);
-                x.put("unmatched", unmatched(cap.get("parsed")));
+                x.put("createdAt", cap.get("createdAt"));
+                x.put("read", readOf(cap.get("parsed"), names));
                 caps.add(x);
             }
             cm.put("captures", caps);
@@ -278,13 +277,42 @@ public class WeeklyService {
         return out;
     }
 
-    private List<String> unmatched(Object parsedJson) {
+    /** 캡처에서 읽은 내용: 읽은 글자, 맞춘 이름, 못 맞춘 글자(고른 사람). 예전 캡처는 표시만 있다. */
+    private Map<String, Object> readOf(Object parsedJson, Map<Long, String> names) {
+        Map<String, Object> r = new LinkedHashMap<>();
+        List<Map<String, Object>> matched = new ArrayList<>(), unknown = new ArrayList<>();
+        String raw = "";
         try {
             Map<String, Object> p = om.readValue(String.valueOf(parsedJson), new TypeReference<Map<String, Object>>() {});
-            Object u = p.get("unmatched");
-            if (u instanceof List<?> l) return l.stream().map(String::valueOf).toList();
+            raw = p.get("raw") == null ? "" : String.valueOf(p.get("raw"));
+            if (p.get("names") instanceof List<?> l) {
+                for (Object o : l) if (o instanceof Map<?, ?> m && m.get("accountId") != null) {
+                    long id = Long.parseLong(String.valueOf(m.get("accountId")));
+                    matched.add(nameRow(id, names.getOrDefault(id, String.valueOf(m.get("name")))));
+                }
+            } else if (p.get("marks") instanceof Map<?, ?> mm) {
+                mm.keySet().forEach(k -> { long id = Long.parseLong(String.valueOf(k)); matched.add(nameRow(id, names.getOrDefault(id, "#" + id))); });
+            }
+            if (p.get("unknown") instanceof List<?> l) {
+                for (Object o : l) if (o instanceof Map<?, ?> m) {
+                    Map<String, Object> u = new LinkedHashMap<>();
+                    u.put("text", String.valueOf(m.get("text")));
+                    u.put("accountId", m.get("accountId") == null ? null : Long.valueOf(String.valueOf(m.get("accountId"))));
+                    unknown.add(u);
+                }
+            }
         } catch (Exception ignored) { }
-        return List.of();
+        r.put("raw", raw);
+        r.put("names", matched);
+        r.put("unknown", unknown);
+        return r;
+    }
+
+    private static Map<String, Object> nameRow(long id, String name) {
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("accountId", id);
+        m.put("name", name);
+        return m;
     }
 
     @Transactional
@@ -301,11 +329,9 @@ public class WeeklyService {
 
     @Transactional
     public void setMark(LocalDate weekStart, long accountId, String contentKey, int attemptNo, boolean absent) {
-        content(contentKey);
+        Content c = content(contentKey);
+        if (attemptNo < 1 || attemptNo > (c.retry() ? MAX_ATTEMPTS : 1)) throw ApiException.bad("없는 회차입니다.");
         long sid = open(weekStart);
-        long caps = db.sql("SELECT count(*) FROM weekly_capture WHERE settlement_id = ? AND content_key = ? AND attempt_no = ?")
-                .params(sid, contentKey, attemptNo).query(Long.class).single();
-        if (caps == 0) throw ApiException.bad("결과 캡처를 먼저 올려 주세요.");
         if (absent) {
             db.sql("""
                     INSERT INTO weekly_absence (settlement_id, account_id, content_key, attempt_no, kind) VALUES (?, ?, ?, ?, 'OUT')
@@ -317,41 +343,145 @@ public class WeeklyService {
         }
     }
 
-    /** 결과 캡처를 올리면 미참여 · 분신 인원을 읽어 그 회차 표시를 새로 채운다. */
+    /** 캡처 글자를 콘텐츠별 이름 목록으로 나눈다. "요신 토벌령: 수란, 초석; 결계지 방어: 수란" → {YOSIN:[수란, 초석], GYEOLGYE:[수란]}
+     *  콘텐츠 이름은 띄어쓰기 · 비슷한 글자를 가려 알아보고, 줄바꿈도 ; 처럼 나눈다. 적힌 콘텐츠는 이름이 없어도 빈 목록으로 남긴다. */
+    public static Map<String, List<String>> parseCapture(String raw) {
+        Map<String, List<String>> out = new LinkedHashMap<>();
+        String cur = null;
+        for (String part : (raw == null ? "" : raw).split("[;；\\r\\n]+")) {
+            String seg = part.trim();
+            if (seg.isEmpty()) continue;
+            int colon = -1;
+            for (int i = 0; i < seg.length(); i++) if (seg.charAt(i) == ':' || seg.charAt(i) == '：') { colon = i; break; }
+            String body = seg;
+            String key = contentKeyOf(colon >= 0 ? seg.substring(0, colon) : seg);
+            if (key != null) {
+                cur = key;
+                out.computeIfAbsent(key, k -> new ArrayList<>());
+                if (colon < 0) continue;
+                body = seg.substring(colon + 1);
+            } else if (colon >= 0) {
+                body = seg.substring(colon + 1);
+            }
+            if (cur == null) continue;
+            List<String> names = out.get(cur);
+            for (String t : body.split("[,，、/]+")) {
+                String n = t.trim().replaceAll("^[@\\s]+", "").trim();
+                if (!n.isEmpty() && !names.contains(n)) names.add(n);
+            }
+        }
+        return out;
+    }
+
+    static String contentKeyOf(String head) {
+        String h = head.replaceAll("[\\s\\p{Punct}·]", "");
+        if (h.isEmpty()) return null;
+        for (Content c : CONTENTS) if (h.equals(c.name())) return c.key();
+        Content best = null;
+        double bs = 0;
+        for (Content c : CONTENTS) {
+            double s = OcrService.similarity(h, c.name());
+            if (s > bs) { bs = s; best = c; }
+        }
+        return best != null && bs >= 0.8 ? best.key() : null;
+    }
+
+    /** 결과 캡처 한 장을 읽어 콘텐츠별로 나누고 이름을 문파원과 맞춘다. 아직 넣지 않는다. */
     @Transactional
-    public Map<String, Object> capture(LocalDate weekStart, String contentKey, int attemptNo, MultipartFile image, long by) {
-        Content c = content(contentKey);
-        if (attemptNo < 1 || attemptNo > (c.retry() ? MAX_ATTEMPTS : 1)) throw ApiException.bad("없는 회차입니다.");
+    public Map<String, Object> readCapture(LocalDate weekStart, MultipartFile image, long by) {
         long sid = open(weekStart);
         FileService.Upload up = files.read(image);
-        OcrService.Absence found;
+        String raw;
         try {
-            found = ocr.readAbsence(up.image());
+            raw = ocr.readText(up.image());
         } catch (IOException e) {
-            log.warn("주간 집계 캡처 판독 실패: {}", e.getMessage());
+            log.warn("주간 결과 캡처 판독 실패: {}", e.getMessage());
             throw ApiException.bad("캡처를 읽지 못했습니다. " + e.getMessage());
         }
         var stored = files.store(up, FileService.SYNC, by, sid);
         List<Member> ms = membersAt(Week.end(weekStart));
-        Map<Long, String> marks = new LinkedHashMap<>();
-        List<String> unmatched = new ArrayList<>();
-        for (String nm : found.outs()) match(nm, ms).ifPresentOrElse(id -> marks.put(id, "OUT"), () -> unmatched.add(nm));
-        for (String nm : found.clones()) match(nm, ms).ifPresentOrElse(id -> marks.putIfAbsent(id, "CLONE"), () -> unmatched.add(nm));
-        Map<String, Object> parsed = new LinkedHashMap<>();
-        Map<String, String> pm = new LinkedHashMap<>();
-        marks.forEach((k, v) -> pm.put(String.valueOf(k), v));
-        parsed.put("marks", pm);
-        parsed.put("unmatched", unmatched);
-        String json;
-        try { json = om.writeValueAsString(parsed); } catch (Exception e) { json = "{}"; }
+        Map<String, List<String>> parsed = parseCapture(raw);
+        List<Map<String, Object>> contents = new ArrayList<>();
+        for (Content c : CONTENTS) {
+            Map<String, Object> cm = new LinkedHashMap<>();
+            cm.put("key", c.key());
+            cm.put("name", c.name());
+            List<String> found = parsed.get(c.key());
+            cm.put("found", found != null);
+            List<Map<String, Object>> names = new ArrayList<>();
+            List<Map<String, Object>> unknown = new ArrayList<>();
+            java.util.Set<Long> seen = new java.util.HashSet<>();
+            for (String nm : found == null ? List.<String>of() : found) {
+                var id = match(nm, ms);
+                if (id.isPresent()) {
+                    if (seen.add(id.get())) names.add(nameRow(id.get(), ms.stream().filter(m -> m.id() == id.get()).findFirst().map(Member::name).orElse(nm)));
+                } else {
+                    Map<String, Object> u = new LinkedHashMap<>();
+                    u.put("text", nm);
+                    u.put("accountId", null);
+                    unknown.add(u);
+                }
+            }
+            cm.put("names", names);
+            cm.put("unknown", unknown);
+            contents.add(cm);
+        }
         String name = image.getOriginalFilename() == null || image.getOriginalFilename().isBlank() ? "붙여넣은 캡처.png" : image.getOriginalFilename();
-        db.sql("""
-                INSERT INTO weekly_capture (settlement_id, content_key, attempt_no, file_id, file_name, parsed_json) VALUES (?, ?, ?, ?, ?, ?)
-                ON CONFLICT (settlement_id, content_key, attempt_no)
-                DO UPDATE SET file_id = EXCLUDED.file_id, file_name = EXCLUDED.file_name, parsed_json = EXCLUDED.parsed_json, created_at = now()
-                """).params(sid, contentKey, attemptNo, stored.id(), name.length() > 200 ? name.substring(0, 200) : name, json).update();
-        applyParsed(sid, contentKey, attemptNo, marks);
-        return Map.of("unmatched", unmatched);
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("fileId", stored.id());
+        out.put("fileName", name.length() > 200 ? name.substring(0, 200) : name);
+        out.put("raw", raw);
+        out.put("contents", contents);
+        return out;
+    }
+
+    public record CapturePick(String text, Long accountId) {}
+    public record CaptureContent(String key, List<Long> accountIds, List<CapturePick> unknown) {}
+    public record CaptureApply(Long fileId, String fileName, String raw, List<CaptureContent> contents) {}
+
+    /** 읽은 캡처를 1회차에 넣는다: 캡처에 있는 콘텐츠만 1회차 미참여를 캡처 내용으로 바꾸고, 없는 콘텐츠는 그대로 둔다. */
+    @Transactional
+    public void applyCapture(LocalDate weekStart, CaptureApply req) {
+        if (req.contents() == null || req.contents().isEmpty()) throw ApiException.bad("넣을 콘텐츠가 없습니다.");
+        long sid = open(weekStart);
+        Long fileId = req.fileId();
+        if (fileId != null && db.sql("SELECT count(*) FROM stored_file WHERE id = ? AND kind = ? AND ref_id = ?")
+                .params(fileId, FileService.SYNC, sid).query(Long.class).single() == 0) fileId = null;
+        String raw = req.raw() == null ? "" : (req.raw().length() > 4000 ? req.raw().substring(0, 4000) : req.raw());
+        String fname = req.fileName() == null || req.fileName().isBlank() ? "붙여넣은 캡처.png" : req.fileName();
+        if (fname.length() > 200) fname = fname.substring(0, 200);
+        java.util.Set<String> done = new java.util.HashSet<>();
+        for (CaptureContent cc : req.contents()) {
+            content(cc.key());
+            if (!done.add(cc.key())) continue;
+            Map<Long, String> marks = new LinkedHashMap<>();
+            List<Map<String, Object>> names = new ArrayList<>(), unknown = new ArrayList<>();
+            for (Long id : cc.accountIds() == null ? List.<Long>of() : cc.accountIds()) {
+                if (id != null && marks.putIfAbsent(id, "OUT") == null) names.add(nameRow(id, ""));
+            }
+            for (CapturePick u : cc.unknown() == null ? List.<CapturePick>of() : cc.unknown()) {
+                Map<String, Object> um = new LinkedHashMap<>();
+                um.put("text", u.text() == null ? "" : u.text());
+                um.put("accountId", u.accountId());
+                unknown.add(um);
+                if (u.accountId() != null) marks.putIfAbsent(u.accountId(), "OUT");
+            }
+            Map<String, Object> parsed = new LinkedHashMap<>();
+            Map<String, String> pm = new LinkedHashMap<>();
+            marks.forEach((k, v) -> pm.put(String.valueOf(k), v));
+            parsed.put("marks", pm);
+            parsed.put("raw", raw);
+            parsed.put("names", names);
+            parsed.put("unknown", unknown);
+            String json;
+            try { json = om.writeValueAsString(parsed); } catch (Exception e) { json = "{}"; }
+            db.sql("""
+                    INSERT INTO weekly_capture (settlement_id, content_key, attempt_no, file_id, file_name, parsed_json) VALUES (?, ?, 1, ?, ?, ?)
+                    ON CONFLICT (settlement_id, content_key, attempt_no)
+                    DO UPDATE SET file_id = EXCLUDED.file_id, file_name = EXCLUDED.file_name, parsed_json = EXCLUDED.parsed_json, created_at = now()
+                    """).params(sid, cc.key(), fileId, fname, json).update();
+            applyParsed(sid, cc.key(), 1, marks);
+        }
     }
 
     private void applyParsed(long sid, String contentKey, int attemptNo, Map<Long, String> marks) {
@@ -376,7 +506,7 @@ public class WeeklyService {
         return best != null && bs >= 0.75 ? Optional.of(best.id()) : Optional.empty();
     }
 
-    /** 인식 결과로 되돌리기: 그 콘텐츠의 모든 회차 표시를 캡처 판독 결과로 다시 채운다. */
+    /** 캡처대로 되돌리기: 캡처를 넣은 회차(1회차)의 표시를 캡처 내용으로 다시 채운다. 캡처가 없는 회차는 그대로 둔다. */
     @Transactional
     public void resetContent(LocalDate weekStart, String contentKey) {
         content(contentKey);

@@ -63,15 +63,19 @@ public class WeeklyController {
         return weekly.view(weekStart);
     }
 
-    /** 회차 결과 캡처 업로드 → 미참여 · 분신 판독 */
-    @PostMapping(value = "/api/admin/weekly/{weekStart}/capture", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public Map<String, Object> capture(@PathVariable LocalDate weekStart, @RequestParam String content,
-                                       @RequestParam(defaultValue = "1") int attempt, @RequestParam MultipartFile image) {
+    /** 결과 캡처 한 장 읽기: 콘텐츠별 이름을 맞춰 돌려준다 (아직 넣지 않음) */
+    @PostMapping(value = "/api/admin/weekly/{weekStart}/capture/read", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public Map<String, Object> readCapture(@PathVariable LocalDate weekStart, @RequestParam MultipartFile image) {
         Account me = current.requireAdmin();
-        Map<String, Object> r = weekly.capture(weekStart, content, attempt, image, me.id());
-        Map<String, Object> out = new java.util.LinkedHashMap<>(weekly.view(weekStart));
-        out.put("unmatched", r.get("unmatched"));
-        return out;
+        return weekly.readCapture(weekStart, image, me.id());
+    }
+
+    /** 읽은 캡처를 1회차에 넣기 */
+    @PostMapping("/api/admin/weekly/{weekStart}/capture/apply")
+    public Map<String, Object> applyCapture(@PathVariable LocalDate weekStart, @RequestBody WeeklyService.CaptureApply req) {
+        current.requireAdmin();
+        weekly.applyCapture(weekStart, req);
+        return weekly.view(weekStart);
     }
 
     @PostMapping("/api/admin/weekly/{weekStart}/reset/{content}")

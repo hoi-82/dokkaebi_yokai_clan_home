@@ -388,6 +388,7 @@ function MFilter({ v }: { v: any }) {
 // ── 주간 포인트 적립 ──
 export function MWeekly({ v }: { v: any }) {
   const c = v.wkC;
+  const k = v.wkCap;
   const tabs = (v.wkViews as any[]).map((x: any) => ({ label: x.label === '전투력 적립' ? '전투력' : x.label, n: '', on: x.on, pick: x.pick, ...chip(x.on === 'true') }));
   return (
     <>
@@ -416,6 +417,65 @@ export function MWeekly({ v }: { v: any }) {
       ) : null}
       {v.wkIsContent ? (
         <>
+          <section aria-label="1회차 결과 캡처" style={{ marginBottom: '16px', padding: '12px', background: '#14161C', border: `1px solid ${k.ring}`, borderRadius: '10px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}><b style={{ fontSize: '15px' }}>1회차 결과 캡처</b><span role="status" style={{ fontSize: '12px', fontWeight: 700, color: k.statusColor }}>{k.statusText}</span></div>
+            {k.none ? (
+              <>
+                <label style={{ position: 'relative', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '2px', minHeight: '84px', border: '2px dashed #8A7340', borderRadius: '8px', background: '#1A1D26', cursor: 'pointer', textAlign: 'center' }}>
+                  <input type="file" accept="image/*" onChange={k.pick} style={hiddenInput} />
+                  <b style={{ fontSize: '14px', color: '#F2B84B' }}>사진에서 결과 캡처 한 장 고르기</b>
+                  <span style={{ fontSize: '12px', color: '#8F8A7E' }}>콘텐츠 4개까지 한 번에 1회차를 채워요</span>
+                </label>
+                <button type="button" onClick={k.clip} style={ghost}>복사한 캡처 붙여넣기</button>
+                <div style={{ padding: '8px 10px', borderRadius: '6px', background: '#1A1D26', fontSize: '12px', color: '#B9B3A5' }}><span style={{ display: 'block', color: '#8F8A7E' }}>이런 글자를 읽어요 · 적힌 이름은 미참여</span>요신 토벌령: 수란, 초석, 가지순대; 결계지 방어: 수란, 초석</div>
+              </>
+            ) : null}
+            {k.lockedNone ? <p style={{ margin: 0, fontSize: '13px', color: '#8F8A7E' }}>이 주는 결과 캡처를 넣지 않았어요.</p> : null}
+            {k.reading ? <p style={{ margin: 0, padding: '16px 0', textAlign: 'center', fontSize: '13px', color: '#8FA8FF' }}>캡처의 글자를 읽는 중이에요…</p> : null}
+            {k.preview ? (
+              <>
+                <div style={{ display: 'flex', gap: '10px', alignItems: 'flex-start' }}>
+                  {k.hasUrl ? <img src={k.url} alt="" style={{ flex: 'none', width: '56px', height: '44px', objectFit: 'cover', borderRadius: '6px', background: '#2B2D36' }} /> : null}
+                  <p style={{ flex: 1, minWidth: 0, margin: 0, fontSize: '12px', lineHeight: 1.6, color: '#B9B3A5', whiteSpace: 'pre-wrap', wordBreak: 'break-all' }}><span style={{ display: 'block', color: '#8F8A7E' }}>읽은 글자</span>{k.raw}</p>
+                </div>
+                <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>
+                  {(k.rows as any[]).map((r: any) => (
+                    <li key={r.name} style={{ padding: '8px 0', borderTop: '1px solid #22252E' }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', gap: '8px' }}><b style={{ fontSize: '14px', color: r.nameFg }}>{r.name}</b><span style={{ fontSize: '12px', fontWeight: 700, color: r.statusFg }}>{r.status}</span></div>
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px', marginTop: '4px' }}>
+                        {(r.names as string[]).map((n) => <span key={n} style={{ padding: '1px 8px', borderRadius: '10px', fontSize: '12px', background: '#2A1714', color: '#F08A7C' }}>{n}</span>)}
+                        {r.empty ? <span style={{ fontSize: '12px', color: '#5A5E6B' }}>{r.emptyText}</span> : null}
+                      </div>
+                      {(r.unknown as any[]).map((u: any) => (
+                        <label key={u.text} style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '6px', fontSize: '12px', color: '#F2B84B' }}>
+                          <span style={{ flex: 'none', padding: '1px 8px', borderRadius: '10px', border: '1px dashed #F2B84B' }}>{u.text} ?</span>
+                          <select value={u.value} onChange={u.pick} aria-label={`${u.text}는 누구인가요`} style={{ ...sel, flex: 1, height: '40px', fontSize: '14px' }}>
+                            {(u.opts as any[]).map((o: any) => <option key={o.v} value={o.v}>{o.label}</option>)}
+                          </select>
+                        </label>
+                      ))}
+                    </li>
+                  ))}
+                </ul>
+                <p style={{ margin: 0, fontSize: '12px', color: '#8F8A7E' }}>넣으면 캡처에 있는 콘텐츠의 1회차는 캡처대로 바뀌고, 없는 콘텐츠는 그대로 둬요. 노란 이름은 닉네임과 안 맞은 글자예요.{k.hasUnknown ? <b style={{ color: '#F2B84B' }}> 고르지 않으면 빼고 넣어요.</b> : null}</p>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: '8px' }}>
+                  {k.review ? <button type="button" onClick={k.close} style={ghost}>닫기</button>
+                    : <label style={{ ...ghost, position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center', boxSizing: 'border-box' }}>다시 고르기<input type="file" accept="image/*" onChange={k.pick} style={hiddenInput} /></label>}
+                  <button type="button" onClick={k.apply} disabled={!k.foundN || v.busy} style={{ minHeight: '44px', border: 0, borderRadius: '6px', background: k.foundN ? '#F2B84B' : '#3A3F4D', color: k.foundN ? '#101218' : '#8F8A7E', fontSize: '14px', fontWeight: 700, cursor: k.foundN ? 'pointer' : 'default' }}>{k.applyLabel}</button>
+                </div>
+              </>
+            ) : null}
+            {k.applied ? (
+              <>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px' }}>{(k.summary as any[]).map((x: any) => <span key={x.name} style={{ padding: '2px 8px', borderRadius: '10px', fontSize: '12px', border: `1px solid ${x.border}`, color: x.fg }}>{x.name} <b>{x.n}</b></span>)}</div>
+                <div style={{ display: 'grid', gridTemplateColumns: c.locked ? '1fr' : '1fr 1fr', gap: '8px' }}>
+                  <button type="button" onClick={k.reviewShot} style={{ ...ghost, minHeight: '40px', fontSize: '13px' }}>읽은 내용 보기</button>
+                  {!c.locked ? <label style={{ ...ghost, minHeight: '40px', fontSize: '13px', position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center', boxSizing: 'border-box' }}>다른 캡처로 바꾸기<input type="file" accept="image/*" onChange={k.pick} style={hiddenInput} /></label> : null}
+                </div>
+              </>
+            ) : null}
+            {c.clipMsgOn ? <p role="status" style={{ margin: 0, fontSize: '13px', color: '#F2B84B' }}>{c.clipMsg}</p> : null}
+          </section>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', marginBottom: '10px' }}>
             <div><b style={{ fontSize: '16px' }}>{c.name}</b><span style={{ display: 'block', fontSize: '12px', color: '#8F8A7E' }}>만점 {c.pLabel}P · 참여한 비율만큼</span></div>
             {c.retry ? (
@@ -426,59 +486,33 @@ export function MWeekly({ v }: { v: any }) {
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
             {(c.cards as any[]).map((a: any, i: number) => (
-              <section key={i} aria-label={`${a.label} 결과 캡처`} style={card}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}><b>{a.label}</b><span style={{ fontSize: '12px', fontWeight: 700, color: a.statusColor }}>{a.statusText}</span></div>
-                {a.has ? (
-                  <>
-                    <div style={{ marginTop: '8px', display: 'flex', gap: '10px' }}>
-                      {a.hasUrl ? <img src={a.url} alt="" style={{ flex: 'none', width: '56px', height: '72px', objectFit: 'cover', borderRadius: '6px', background: '#22252F' }} />
-                        : <div style={{ flex: 'none', width: '56px', height: '72px', borderRadius: '6px', background: '#22252F', display: 'grid', placeItems: 'center', fontSize: '10px', color: '#5A5E6B' }}>캡처</div>}
-                      <div style={{ flex: 1, minWidth: 0, fontSize: '13px' }}>
-                        <div style={{ color: '#B9B3A5' }}>미참여 <b style={{ color: '#F08A7C' }}>{a.outN}</b> · 분신 <b style={{ color: '#D7B0F0' }}>{a.cloneN}</b></div>
-                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px', marginTop: '4px' }}>
-                          {(a.outs as string[]).map((t) => <span key={'o' + t} style={{ padding: '1px 8px', borderRadius: '10px', fontSize: '12px', background: '#2A1714', color: '#F08A7C' }}>{t}</span>)}
-                          {(a.clones as string[]).map((t) => <span key={'c' + t} style={{ padding: '1px 8px', borderRadius: '10px', fontSize: '12px', background: '#211A2C', color: '#D7B0F0' }}>{t}</span>)}
-                        </div>
-                        {a.unmatchedOn ? <div style={{ marginTop: '4px', fontSize: '12px', color: '#F2B84B' }}>이름을 못 맞춤: {a.unmatched}</div> : null}
-                      </div>
-                    </div>
-                    {!c.locked ? (
-                      <label style={{ position: 'relative', marginTop: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '40px', border: '1px solid #4A5062', borderRadius: '6px', fontSize: '13px', color: '#B9B3A5', cursor: 'pointer' }}>
-                        다른 캡처로 바꾸기<input type="file" accept="image/*" onChange={a.pick} style={hiddenInput} />
-                      </label>
-                    ) : null}
-                  </>
-                ) : !c.locked ? (
-                  <>
-                    <label style={{ position: 'relative', marginTop: '8px', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '2px', minHeight: '76px', border: '2px dashed #4A5062', borderRadius: '8px', cursor: 'pointer' }}>
-                      <input type="file" accept="image/*" onChange={a.pick} style={hiddenInput} />
-                      <b style={{ fontSize: '14px', color: '#F2B84B' }}>결과 캡처 고르기</b>
-                      <span style={{ fontSize: '12px', color: '#8F8A7E' }}>디스코드 봇 집계 메시지를 캡처해서 올려요</span>
-                    </label>
-                    <button type="button" onClick={a.clip} style={{ ...ghost, marginTop: '6px', minHeight: '40px', fontSize: '13px' }}>복사한 캡처 붙여넣기</button>
-                  </>
-                ) : null}
+              <section key={i} aria-label={a.label} style={card}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}><b>{a.label}</b><span style={{ fontSize: '11px', fontWeight: 700, padding: '1px 8px', borderRadius: '10px', color: a.tagFg, border: `1px solid ${a.tagFg}` }}>{a.tag}</span></div>
+                <p style={{ margin: '4px 0 0', fontSize: '12px', color: '#8F8A7E' }}>{a.desc}</p>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px', marginTop: '6px', alignItems: 'center' }}>
+                  <span style={{ fontSize: '12px', color: '#B9B3A5' }}>미참여 <b style={{ color: '#F08A7C' }}>{a.outN}</b></span>
+                  {(a.outs as string[]).map((t) => <span key={t} style={{ padding: '1px 8px', borderRadius: '10px', fontSize: '12px', background: '#2A1714', color: '#F08A7C' }}>{t}</span>)}
+                </div>
               </section>
             ))}
           </div>
-          {c.clipMsgOn ? <p role="status" style={{ margin: '8px 0 0', fontSize: '13px', color: '#F2B84B' }}>{c.clipMsg}</p> : null}
           {c.hasPending ? <p style={{ margin: '8px 0 0', fontSize: '12px', color: '#F2B84B' }}>{c.pendingText}</p> : null}
           <div aria-hidden="true" style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 12px', margin: '14px 0 8px', fontSize: '12px', color: '#8F8A7E' }}>
             <span>칸을 눌러 바꿔요</span>
-            {[['참여', '#1F3A33', '#4FC1A6'], ['미참여', '#3A1F1C', '#E2604E'], ['분신', '#2E2240', '#C58BE8'], ['캡처 전', 'transparent', '#5A5E6B']].map(([l, bg, b]) => <span key={l} style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}><span style={{ width: '14px', height: '14px', borderRadius: '3px', background: bg, border: `1px solid ${b}` }} />{l}</span>)}
+            {[['참여', '#1F3A33', '#4FC1A6'], ['미참여', '#3A1F1C', '#E2604E']].map(([l, bg, b]) => <span key={l} style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}><span style={{ width: '14px', height: '14px', borderRadius: '3px', background: bg, border: `1px solid ${b}` }} />{l}</span>)}
           </div>
           <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>
             {(c.rows as any[]).map((r: any, i: number) => (
               <li key={i} style={{ display: 'flex', alignItems: 'center', gap: '8px', minHeight: '52px', padding: '4px 0', borderBottom: '1px solid #22252E' }}>
                 <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}><b style={{ fontSize: '14px' }}>{r.name}</b>{r.unreg ? UNREG : null}</span>
                 <span style={{ flex: 'none', display: 'flex', gap: '4px' }}>
-                  {(r.marks as any[]).map((k: any) => <button key={k.num} type="button" onClick={k.toggle} disabled={k.disabled} aria-label={k.label} style={{ width: '44px', height: '40px', borderRadius: '6px', fontSize: '12px', fontWeight: 700, cursor: k.cursor, background: k.bg, color: k.fg, border: `1px ${k.borderStyle} ${k.border}` }}>{k.short}</button>)}
+                  {(r.marks as any[]).map((m: any) => <button key={m.num} type="button" onClick={m.toggle} disabled={m.disabled} aria-label={m.label} style={{ width: '44px', height: '40px', borderRadius: '6px', fontSize: '12px', fontWeight: 700, cursor: m.cursor, background: m.bg, color: m.fg, border: `1px ${m.borderStyle} ${m.border}` }}>{m.num}{m.short}</button>)}
                 </span>
                 <b style={{ flex: 'none', width: '48px', textAlign: 'right', fontSize: '14px', color: r.ptColor }}>{r.pt}</b>
               </li>
             ))}
           </ul>
-          <p style={{ margin: '8px 0 0', fontSize: '12px', color: '#8F8A7E' }}>점수 = {c.pLabel}P × 참여 ÷ 도전 횟수 · 분신은 미참여로 셈</p>
+          <p style={{ margin: '8px 0 0', fontSize: '12px', color: '#8F8A7E' }}>점수 = {c.pLabel}P × 참여 ÷ 도전 횟수 · 칸을 눌러 직접 표시할 수 있어요</p>
         </>
       ) : null}
       {v.wkIsTotal ? (

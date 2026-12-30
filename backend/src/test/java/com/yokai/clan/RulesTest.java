@@ -45,6 +45,20 @@ class RulesTest {
     }
 
     @Test
+    void weeklyCaptureText() {
+        var p = WeeklyService.parseCapture("요신 토벌령: 수란, 초석, 가지순대; 결계지 방어: 수란, 초석");
+        assertEquals(java.util.List.of("YOSIN", "GYEOLGYE"), java.util.List.copyOf(p.keySet()));
+        assertEquals(java.util.List.of("수란", "초석", "가지순대"), p.get("YOSIN"));
+        assertEquals(java.util.List.of("수란", "초석"), p.get("GYEOLGYE"));
+        // 줄바꿈 · 띄어쓰기 없는 이름 · 이름 없는 콘텐츠 · 비슷한 글자
+        var q = WeeklyService.parseCapture("신기쟁탈전 :\n미혹의 정원: @달빛\n요신토벌렁: 하나，둘");
+        assertEquals(java.util.List.of(), q.get("SINGI"));
+        assertEquals(java.util.List.of("달빛"), q.get("MIHOK"));
+        assertEquals(java.util.List.of("하나", "둘"), q.get("YOSIN"));
+        assertEquals(0, WeeklyService.parseCapture("아무 글자").size());
+    }
+
+    @Test
     void similarNicknames() {
         assertTrue(OcrService.similarity("종꾸", "종구") >= 0.75);
         assertTrue(OcrService.similarity("냥방", "냠방") >= 0.75);

@@ -95,33 +95,17 @@ public class OcrService {
         return parse(ask(src, PROMPT));
     }
 
-    static final String ABSENCE_PROMPT = """
-            이 이미지는 디스코드 봇이 올린 문파 콘텐츠 참여 집계 메시지 캡처다.
-            메시지에서 '미참여'(또는 불참) 목록과 '분신'(분신으로만 참여) 목록에 있는 닉네임을 모두 읽어라.
-            다음 형식의 JSON 객체만 출력하라. 설명, 마크다운, 코드블록은 쓰지 마라.
-            {"outs":["닉네임"],"clones":["닉네임"]}
-            - 닉네임은 보이는 글자 그대로 쓴다. 비슷한 모양의 글자(예: 웃/옷, 둥/동, 쨩/짱)는 획을 자세히 보고 구분한다.
-            - 참여한 사람 목록은 쓰지 않는다. 목록이 없거나 비어 있으면 빈 배열로 쓴다.
+    static final String TEXT_PROMPT = """
+            이 이미지는 문파 콘텐츠 결과 캡처다. 예: "요신 토벌령: 수란, 초석, 가지순대; 결계지 방어: 수란, 초석"
+            이미지에 보이는 글자를 보이는 그대로 옮겨 써라. 줄바꿈, 쌍점(:), 쉼표, 세미콜론(;)도 그대로 둔다.
+            설명, 마크다운, 코드블록은 쓰지 말고 옮겨 쓴 글자만 출력하라.
+            - 닉네임은 보이는 글자 그대로 쓴다. 비슷한 모양의 글자(예: 웃/옷, 둥/동, 쨩/짱, 겜/켐, 랭/랑)는 획을 자세히 보고 구분한다.
+            - 글자가 없으면 아무것도 출력하지 않는다.
             """;
 
-    public record Absence(List<String> outs, List<String> clones) {}
-
-    /** 콘텐츠 참여 집계 캡처에서 미참여 · 분신 닉네임을 읽는다. */
-    public Absence readAbsence(BufferedImage src) throws IOException {
-        String text = ask(src, ABSENCE_PROMPT);
-        int from = text.indexOf('{'), to = text.lastIndexOf('}');
-        if (from < 0 || to < from) {
-            log.warn("집계 캡처 판독 응답에 JSON 이 없습니다: {}", abbreviate(text));
-            throw new IOException("캡처를 읽지 못했습니다.");
-        }
-        JsonNode o = om.readTree(text.substring(from, to + 1));
-        return new Absence(names(o.path("outs")), names(o.path("clones")));
-    }
-
-    private static List<String> names(JsonNode arr) {
-        List<String> out = new ArrayList<>();
-        for (JsonNode n : arr) { String t = n.asText("").trim(); if (!t.isEmpty() && !out.contains(t)) out.add(t); }
-        return out;
+    /** 콘텐츠 결과 캡처의 글자를 그대로 읽는다. */
+    public String readText(BufferedImage src) throws IOException {
+        return ask(src, TEXT_PROMPT).trim();
     }
 
     private String ask(BufferedImage src, String prompt) throws IOException {

@@ -20,8 +20,8 @@ import com.yokai.clan.weekly.WeeklyService.Content;
 
 /**
  * 콘텐츠 참여 관리: 확정된 최근 4주의 콘텐츠별 참여 기록.
- * 칸 하나는 한 주의 한 콘텐츠다. o 참여 · x 미참 · - 기록 없음(그 주에 결과 캡처가 하나도 없음) · 공백 가입 전(그 주 정산에 없었거나 처음 들어온 주).
- * 결과 캡처가 올라온 회차 중 한 번이라도 참여했으면 참여, 모두 미참여 · 분신이면 미참이다.
+ * 칸 하나는 한 주의 한 콘텐츠다. o 참여 · x 미참 · - 기록 없음(그 주에 결과 캡처도 직접 표시한 미참여도 없음) · 공백 가입 전(그 주 정산에 없었거나 처음 들어온 주).
+ * 도전한 회차 중 한 번이라도 참여했으면 참여, 모두 미참여면 미참이다.
  * 가장 최근 주부터 거꾸로 세어 미참이 2주 이상 이어지면(기록 없는 주는 건너뜀) 알린다.
  */
 @Service
@@ -85,15 +85,14 @@ public class ParticipationService {
             WeeklyService.Board bd = weekly.board(w.id());
             for (Content c : WeeklyService.CONTENTS) {
                 int n = bd.n(c);
-                boolean any = false;
-                for (int no = 1; no <= n; no++) any |= bd.captured(c, no);
+                boolean any = bd.recorded(c);
                 for (Person p : people) {
                     char ch;
                     if (!in.contains(p.id()) || w.start().equals(first.get(p.id()))) ch = ' ';
                     else if (!any) ch = '-';
                     else {
                         boolean came = false;
-                        for (int no = 1; no <= n; no++) if (bd.captured(c, no) && "in".equals(bd.mark(c, no, p.id()))) came = true;
+                        for (int no = 1; no <= n; no++) if ("in".equals(bd.mark(c, no, p.id()))) came = true;
                         ch = came ? 'o' : 'x';
                     }
                     cells.get(p.id()).get(c.key()).append(ch);

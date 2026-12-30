@@ -31,7 +31,6 @@ const condSig = (mode: string, conds: { kind: string; style: string; skill: stri
 // 주간 콘텐츠 회차 표시
 const MARK: Record<string, [string, string, string, string, string, string]> = {
   in: ['참여', '참', '#1F3A33', '#4FC1A6', '#4FC1A6', 'solid'], out: ['미참여', '미', '#3A1F1C', '#E2604E', '#F08A7A', 'solid'],
-  clone: ['분신 · 미참여로 계산', '분', '#2E2240', '#C58BE8', '#D7B0F0', 'solid'], wait: ['캡처 전 · 참여로 계산', '–', 'transparent', '#5A5E6B', '#5A5E6B', 'dashed'],
 };
 
 export default function AdminPage() {
@@ -89,10 +88,12 @@ export default function AdminPage() {
   // 동기화 · 주간 캡처 붙여넣기
   const [syncClipMsg, setSyncClipMsg] = useState('');
   const [wkClipMsg, setWkClipMsg] = useState('');
-  const [wkTarget, setWkTarget] = useState<Record<string, number>>({});
-  const [wkDrag, setWkDrag] = useState<string | null>(null);
-  const [wkReading, setWkReading] = useState<string | null>(null);
-  const [wkUnmatched, setWkUnmatched] = useState<Record<string, string[]>>({});
+  // 1회차 결과 캡처: 읽은 내용(넣기 전 확인) · 못 맞춘 글자에 고른 사람
+  const [wkRead, setWkRead] = useState<any>(null);
+  const [wkPicks, setWkPicks] = useState<Record<string, string>>({});
+  const [wkDrag, setWkDrag] = useState(false);
+  const [wkReading, setWkReading] = useState(false);
+  useEffect(() => { setWkRead(null); setWkPicks({}); }, [weekStart]);
   const pasteTo = useRef<((fs: File[]) => void) | null>(null);
   useEffect(() => {
     const onPaste = (e: ClipboardEvent) => {
@@ -529,70 +530,111 @@ export default function AdminPage() {
     ptColor: Number(m.powerPoints) ? '#F2B84B' : '#5A5E6B', sep: m.place > 1 && (m.place - 1) % 10 === 0 ? '#4A5062' : 'transparent', sepTop: 'none' }));
   const wkGuard = () => { if (locked) { toast('확정된 주는 바꿀 수 없습니다.', true); return false; } return true; };
   const wkCall = (path: string, opts: any) => api(`/api/admin/weekly/${wk.weekStart}/${path}`, opts).then((d) => weekly.setData(d)).catch((e) => { toast(errMsg(e), true); weekly.reload(); });
-  const uploadShot = (c: any, i: number, file?: File) => {
+  // 결과 캡처 한 장 → 글자 읽기 → 콘텐츠별 이름 확인 → 1회차에 넣기
+  const readShot = (file?: File) => {
     if (!file || !wkGuard()) return;
-    const key = c.key + i;
-    setWkReading(key); setWkDrag(null); setWkClipMsg('');
-    setWkTarget((t) => { const n = { ...t }; delete n[c.key]; return n; });
+    setWkReading(true); setWkDrag(false); setWkClipMsg('');
     (async () => {
       const fd = new FormData();
-      fd.append('content', c.key); fd.append('attempt', String(i + 1));
       fd.append('image', await shrinkSync(file).catch(() => file), file.name || '붙여넣은 캡처.png');
-      const d: any = await api(`/api/admin/weekly/${wk.weekStart}/capture`, { form: fd });
-      weekly.setData(d);
-      setWkUnmatched((u) => ({ ...u, [key]: d.unmatched ?? [] }));
-      toast(`${c.name} ${i + 1}회차 캡처를 읽었습니다.` + ((d.unmatched ?? []).length ? ` 이름을 못 맞춘 ${(d.unmatched ?? []).length}명이 있어요.` : ''));
-    })().catch((e) => toast(errMsg(e), true)).finally(() => setWkReading(null));
+      const d: any = await api(`/api/admin/weekly/${wk.weekStart}/capture/read`, { form: fd });
+      setWkRead(d); setWkPicks({});
+      const n = (d.contents ?? []).filter((x: any) => x.found).length;
+      toast(n ? `캡처에서 콘텐츠 ${n}개를 읽었어요. 확인하고 넣어 주세요.` : '캡처에서 콘텐츠 이름을 찾지 못했어요.', !n);
+    })().catch((e) => toast(errMsg(e), true)).finally(() => setWkReading(false));
   };
   const clipTo = (fn: (fs: File[]) => void) => async () => {
     try { const fs = await readClipboardImages('붙여넣은 캡처.png'); if (fs.length) fn(fs); else setWkClipMsg(CLIP_EMPTY); } catch { setWkClipMsg(CLIP_BLOCKED); }
   };
+  const pickShot = (e: any) => { const f = Array.from((e.target.files ?? []) as File[])[0]; e.target.value = ''; if (f) readShot(f); };
+  const firstCaps = contents.map((c) => ({ c, cap: (c.captures ?? [])[0] as any }));
+  const latest = firstCaps.filter((x) => x.cap).sort((x, y) => String(y.cap.createdAt ?? '').localeCompare(String(x.cap.createdAt ?? '')))[0]?.cap;
+  // 넣은 캡처 다시 보기: 가장 최근에 넣은 캡처에 들어 있던 콘텐츠만 '읽음'으로
+  const reviewShot = () => {
+    if (!latest) return;
+    const picks: Record<string, string> = {};
+    const cs = firstCaps.map(({ c, cap }) => {
+      const same = !!cap && cap.fileId === latest.fileId && cap.fileName === latest.fileName && (cap.read?.raw ?? '') === (latest.read?.raw ?? '');
+      const unknown = same ? (cap.read?.unknown ?? []) : [];
+      unknown.forEach((u: any) => { picks[u.text] = u.accountId == null ? '-' : String(u.accountId); });
+      return { key: c.key, name: c.name, found: same, names: same ? (cap.read?.names ?? []) : [], unknown: unknown.map((u: any) => ({ text: u.text, accountId: null })) };
+    });
+    setWkPicks(picks); setWkRead({ fileId: latest.fileId, fileName: latest.fileName, raw: latest.read?.raw ?? '', contents: cs, review: true });
+  };
+  const applyShot = () => {
+    if (!wkRead || !wkGuard()) return;
+    const found = (wkRead.contents ?? []).filter((x: any) => x.found);
+    if (!found.length) return;
+    const body = { fileId: wkRead.fileId ?? null, fileName: wkRead.fileName ?? '', raw: wkRead.raw ?? '',
+      contents: found.map((x: any) => ({ key: x.key, accountIds: (x.names ?? []).map((n: any) => n.accountId),
+        unknown: (x.unknown ?? []).map((u: any) => { const v = wkPicks[u.text]; return { text: u.text, accountId: v && v !== '-' ? Number(v) : null }; }) })) };
+    run(async () => { weekly.setData(await api(`/api/admin/weekly/${wk.weekStart}/capture/apply`, { method: 'POST', body })); setWkRead(null); setWkPicks({}); },
+      `1회차에 넣었어요 · 콘텐츠 ${found.length}개`);
+  };
+  const memberOpts = byPower.map((m) => ({ v: String(m.accountId), label: m.name }));
+  const unknownLeft = (wkRead?.contents ?? []).filter((x: any) => x.found).flatMap((x: any) => x.unknown ?? []).filter((u: any) => !wkPicks[u.text] || wkPicks[u.text] === '-').length;
+  const capState = wkReading ? 'reading' : wkRead ? 'preview' : latest ? 'applied' : 'none';
+  const wkCap = {
+    none: capState === 'none' && !locked, reading: capState === 'reading', preview: capState === 'preview', applied: capState === 'applied', lockedNone: capState === 'none' && locked,
+    ring: capState === 'preview' ? '#8A7340' : '#2A2E3A',
+    statusText: capState === 'reading' ? '읽는 중…' : capState === 'preview' ? '읽었어요 · 확인 후 넣기' : capState === 'applied' ? '1회차에 넣었어요' : '캡처 전 · 직접 표시도 돼요',
+    statusColor: capState === 'reading' || capState === 'preview' ? '#8FA8FF' : capState === 'applied' ? '#4FC1A6' : '#F2B84B',
+    dzBorder: wkDrag ? '#F2B84B' : '#8A7340', dzBg: wkDrag ? '#2A2620' : '#1A1D26',
+    pick: pickShot, clip: clipTo((fs) => readShot(fs[0])),
+    dragOver: (e: any) => { e.preventDefault(); if (!wkDrag) setWkDrag(true); }, dragLeave: () => setWkDrag(false),
+    drop: (e: any) => { e.preventDefault(); const f = Array.from((e.dataTransfer.files ?? []) as File[]).find((x) => x.type.startsWith('image/')); if (f) readShot(f); else setWkDrag(false); },
+    raw: wkRead?.raw || '(읽은 글자가 없어요)', fileName: wkRead?.fileName ?? '', hasUrl: !!wkRead?.fileId, url: wkRead?.fileId ? `/api/files/${wkRead.fileId}` : '',
+    review: !!wkRead?.review, close: () => { setWkRead(null); setWkPicks({}); },
+    rows: ((wkRead?.contents ?? []) as any[]).map((x: any) => {
+      const names: string[] = (x.names ?? []).map((n: any) => n.name);
+      const unknown = (x.unknown ?? []) as any[];
+      return { name: x.name, nameFg: x.found ? '#EDE6D6' : '#8F8A7E', status: x.found ? `미참여 ${names.length + unknown.length}명` : '캡처에 없음', statusFg: x.found ? '#E2604E' : '#5A5E6B', names,
+        unknown: unknown.map((u: any) => ({ text: u.text, value: wkPicks[u.text] ?? '', pick: (e: any) => { const v = e.target.value; setWkPicks((p) => ({ ...p, [u.text]: v })); },
+          opts: [{ v: '', label: '누구인가요?' }, ...memberOpts, { v: '-', label: '빼기' }] })),
+        empty: !x.found || (!names.length && !unknown.length), emptyText: x.found ? '없음 · 모두 참여' : '1회차 그대로 두고 직접 표시' };
+    }),
+    hasUnknown: unknownLeft > 0, unknownN: unknownLeft,
+    foundN: (wkRead?.contents ?? []).filter((x: any) => x.found).length,
+    applyLabel: (wkRead?.contents ?? []).some((x: any) => x.found) ? `1회차에 넣기 · 콘텐츠 ${(wkRead?.contents ?? []).filter((x: any) => x.found).length}개` : '읽은 콘텐츠가 없어요',
+    apply: applyShot, reviewShot,
+    appliedUrl: latest?.fileId ? `/api/files/${latest.fileId}` : '', appliedHasUrl: !!latest?.fileId,
+    summary: firstCaps.map(({ c, cap }) => ({ name: c.name, n: cap ? `미참여 ${byPower.filter((m) => m.contents?.[c.key]?.marks?.[0] === 'out').length}명` : '캡처에 없음', fg: cap ? '#EDE6D6' : '#8F8A7E', border: cap ? '#2F5A4E' : '#2A2E3A' })),
+  };
   let wkPasteTo: ((fs: File[]) => void) | null = null;
+  if (cur && !locked && !wkReading) wkPasteTo = (fs) => readShot(fs[0]);
   const wkC = cur ? (() => {
     const c = cur;
     const n: number = c.attempts;
     const caps: any[] = c.captures ?? [];
-    const firstPending = Array.from({ length: n }, (_, i) => i).find((i) => !caps[i]);
-    const tgRaw = wkTarget[c.key];
-    const target = tgRaw !== undefined && tgRaw < n && !caps[tgRaw] ? tgRaw : firstPending === undefined ? -1 : firstPending;
-    if (target >= 0 && !locked) wkPasteTo = (fs) => uploadShot(c, target, fs[0]);
     const cards = Array.from({ length: n }, (_, i) => {
-      const cap = caps[i]; const key = c.key + i; const reading = wkReading === key; const isT = i === target; const drag = wkDrag === key;
-      const outs: string[] = cap?.outs ?? []; const clones: string[] = cap?.clones ?? [];
-      const unmatched: string[] = wkUnmatched[key] ?? cap?.unmatched ?? [];
-      return { label: (i + 1) + '회차', has: !!cap, none: !cap, hasUrl: !!cap?.fileId, noUrl: !!cap && !cap.fileId, url: cap?.fileId ? `/api/files/${cap.fileId}` : '', fileName: cap?.fileName ?? '',
-        outs, clones, outN: outs.length, cloneN: clones.length, noOuts: !outs.length, noClones: !clones.length, isTarget: isT && !locked,
-        unmatchedOn: unmatched.length > 0, unmatched: unmatched.join(', '),
-        statusText: reading ? '읽는 중…' : cap ? `인식 완료 · 미참여 ${outs.length + clones.length}명` : '캡처 필요', statusColor: reading ? '#8FA8FF' : cap ? '#4FC1A6' : '#F2B84B',
-        ring: !cap && isT ? '#F2B84B' : '#2A2E3A', dzBorder: drag ? '#F2B84B' : isT ? '#8A7340' : '#4A5062', dzBg: drag ? '#2A2620' : '#14161C',
-        target: () => setWkTarget((t) => ({ ...t, [c.key]: i })),
-        pick: (e: any) => { const f = Array.from((e.target.files ?? []) as File[])[0]; e.target.value = ''; if (f) uploadShot(c, i, f); },
-        dragOver: (e: any) => { e.preventDefault(); if (wkDrag !== key) setWkDrag(key); }, dragLeave: () => setWkDrag(null),
-        drop: (e: any) => { e.preventDefault(); const f = Array.from((e.dataTransfer.files ?? []) as File[]).find((x) => x.type.startsWith('image/')); if (f) uploadShot(c, i, f); else setWkDrag(null); },
-        clip: clipTo((fs) => uploadShot(c, i, fs[0])) };
+      const outs = byPower.filter((m) => m.contents?.[c.key]?.marks?.[i] === 'out').map((m) => m.name);
+      let tag: string, tagFg: string, desc: string;
+      if (i > 0) { tag = '직접 표시'; tagFg = '#8FA8FF'; desc = `${i + 1}회차는 캡처가 없어요. 기본은 모두 참여예요. 아래 명단에서 ${i + 1}번 칸을 눌러 미참여를 표시하세요.`; }
+      else if (caps[0]) { tag = '캡처로 넣음'; tagFg = '#4FC1A6'; desc = '1회차 결과 캡처에서 읽었어요. 틀린 칸은 아래 명단에서 바꾸세요.'; }
+      else { tag = '직접 표시'; tagFg = '#8FA8FF'; desc = '위에 결과 캡처를 넣거나, 아래 명단에서 1번 칸을 눌러 직접 표시하세요. 기본은 모두 참여예요.'; }
+      return { label: n > 1 ? (i + 1) + '회차' : '결과', tag, tagFg, desc, outs, outN: outs.length, noOuts: !outs.length };
     });
     const rows = byPower.map((m) => {
       const x = m.contents?.[c.key] ?? { marks: [], attended: n, attempts: n, points: c.points };
       const full = x.attended === x.attempts; const zero = x.attended === 0;
       return { name: m.name, unreg: !!m.unreg, rank: m.roleLabel, rankColor: roleColor(m), pt: pt(x.points), frac: `${x.attended}/${x.attempts}회`, ptColor: zero ? '#5A5E6B' : full ? '#F2B84B' : '#EDE6D6',
         bg: zero ? '#14161C' : '#1A1D26', border: zero ? '#2A2E3A' : '#3A3F4D', fg: zero ? '#8F8A7E' : '#EDE6D6', full, zero, _pt: Number(x.points),
-        marks: (x.marks as string[]).map((k, i) => { const [t, short, bg, border, fg, bs] = MARK[k] ?? MARK.wait;
-          return { num: i + 1, short, bg, border, fg, borderStyle: bs, label: `${m.name} ${i + 1}회차 ${t}${k === 'wait' ? '' : ' · 눌러서 바꾸기'}`, disabled: k === 'wait' || locked, cursor: k === 'wait' || locked ? 'default' : 'pointer',
-            toggle: () => { if (k === 'wait' || !wkGuard()) return; wkCall('absence', { method: 'PUT', body: { accountId: m.accountId, content: c.key, attempt: i + 1, absent: k === 'in' } }); } }; }) };
+        marks: (x.marks as string[]).map((k, i) => { const [t, short, bg, border, fg, bs] = MARK[k] ?? MARK.in;
+          return { num: i + 1, short, bg, border, fg, borderStyle: bs, label: `${m.name} ${i + 1}회차 ${t}${locked ? '' : ' · 눌러서 바꾸기'}`, disabled: locked, cursor: locked ? 'default' : 'pointer',
+            toggle: () => { if (!wkGuard()) return; wkCall('absence', { method: 'PUT', body: { accountId: m.accountId, content: c.key, attempt: i + 1, absent: k !== 'out' } }); } }; }) };
     });
-    const pend = cards.map((x, i) => (x.none ? (i + 1) + '회차' : null)).filter(Boolean);
     const pLabel = pt(c.points).replace(/\.?0+$/, '');
     return { name: c.name, pLabel, retry: c.retry, noRetry: !c.retry, cards, cardCols: n, rows, locked,
-      desc: c.retry ? '재도전이 가능해 한 주에 최대 3번까지 참여할 수 있어요. 문파가 도전한 횟수를 고르고, 회차마다 결과 캡처를 올리세요.' : '한 주에 한 번 열리는 콘텐츠예요. 결과 캡처 한 장을 올리세요.',
+      desc: c.retry ? '재도전이 가능해 한 주에 최대 3번까지 참여할 수 있어요. 문파가 도전한 횟수를 고르세요.' : '한 주에 한 번 열리는 콘텐츠예요.',
       attemptOpts: [1, 2, 3].map((k) => { const on = k === n;
         return { label: k + '회', on: on ? 'true' : 'false', bg: on ? '#F2B84B' : 'transparent', fg: on ? '#101218' : '#B9B3A5', weight: on ? 700 : 500,
           pick: () => { if (on || !wkGuard()) return; wkCall('attempts', { method: 'PUT', body: { content: c.key, attempts: k } }); } }; }),
-      hasPending: pend.length > 0, pendingText: pend.join(', ') + ' 캡처가 아직 없어요. 올리기 전까지는 그 회차를 모두 참여로 계산합니다.',
+      hasPending: !caps[0] && !locked, pendingText: '1회차 결과 캡처를 아직 넣지 않았어요. 캡처 없이 명단에서 1번 칸을 눌러 직접 표시해도 돼요.',
       clipMsgOn: !!wkClipMsg, clipMsg: wkClipMsg,
       fullN: rows.filter((r) => r.full).length, partN: rows.filter((r) => !r.full && !r.zero).length, zeroN: rows.filter((r) => r.zero).length,
-      sum: pt(sum(rows.map((r) => r._pt))),
-      resetAll: () => { if (!wkGuard()) return; run(async () => { weekly.setData(await api(`/api/admin/weekly/${wk.weekStart}/reset/${c.key}`, { method: 'POST' })); }, '인식 결과로 되돌렸습니다.'); } };
-  })() : { name: '', pLabel: '', rows: [], cards: [], attemptOpts: [], cardCols: 1, locked: true, resetAll: () => {} };
+      sum: pt(sum(rows.map((r) => r._pt))), canReset: !!caps[0] && !locked,
+      resetAll: () => { if (!caps[0] || !wkGuard()) return; run(async () => { weekly.setData(await api(`/api/admin/weekly/${wk.weekStart}/reset/${c.key}`, { method: 'POST' })); }, '1회차를 캡처대로 되돌렸어요.'); } };
+  })() : { name: '', pLabel: '', rows: [], cards: [], attemptOpts: [], cardCols: 1, locked: true, canReset: false, resetAll: () => {} };
   pasteTo.current = tab === '전투력 동기화' ? (fs) => addFiles(fs) : tab === '주간 포인트 적립' ? wkPasteTo : null;
   const totals = [...byPower].sort((a, b) => Number(b.total) - Number(a.total) || a.place - b.place);
   const wkTotalRows = totals.map((m, i) => ({ place: i + 1, name: m.name, unreg: !!m.unreg, rank: m.roleLabel, rankColor: roleColor(m), powerPt: Number(m.powerPoints), bus: pt(m.busPoints), total: pt(m.total),
@@ -610,7 +652,7 @@ export default function AdminPage() {
     wkPeriod: wk ? `${mdDowHm(wk.begin)} – ${mdDowHm(wk.end)}` : '불러오는 중…',
     wkStatus: !wk ? '' : wk.confirmed ? `확정됨 · ${mdDowHm(wk.confirmedAt)}` : wk.ended ? '마감 · 확정 전' : '집계 중 · 마감 전',
     wkViews, wkIsPower: wkView === '전투력 적립', wkIsContent: !!cur, wkIsTotal: wkView === '합계',
-    wkTiers: (wk?.tiers ?? []).map(([a, b, p]: number[]) => ({ label: a + '~' + b + '위', p })), wkPowerRows, wkC,
+    wkTiers: (wk?.tiers ?? []).map(([a, b, p]: number[]) => ({ label: a + '~' + b + '위', p })), wkPowerRows, wkC, wkCap,
     wkContentHeads: contents.map((c) => c.name), wkTotalRows, wkGrand: pt(grand), wkMemberCount: wkRows.length,
     prevWeek: () => shiftWeek(-7), nextWeek: () => shiftWeek(7),
     atLatest: !wk || new Date(wk.begin).getTime() + 7 * DAY > Date.now(),

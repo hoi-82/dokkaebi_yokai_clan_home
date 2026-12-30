@@ -1161,6 +1161,89 @@ export default function AdminView({ v }: { v: any }) {
                 {' '}
                 {v.wkIsContent ? (
                   <>
+                    <section aria-labelledby="cap-title" style={{ marginBottom: "28px", padding: "20px 24px", background: "#14161C", border: `1px solid ${v.wkCap.ring}`, borderRadius: "12px", display: "flex", flexDirection: "column", gap: "16px" }}>
+                      <div style={{ display: "flex", flexWrap: "wrap", gap: "8px 16px", alignItems: "baseline", justifyContent: "space-between" }}>
+                        <h2 id="cap-title" style={{ margin: "0", fontSize: "18px" }}>1회차 결과 캡처 <span style={{ fontSize: "13px", fontWeight: "500", color: "#8F8A7E" }}>한 장으로 콘텐츠 4개까지</span></h2>
+                        <span role="status" style={{ display: "inline-flex", alignItems: "center", gap: "6px", fontSize: "13px", fontWeight: "700", color: v.wkCap.statusColor }}><span style={{ width: "8px", height: "8px", borderRadius: "50%", background: v.wkCap.statusColor }}></span>{v.wkCap.statusText}</span>
+                      </div>
+                      {v.wkCap.none ? (
+                        <div style={{ display: "flex", flexWrap: "wrap", gap: "16px", alignItems: "stretch" }}>
+                          <label onDragOver={v.wkCap.dragOver} onDragLeave={v.wkCap.dragLeave} onDrop={v.wkCap.drop} style={{ position: "relative", flex: "1 1 340px", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: "6px", minHeight: "140px", boxSizing: "border-box", padding: "16px", border: `2px dashed ${v.wkCap.dzBorder}`, borderRadius: "8px", background: v.wkCap.dzBg, cursor: "pointer", textAlign: "center" }}>
+                            <input type="file" accept="image/*" onChange={v.wkCap.pick} style={{ position: "absolute", width: "1px", height: "1px", opacity: "0" }} />
+                            <svg width="32" height="32" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#F2B84B" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M12 16 V4"></path><path d="M7 9 L12 4 L17 9"></path><path d="M4 16 V19 A1 1 0 0 0 5 20 H19 A1 1 0 0 0 20 19 V16"></path></svg>
+                            <strong style={{ fontSize: "15px" }}>결과 캡처 한 장 올리기</strong>
+                            <span style={{ fontSize: "13px", color: "#B9B3A5" }}>{"끌어다 놓기 · 눌러서 고르기 · "}<kbd style={{ fontFamily: "inherit", padding: "1px 6px", border: "1px solid #4A5062", borderRadius: "4px", fontSize: "12px" }}>Ctrl</kbd>+<kbd style={{ fontFamily: "inherit", padding: "1px 6px", border: "1px solid #4A5062", borderRadius: "4px", fontSize: "12px" }}>V</kbd></span>
+                          </label>
+                          <div style={{ flex: "1 1 340px", display: "flex", flexDirection: "column", gap: "10px", justifyContent: "center" }}>
+                            <p style={{ margin: "0", fontSize: "14px", color: "#B9B3A5" }}>캡처의 글자를 읽어 콘텐츠마다 적힌 이름을 <strong style={{ color: "#E2604E" }}>미참여</strong>로 1회차에 넣어요. 콘텐츠 이름은 띄어쓰기가 달라도 알아봐요.</p>
+                            <div style={{ padding: "10px 14px", borderRadius: "8px", background: "#1A1D26", border: "1px solid #2A2E3A", fontSize: "13px", color: "#EDE6D6" }}><span style={{ display: "block", fontSize: "12px", color: "#8F8A7E", marginBottom: "2px" }}>이런 글자를 읽어요</span>요신 토벌령: 수란, 초석, 가지순대; 결계지 방어: 수란, 초석</div>
+                            <button type="button" onClick={v.wkCap.clip} style={{ minHeight: "40px", background: "transparent", border: "1px solid #4A5062", borderRadius: "6px", fontSize: "14px", color: "#EDE6D6", cursor: "pointer" }}>클립보드에서 붙여넣기</button>
+                          </div>
+                        </div>
+                      ) : null}
+                      {v.wkCap.lockedNone ? <p style={{ margin: "0", fontSize: "14px", color: "#8F8A7E" }}>이 주는 결과 캡처를 넣지 않았어요.</p> : null}
+                      {v.wkCap.reading ? <p style={{ margin: "0", padding: "24px 0", textAlign: "center", fontSize: "14px", color: "#8FA8FF" }}>캡처의 글자를 읽는 중이에요…</p> : null}
+                      {v.wkCap.preview ? (
+                        <>
+                          <div style={{ display: "flex", flexWrap: "wrap", gap: "16px", alignItems: "flex-start" }}>
+                            <div style={{ flex: "none", width: "160px" }}>
+                              <div style={{ width: "160px", height: "110px" }}>{v.wkCap.hasUrl ? <a href={v.wkCap.url} target="_blank" rel="noreferrer"><img src={v.wkCap.url} alt="읽은 결과 캡처" style={{ display: "block", width: "160px", height: "110px", objectFit: "cover", borderRadius: "6px", background: "#2A2E3A" }} /></a> : <div aria-hidden="true" style={{ width: "100%", height: "100%", boxSizing: "border-box", padding: "10px", borderRadius: "6px", background: "#2B2D36", display: "flex", gap: "8px" }}><span style={{ flex: "none", width: "18px", height: "18px", borderRadius: "50%", background: "#5865F2" }}></span><span style={{ flex: "1", display: "flex", flexDirection: "column", gap: "6px" }}><span style={{ height: "6px", width: "60%", borderRadius: "3px", background: "#6D6F78" }}></span><span style={{ height: "5px", borderRadius: "3px", background: "#4E5058" }}></span><span style={{ height: "5px", width: "85%", borderRadius: "3px", background: "#4E5058" }}></span></span></div>}</div>
+                              <span style={{ display: "block", marginTop: "4px", fontSize: "12px", color: "#8F8A7E", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{v.wkCap.fileName}</span>
+                            </div>
+                            <div style={{ flex: "1 1 360px", minWidth: "0" }}>
+                              <div style={{ fontSize: "12px", color: "#8F8A7E", marginBottom: "4px" }}>읽은 글자</div>
+                              <p style={{ margin: "0", padding: "10px 14px", borderRadius: "8px", background: "#1A1D26", border: "1px solid #2A2E3A", fontSize: "14px", lineHeight: "1.7", whiteSpace: "pre-wrap", wordBreak: "break-all" }}>{v.wkCap.raw}</p>
+                            </div>
+                          </div>
+                          <table className="at">
+                            <thead><tr><th scope="col" style={{ width: "18%" }}>콘텐츠</th><th scope="col" style={{ width: "16%" }}>1회차</th><th scope="col">미참여로 넣을 이름</th></tr></thead>
+                            <tbody>
+                              {(v.wkCap.rows as any[]).map((r: any) => (
+                                <tr key={r.name}>
+                                  <th scope="row" style={{ fontWeight: "700", color: r.nameFg }}>{r.name}</th>
+                                  <td><span style={{ fontSize: "13px", fontWeight: "700", color: r.statusFg }}>{r.status}</span></td>
+                                  <td>
+                                    <div style={{ display: "flex", flexWrap: "wrap", gap: "6px", alignItems: "center" }}>
+                                      {(r.names as string[]).map((n) => <span key={n} style={{ fontSize: "13px", padding: "2px 10px", borderRadius: "999px", background: "#3A1F1C", color: "#F08A7A" }}>{n}</span>)}
+                                      {(r.unknown as any[]).map((u: any) => (
+                                        <span key={u.text} style={{ display: "inline-flex", alignItems: "center", gap: "6px", padding: "2px 4px 2px 10px", borderRadius: "999px", background: "#2A2620", border: "1px dashed #F2B84B", fontSize: "13px", color: "#F2B84B" }}>
+                                          {u.text} ?
+                                          <select value={u.value} onChange={u.pick} aria-label={`${u.text}는 누구인가요`} style={{ height: "26px", padding: "0 6px", background: "#101218", border: "1px solid #4A5062", borderRadius: "999px", color: "#EDE6D6", fontSize: "12px" }}>
+                                            {(u.opts as any[]).map((o: any) => <option key={o.v} value={o.v}>{o.label}</option>)}
+                                          </select>
+                                        </span>
+                                      ))}
+                                      {r.empty ? <span style={{ fontSize: "13px", color: "#5A5E6B" }}>{r.emptyText}</span> : null}
+                                    </div>
+                                  </td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                          <div style={{ display: "flex", flexWrap: "wrap", gap: "12px", alignItems: "center", justifyContent: "space-between" }}>
+                            <p style={{ margin: "0", fontSize: "13px", color: "#8F8A7E", maxWidth: "640px" }}>넣으면 캡처에 있는 콘텐츠의 1회차는 캡처 내용으로 바뀌고, 캡처에 없는 콘텐츠의 1회차는 그대로 둬요. 노란 이름은 문파원 닉네임과 맞지 않은 글자예요. 누구인지 고르거나 빼세요.{v.wkCap.hasUnknown ? <strong style={{ color: "#F2B84B" }}> 고르지 않은 {v.wkCap.unknownN}명은 빼고 넣어요.</strong> : null}</p>
+                            <div style={{ display: "flex", gap: "8px" }}>
+                              {v.wkCap.review ? <button type="button" onClick={v.wkCap.close} style={{ minHeight: "44px", padding: "0 16px", background: "transparent", border: "1px solid #4A5062", borderRadius: "6px", color: "#EDE6D6", cursor: "pointer" }}>닫기</button> : null}
+                              <label style={{ position: "relative", minHeight: "44px", padding: "0 16px", display: "flex", alignItems: "center", background: "transparent", border: "1px solid #4A5062", borderRadius: "6px", color: "#EDE6D6", cursor: "pointer" }}>다시 올리기<input type="file" accept="image/*" onChange={v.wkCap.pick} style={{ position: "absolute", width: "1px", height: "1px", opacity: "0" }} /></label>
+                              <button type="button" onClick={v.wkCap.apply} disabled={!v.wkCap.foundN || v.busy} style={{ minHeight: "44px", padding: "0 20px", background: v.wkCap.foundN ? "#F2B84B" : "#3A3F4D", color: v.wkCap.foundN ? "#101218" : "#8F8A7E", border: "0", borderRadius: "6px", fontWeight: "700", cursor: v.wkCap.foundN ? "pointer" : "default" }}>{v.wkCap.applyLabel}</button>
+                            </div>
+                          </div>
+                        </>
+                      ) : null}
+                      {v.wkCap.applied ? (
+                        <div style={{ display: "flex", flexWrap: "wrap", gap: "12px 16px", alignItems: "center" }}>
+                          <div style={{ flex: "none", width: "72px", height: "52px" }}>{v.wkCap.appliedHasUrl ? <a href={v.wkCap.appliedUrl} target="_blank" rel="noreferrer"><img src={v.wkCap.appliedUrl} alt="넣은 결과 캡처" style={{ display: "block", width: "72px", height: "52px", objectFit: "cover", borderRadius: "6px", background: "#2A2E3A" }} /></a> : <div aria-hidden="true" style={{ width: "100%", height: "100%", boxSizing: "border-box", padding: "10px", borderRadius: "6px", background: "#2B2D36", display: "flex", gap: "8px" }}><span style={{ flex: "none", width: "18px", height: "18px", borderRadius: "50%", background: "#5865F2" }}></span><span style={{ flex: "1", display: "flex", flexDirection: "column", gap: "6px" }}><span style={{ height: "6px", width: "60%", borderRadius: "3px", background: "#6D6F78" }}></span><span style={{ height: "5px", borderRadius: "3px", background: "#4E5058" }}></span><span style={{ height: "5px", width: "85%", borderRadius: "3px", background: "#4E5058" }}></span></span></div>}</div>
+                          <div style={{ flex: "1 1 360px", minWidth: "0", display: "flex", flexWrap: "wrap", gap: "6px" }}>
+                            {(v.wkCap.summary as any[]).map((x: any) => <span key={x.name} style={{ fontSize: "13px", padding: "4px 10px", borderRadius: "999px", background: "#1A1D26", border: `1px solid ${x.border}`, color: x.fg }}>{x.name} <strong>{x.n}</strong></span>)}
+                          </div>
+                          <div style={{ display: "flex", gap: "8px" }}>
+                            <button type="button" onClick={v.wkCap.reviewShot} style={{ minHeight: "40px", padding: "0 14px", background: "transparent", border: "1px solid #4A5062", borderRadius: "6px", color: "#EDE6D6", fontSize: "14px", cursor: "pointer" }}>읽은 내용 보기</button>
+                            {!v.wkC.locked ? <label style={{ position: "relative", minHeight: "40px", padding: "0 14px", display: "flex", alignItems: "center", background: "transparent", border: "1px solid #4A5062", borderRadius: "6px", color: "#EDE6D6", fontSize: "14px", cursor: "pointer" }}>다른 캡처로 바꾸기<input type="file" accept="image/*" onChange={v.wkCap.pick} style={{ position: "absolute", width: "1px", height: "1px", opacity: "0" }} /></label> : null}
+                          </div>
+                        </div>
+                      ) : null}
+                      {v.wkC.clipMsgOn ? <p role="status" style={{ margin: "0", fontSize: "13px", color: "#F2B84B" }}>{v.wkC.clipMsg}</p> : null}
+                    </section>
                     <div style={{ display: "flex", flexWrap: "wrap", gap: "12px 24px", alignItems: "flex-end", justifyContent: "space-between", marginBottom: "16px" }}>
                       <div>
                         <h2 style={{ margin: "0", fontSize: "22px" }}>
@@ -1196,156 +1279,25 @@ export default function AdminView({ v }: { v: any }) {
                     {' '}
                     <div style={{ display: "grid", gridTemplateColumns: `repeat(${v.wkC.cardCols}, minmax(0, 1fr))`, gap: "12px", marginBottom: "12px" }}>
                       {(v.wkC.cards as any[]).map((a: any, i_a: number) => (
-                        <Fragment key={i_a}>
-                          <section aria-label={`${a.label} 결과 캡처`} style={{ display: "flex", flexDirection: "column", gap: "12px", padding: "16px", background: "#1A1D26", border: `1px solid ${a.ring}`, borderRadius: "10px", minWidth: "0" }}>
-                            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "8px" }}>
-                              <strong style={{ fontSize: "16px" }}>{a.label}</strong>
-                              {' '}
-                              <span style={{ display: "inline-flex", alignItems: "center", gap: "6px", fontSize: "13px", fontWeight: "700", color: a.statusColor }}>
-                                <span style={{ width: "8px", height: "8px", borderRadius: "50%", background: a.statusColor }}></span>
-                                {a.statusText}
-                              </span>
+                        <section key={i_a} aria-label={a.label} style={{ display: "flex", flexDirection: "column", gap: "8px", padding: "16px", background: "#1A1D26", border: "1px solid #2A2E3A", borderRadius: "10px", minWidth: "0" }}>
+                          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "8px" }}>
+                            <strong style={{ fontSize: "16px" }}>{a.label}</strong>
+                            <span style={{ fontSize: "12px", fontWeight: "700", padding: "2px 10px", borderRadius: "999px", color: a.tagFg, border: `1px solid ${a.tagFg}` }}>{a.tag}</span>
+                          </div>
+                          <p style={{ margin: "0", fontSize: "13px", color: "#B9B3A5" }}>{a.desc}</p>
+                          <div>
+                            <div style={{ fontSize: "12px", color: "#8F8A7E", marginBottom: "4px" }}>{"미참여 "}<strong style={{ color: "#E2604E" }}>{a.outN}</strong></div>
+                            <div style={{ display: "flex", flexWrap: "wrap", gap: "4px" }}>
+                              {(a.outs as string[]).map((n) => <span key={n} style={{ fontSize: "12px", padding: "2px 8px", borderRadius: "999px", background: "#3A1F1C", color: "#F08A7A" }}>{n}</span>)}
+                              {a.noOuts ? <span style={{ fontSize: "12px", color: "#5A5E6B" }}>없음</span> : null}
                             </div>
-                            {' '}
-                            {a.has ? (
-                              <>
-                                <div style={{ display: "flex", gap: "12px", alignItems: "flex-start" }}>
-                                  <div style={{ flex: "none", width: "112px" }}>
-                                    {a.hasUrl ? (
-                                      <>
-                                        <img src={a.url} alt={`${a.label} 결과 캡처`} style={{ display: "block", width: "112px", height: "84px", objectFit: "cover", borderRadius: "6px", background: "#2A2E3A" }} />
-                                      </>
-                                    ) : null}
-                                    {' '}
-                                    {a.noUrl ? (
-                                      <>
-                                        <div aria-hidden="true" style={{ width: "112px", height: "84px", boxSizing: "border-box", padding: "10px", borderRadius: "6px", background: "#2B2D36", display: "flex", gap: "8px" }}>
-                                          <span style={{ flex: "none", width: "18px", height: "18px", borderRadius: "50%", background: "#5865F2" }}></span>
-                                          <span style={{ flex: "1", display: "flex", flexDirection: "column", gap: "6px" }}>
-                                            <span style={{ height: "6px", width: "60%", borderRadius: "3px", background: "#6D6F78" }}></span>
-                                            <span style={{ height: "5px", borderRadius: "3px", background: "#4E5058" }}></span>
-                                            <span style={{ height: "5px", width: "85%", borderRadius: "3px", background: "#4E5058" }}></span>
-                                            <span style={{ height: "5px", width: "70%", borderRadius: "3px", background: "#4E5058" }}></span>
-                                          </span>
-                                        </div>
-                                      </>
-                                    ) : null}
-                                    {' '}
-                                    <span style={{ display: "block", marginTop: "4px", fontSize: "12px", color: "#8F8A7E", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{a.fileName}</span>
-                                  </div>
-                                  {' '}
-                                  <div style={{ flex: "1", minWidth: "0", display: "flex", flexDirection: "column", gap: "8px" }}>
-                                    <div>
-                                      <div style={{ fontSize: "12px", color: "#8F8A7E", marginBottom: "4px" }}>
-                                        {"미참여 "}
-                                        <strong style={{ color: "#E2604E" }}>{a.outN}</strong>
-                                      </div>
-                                      {' '}
-                                      <div style={{ display: "flex", flexWrap: "wrap", gap: "4px" }}>
-                                        {(a.outs as any[]).map((n: any, i_n: number) => (
-                                          <Fragment key={i_n}>
-                                            <span style={{ fontSize: "12px", padding: "2px 8px", borderRadius: "999px", background: "#3A1F1C", color: "#F08A7A" }}>{n}</span>
-                                          </Fragment>
-                                        ))}
-                                        {a.noOuts ? (
-                                          <>
-                                            <span style={{ fontSize: "12px", color: "#5A5E6B" }}>없음</span>
-                                          </>
-                                        ) : null}
-                                      </div>
-                                    </div>
-                                    {' '}
-                                    {a.unmatchedOn ? <div style={{ fontSize: "12px", color: "#F2B84B" }}>{"이름을 못 맞춤: "}{a.unmatched}</div> : null}
-                                    <div>
-                                      <div style={{ fontSize: "12px", color: "#8F8A7E", marginBottom: "4px" }}>
-                                        {"분신 "}
-                                        <strong style={{ color: "#C58BE8" }}>{a.cloneN}</strong>
-                                        {' '}
-                                        <span style={{ color: "#5A5E6B" }}>· 미참여로 계산</span>
-                                      </div>
-                                      {' '}
-                                      <div style={{ display: "flex", flexWrap: "wrap", gap: "4px" }}>
-                                        {(a.clones as any[]).map((n: any, i_n: number) => (
-                                          <Fragment key={i_n}>
-                                            <span style={{ fontSize: "12px", padding: "2px 8px", borderRadius: "999px", background: "#2E2240", color: "#D7B0F0" }}>{n}</span>
-                                          </Fragment>
-                                        ))}
-                                        {a.noClones ? (
-                                          <>
-                                            <span style={{ fontSize: "12px", color: "#5A5E6B" }}>없음</span>
-                                          </>
-                                        ) : null}
-                                      </div>
-                                    </div>
-                                  </div>
-                                </div>
-                                {' '}
-                                <div style={{ display: "flex", gap: "8px" }}>
-                                  <label style={{ position: "relative", flex: "1", minHeight: "36px", display: "flex", alignItems: "center", justifyContent: "center", border: "1px solid #4A5062", borderRadius: "6px", fontSize: "13px", color: "#EDE6D6", cursor: "pointer" }}>
-                                    다시 올리기
-                                    <input type="file" accept="image/*" onChange={a.pick} style={{ position: "absolute", width: "1px", height: "1px", opacity: "0" }} />
-                                  </label>
-                                  {' '}
-                                  <button type="button" onClick={a.clip} style={{ flex: "1", minHeight: "36px", background: "transparent", border: "1px solid #4A5062", borderRadius: "6px", fontSize: "13px", color: "#EDE6D6", cursor: "pointer" }}>클립보드로 바꾸기</button>
-                                </div>
-                              </>
-                            ) : null}
-                            {' '}
-                            {a.none ? (
-                              <>
-                                <label onClick={a.target} onDragOver={a.dragOver} onDragLeave={a.dragLeave} onDrop={a.drop} style={{ position: "relative", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: "6px", minHeight: "148px", boxSizing: "border-box", padding: "16px", border: `2px dashed ${a.dzBorder}`, borderRadius: "8px", background: a.dzBg, cursor: "pointer", textAlign: "center" }}>
-                                  <input type="file" accept="image/*" onChange={a.pick} style={{ position: "absolute", width: "1px", height: "1px", opacity: "0" }} />
-                                  {' '}
-                                  <svg width="32" height="32" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#F2B84B" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
-                                    <path d="M12 16 V4"></path>
-                                    <path d="M7 9 L12 4 L17 9"></path>
-                                    <path d="M4 16 V19 A1 1 0 0 0 5 20 H19 A1 1 0 0 0 20 19 V16"></path>
-                                  </svg>
-                                  {' '}
-                                  <strong style={{ fontSize: "15px" }}>결과 캡처 올리기</strong>
-                                  {' '}
-                                  <span style={{ fontSize: "13px", color: "#B9B3A5" }}>
-                                    {"끌어다 놓기 · 눌러서 고르기 · "}
-                                    <kbd style={{ fontFamily: "inherit", padding: "1px 6px", border: "1px solid #4A5062", borderRadius: "4px", fontSize: "12px" }}>Ctrl</kbd>
-                                    +
-                                    <kbd style={{ fontFamily: "inherit", padding: "1px 6px", border: "1px solid #4A5062", borderRadius: "4px", fontSize: "12px" }}>V</kbd>
-                                  </span>
-                                  {' '}
-                                  {a.isTarget ? (
-                                    <>
-                                      <span style={{ position: "absolute", top: "8px", right: "8px", fontSize: "11px", fontWeight: "700", padding: "2px 8px", borderRadius: "999px", background: "#F2B84B", color: "#101218" }}>붙여넣기 위치</span>
-                                    </>
-                                  ) : null}
-                                </label>
-                                {' '}
-                                <button type="button" onClick={a.clip} style={{ minHeight: "40px", background: "transparent", border: "1px solid #4A5062", borderRadius: "6px", fontSize: "14px", color: "#EDE6D6", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: "8px" }}>
-                                  <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                                    <rect x="6" y="4" width="12" height="17" rx="2"></rect>
-                                    <path d="M9 4 V3 H15 V4"></path>
-                                    <path d="M9 11 H15 M9 15 H13"></path>
-                                  </svg>
-                                  클립보드에서 붙여넣기
-                                </button>
-                              </>
-                            ) : null}
-                          </section>
-                        </Fragment>
+                          </div>
+                        </section>
                       ))}
                     </div>
-                    {' '}
                     <p style={{ margin: "0 0 4px", fontSize: "13px", color: "#8F8A7E" }}>
-                      {"디스코드 봇의 집계 메시지를 캡처해 올리면 "}
-                      <strong style={{ color: "#E2604E" }}>미참여</strong>
-                      {"와 "}
-                      <strong style={{ color: "#C58BE8" }}>분신으로만 참여</strong>
-                      한 인원을 읽어 모두 미참여로 표시합니다. 이름은 문파원 닉네임과 자동으로 맞춥니다.
+                      {"결과 캡처는 회차를 나눠 주지 않아서 "}<strong style={{ color: "#EDE6D6" }}>1회차만 캡처로 한 번에 넣을 수 있어요</strong>. 1·2·3회차 모두 아래 명단에서 회차 칸을 눌러 직접 표시할 수도 있어요.
                     </p>
-                    {' '}
-                    {v.wkC.clipMsgOn ? (
-                      <>
-                        <p role="status" style={{ margin: "0 0 4px", fontSize: "13px", color: "#F2B84B" }}>{v.wkC.clipMsg}</p>
-                      </>
-                    ) : null}
                     {' '}
                     {v.wkC.hasPending ? (
                       <>
@@ -1370,16 +1322,6 @@ export default function AdminView({ v }: { v: any }) {
                           <span style={{ width: "14px", height: "14px", borderRadius: "4px", border: "1px solid #E2604E", background: "#3A1F1C" }}></span>
                           미참여
                         </span>
-                        {' '}
-                        <span style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
-                          <span style={{ width: "14px", height: "14px", borderRadius: "4px", border: "1px solid #C58BE8", background: "#2E2240" }}></span>
-                          분신 (미참여로 계산)
-                        </span>
-                        {' '}
-                        <span style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
-                          <span style={{ width: "14px", height: "14px", boxSizing: "border-box", borderRadius: "4px", border: "1px dashed #5A5E6B" }}></span>
-                          캡처 전 (참여로 계산)
-                        </span>
                       </div>
                       {' '}
                       <div style={{ display: "flex", alignItems: "center", gap: "16px" }}>
@@ -1394,12 +1336,12 @@ export default function AdminView({ v }: { v: any }) {
                           <strong style={{ color: "#F2B84B" }}>{v.wkC.sum}P</strong>
                         </span>
                         {' '}
-                        <button type="button" onClick={v.wkC.resetAll} disabled={v.wkC.locked} style={{ minHeight: "40px", padding: "0 14px", background: "transparent", border: "1px solid #4A5062", borderRadius: "6px", color: "#EDE6D6", fontSize: "14px", cursor: "pointer" }}>인식 결과로 되돌리기</button>
+                        <button type="button" onClick={v.wkC.resetAll} disabled={!v.wkC.canReset} style={{ minHeight: "40px", padding: "0 14px", background: "transparent", border: `1px solid ${v.wkC.canReset ? "#4A5062" : "#2A2E3A"}`, borderRadius: "6px", color: v.wkC.canReset ? "#EDE6D6" : "#5A5E6B", fontSize: "14px", cursor: v.wkC.canReset ? "pointer" : "default" }}>1회차를 캡처대로 되돌리기</button>
                       </div>
                     </div>
                     {' '}
                     <p style={{ margin: "0 0 12px", fontSize: "13px", color: "#8F8A7E" }}>
-                      {"인식이 틀렸으면 회차 칸을 눌러 참여 ↔ 미참여를 바꾸세요. 점수 = "}{v.wkC.pLabel}P × 참여 횟수 ÷ 도전 횟수, 소수점 둘째 자리 반올림.
+                      {"칸을 눌러 참여 ↔ 미참여를 바꾸세요. 점수 = "}{v.wkC.pLabel}P × 참여 횟수 ÷ 도전 횟수, 소수점 둘째 자리 반올림.
                     </p>
                     {' '}
                     <ul style={{ listStyle: "none", margin: "0", padding: "0", display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: "8px" }}>
