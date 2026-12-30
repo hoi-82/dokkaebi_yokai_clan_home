@@ -22,12 +22,12 @@
   "every": 2.5,
   "rule": "first",
   "n": 1,
-  "winner": 4,
+  "winner": 2,
   "winIdx": 0,
-  "winT": 28.766666666665355,
-  "fingerprint": "9B9F-859E",
-  "finished": 9,
-  "marbles": 175
+  "winT": 22.149999999999064,
+  "fingerprint": "9312-EF45",
+  "finished": 11,
+  "marbles": 171
  },
  {
   "seed": 4,
@@ -52,12 +52,12 @@
   "every": 2.5,
   "rule": "nth",
   "n": 10,
-  "winner": 3,
+  "winner": 2,
   "winIdx": 9,
-  "winT": 34.77916666666738,
-  "fingerprint": "1504-96E9",
-  "finished": 29,
-  "marbles": 179
+  "winT": 23.249999999999,
+  "fingerprint": "3CFC-A194",
+  "finished": 11,
+  "marbles": 171
  },
  {
   "seed": 123456789,
@@ -75,8 +75,8 @@
   "n": 0,
   "winner": 2,
   "winIdx": 16,
-  "winT": 92.179166666665,
-  "fingerprint": "EC8C-F287",
+  "winT": 73.30416666668216,
+  "fingerprint": "DFF4-4437",
   "finished": 17,
   "marbles": 17
  },
@@ -92,10 +92,10 @@
   "every": 3,
   "rule": "nth",
   "n": 500,
-  "winner": 1,
+  "winner": 0,
   "winIdx": 102,
-  "winT": 85.90833333333737,
-  "fingerprint": "9E3F-4072",
+  "winT": 85.86666666667074,
+  "fingerprint": "3AC0-505B",
   "finished": 103,
   "marbles": 103
  },
@@ -113,12 +113,12 @@
   "every": 5,
   "rule": "last",
   "n": 0,
-  "winner": 0,
-  "winIdx": 55,
-  "winT": 85.90833333333737,
-  "fingerprint": "5CAC-1F60",
-  "finished": 56,
-  "marbles": 56
+  "winner": 1,
+  "winIdx": 39,
+  "winT": 85.9166666666707,
+  "fingerprint": "B4C4-12F7",
+  "finished": 40,
+  "marbles": 40
  },
  {
   "seed": 99991,
@@ -137,11 +137,11 @@
   "every": 2,
   "rule": "first",
   "n": 1,
-  "winner": 1,
+  "winner": 2,
   "winIdx": 0,
-  "winT": 28.449999999998706,
-  "fingerprint": "58C3-7EB9",
-  "finished": 21,
-  "marbles": 196
+  "winT": 22.17916666666573,
+  "fingerprint": "0D0F-8F79",
+  "finished": 10,
+  "marbles": 192
  }
 ]

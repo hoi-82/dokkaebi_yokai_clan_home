@@ -106,12 +106,10 @@ public final class RaceSim {
     }
 
     private static void pat(List<Wall> walls, double oy, boolean mir) {
-        line(walls, oy, mir, new double[][]{{0, 25}, {314, 275}, {336, 539}, {303, 583}, {237, 616}, {105, 667}, {40, 726}, {0, 775}}, 0.85);
-        line(walls, oy, mir, new double[][]{{435, 0}, {652, 150}}, 0.85);
-        line(walls, oy, mir, new double[][]{{408, 314}, {505, 326}}, 0.9);
-        line(walls, oy, mir, new double[][]{{610, 320}, {709, 308}}, 0.9);
-        line(walls, oy, mir, new double[][]{{483, 424}, {628, 438}}, 0.9);
-        line(walls, oy, mir, new double[][]{{720, 424}, {563, 545}, {377, 676}}, 0.85);
+        // 가운데 구조물 없이 좌우 벽만: 모든 비탈은 같은 기울기(3:4)의 곧은 선
+        line(walls, oy, mir, new double[][]{{0, 25}, {320, 265}, {320, 535}, {0, 775}}, 0.85);
+        line(walls, oy, mir, new double[][]{{430, 0}, {650, 165}}, 0.85);
+        line(walls, oy, mir, new double[][]{{720, 415}, {280, 745}}, 0.85);
     }
 
     private static void line(List<Wall> walls, double oy, boolean mir, double[][] pts, double e) {

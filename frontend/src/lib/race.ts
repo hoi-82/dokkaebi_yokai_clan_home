@@ -75,14 +75,12 @@ export function makeCourse(): Course {
   const pat = (oy: number, mir: boolean) => {
     const X = (x: number) => (mir ? 720 - x : x);
     const line = (pts: number[][], e: number) => { for (let i = 0; i + 1 < pts.length; i++) walls.push({ ax: X(pts[i][0]), ay: oy + pts[i][1], bx: X(pts[i + 1][0]), by: oy + pts[i + 1][1], e, bouncy: true }); };
-    const blk = [[0, 25], [314, 275], [336, 539], [303, 583], [237, 616], [105, 667], [40, 726], [0, 775]];
+    // 가운데 구조물 없이 좌우 벽만: 모든 비탈은 같은 기울기(3:4)의 곧은 선
+    const blk = [[0, 25], [320, 265], [320, 535], [0, 775]];
     line(blk, 0.85);
     blocks.push(blk.map(([x, y]) => [X(x), oy + y]));
-    line([[435, 0], [652, 150]], 0.85);
-    line([[408, 314], [505, 326]], 0.9);
-    line([[610, 320], [709, 308]], 0.9);
-    line([[483, 424], [628, 438]], 0.9);
-    line([[720, 424], [563, 545], [377, 676]], 0.85);
+    line([[430, 0], [650, 165]], 0.85);
+    line([[720, 415], [280, 745]], 0.85);
   };
   pat(860, false); pat(860 + P, true);
   return { D: D + MOVE, B, CL, CR, W: 720, H: 2760 + D + MOVE + B, FINISH: 2680 + D + MOVE + B, pegs, walls, spinners, bands, blocks };
