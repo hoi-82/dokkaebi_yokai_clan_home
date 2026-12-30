@@ -5,16 +5,11 @@ import { Link } from 'react-router-dom';
 import Footer from '../components/Footer';
 import Header from '../components/Header';
 import { useMobile } from '../lib/useMobile';
-
-// 모바일에서는 가벼운 작업(문파원 관리 · 가입 신청 · 포인트 조정)을 앞에 두고, 나머지는 PC 권장 표시
-const M_FIRST = ['문파원 관리', '가입 신청', '포인트 조정'];
-const josa = (w: string) => { const c = w.charCodeAt(w.length - 1) - 0xac00; return c >= 0 && c <= 11171 && c % 28 ? '은' : '는'; };
+import { MMatch, MMenu, MSkill, MSync, MWeekly } from './AdminMobile';
+import { PartBanner, PartTab } from './AdminParticipation';
 
 export default function AdminView({ v }: { v: any }) {
   const mobile = useMobile();
-  const tabList: any[] = mobile ? [...(v.tabs as any[])].sort((a, b) => { const ia = M_FIRST.indexOf(a.label), ib = M_FIRST.indexOf(b.label); return (ia < 0 ? 9 : ia) - (ib < 0 ? 9 : ib); }) : v.tabs;
-  const curTab = (v.tabs as any[]).find((t) => t.selected === 'true')?.label ?? '';
-  const pcOnly = mobile && curTab && !M_FIRST.includes(curTab);
   return (
     <div style={{ minHeight: "100vh", background: "#101218", color: "#EDE6D6", fontFamily: 'var(--font)', fontSize: "16px", lineHeight: "1.6", display: "flex", flexDirection: "column" }}>
       <Header active="관리" role={v.role} />
@@ -46,22 +41,19 @@ export default function AdminView({ v }: { v: any }) {
         {v.isAdmin ? (
           <>
             {v.dbUsage ? <p style={{ margin: "0 0 12px", fontSize: "13px", textAlign: "right", color: v.dbUsage.color }}>{v.dbUsage.text}</p> : null}
-            <div role="tablist" aria-label="관리 메뉴" className={mobile ? "hs" : undefined} style={{ display: "flex", flexWrap: mobile ? "nowrap" : "wrap", overflowX: mobile ? "auto" : undefined, gap: mobile ? "0" : "8px", borderBottom: "1px solid #2A2E3A", marginBottom: mobile ? "16px" : "32px", marginLeft: mobile ? "-20px" : undefined, marginRight: mobile ? "-20px" : undefined, padding: mobile ? "0 8px" : undefined }}>
-              {tabList.map((t: any, i_t: number) => (
+            <PartBanner v={v} mobile={mobile} />
+            {mobile ? <MMenu v={v} /> : (
+            <div role="tablist" aria-label="관리 메뉴" style={{ display: "flex", flexWrap: "wrap", gap: "8px", borderBottom: "1px solid #2A2E3A", marginBottom: "32px" }}>
+              {(v.tabs as any[]).map((t: any, i_t: number) => (
                 <Fragment key={i_t}>
-                  <button type="button" role="tab" aria-selected={t.selected} onClick={t.pick} style={{ flex: "none", whiteSpace: "nowrap", minHeight: mobile ? "48px" : "52px", padding: mobile ? "0 12px" : "0 24px", marginBottom: "-1px", background: "transparent", border: "0", borderBottom: `3px solid ${t.line}`, color: t.fg, fontSize: mobile ? "15px" : "17px", fontWeight: t.weight, cursor: "pointer" }}>
+                  <button type="button" role="tab" aria-selected={t.selected} onClick={t.pick} style={{ flex: "none", whiteSpace: "nowrap", minHeight: "52px", padding: "0 24px", marginBottom: "-1px", background: "transparent", border: "0", borderBottom: `3px solid ${t.line}`, color: t.fg, fontSize: "17px", fontWeight: t.weight, cursor: "pointer" }}>
                     {t.label}{" "}
-                    {mobile && !M_FIRST.includes(t.label) ? <span style={{ fontSize: "10px", fontWeight: 700, padding: "0 4px", borderRadius: "3px", border: "1px solid #4A5062", color: "#8F8A7E", verticalAlign: "2px" }}>PC</span> : null}
-                    <span style={{ fontSize: "13px", color: "#F2B84B" }}>{t.badge}</span>
+                    <span style={{ fontSize: "13px", color: t.badgeColor }}>{t.badge}</span>
                   </button>
                 </Fragment>
               ))}
             </div>
-            {pcOnly ? (
-              <p role="note" style={{ margin: "0 0 16px", padding: "10px 14px", borderRadius: "8px", background: "#1A1D26", border: "1px solid #4A5062", fontSize: "13px", color: "#B9B3A5" }}>
-                {curTab}{josa(curTab)} PC에서 쓰기 좋아요. 표가 넓어서 옆으로 밀어 봐야 해요.
-              </p>
-            ) : null}
+            )}
             {' '}
             {v.tabApply ? (
               <>
@@ -118,7 +110,8 @@ export default function AdminView({ v }: { v: any }) {
               </>
             ) : null}
             {' '}
-            {v.tabSync ? (
+            {v.tabSync && mobile ? <MSync v={v} /> : null}
+            {v.tabSync && !mobile ? (
               <>
                 <div style={{ display: "flex", flexWrap: "wrap", gap: "32px", alignItems: "flex-start" }}>
                   <div style={{ flex: "1 1 320px", minWidth: "0", display: "flex", flexDirection: "column", gap: "16px" }}>
@@ -273,7 +266,8 @@ export default function AdminView({ v }: { v: any }) {
               </>
             ) : null}
             {' '}
-            {v.tabMatch ? (
+            {v.tabMatch && mobile ? <MMatch v={v} /> : null}
+            {v.tabMatch && !mobile ? (
               <>
                 <p style={{ margin: "0 0 24px", color: "#B9B3A5", maxWidth: "760px" }}>
                   동기화로 쌓인 게임 캐릭터 기록 중 회원 계정과 아직 연결되지 않은 기록입니다. 회원 가입 때 적은 닉네임이 기록과 똑같으면 자동으로 연결되고, 그렇지 않으면 여기서 직접 연결하거나 다른 기록과 합칩니다.
@@ -354,7 +348,8 @@ export default function AdminView({ v }: { v: any }) {
               </>
             ) : null}
             {' '}
-            {v.tabSkill ? (
+            {v.tabSkill && mobile ? <MSkill v={v} /> : null}
+            {v.tabSkill && !mobile ? (
               <>
                 <div role="tablist" aria-label="도술 현황 보기" style={{ display: "inline-flex", gap: "4px", padding: "4px", background: "#1A1D26", border: "1px solid #2A2E3A", borderRadius: "8px", marginBottom: "20px" }}>
                   {(v.skillViews as any[]).map((v: any, i_v: number) => (
@@ -1068,7 +1063,8 @@ export default function AdminView({ v }: { v: any }) {
               </>
             ) : null}
             {' '}
-            {v.tabWeekly ? (
+            {v.tabWeekly && mobile ? <MWeekly v={v} /> : null}
+            {v.tabWeekly && !mobile ? (
               <>
                 <div style={{ display: "flex", flexWrap: "wrap", gap: "16px 24px", alignItems: "center", justifyContent: "space-between", marginBottom: "20px" }}>
                   <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
@@ -1491,6 +1487,7 @@ export default function AdminView({ v }: { v: any }) {
               </>
             ) : null}
             {' '}
+            {v.tabPart ? <PartTab v={v} mobile={mobile} /> : null}
             {v.tabPoint ? (
               <>
                 <div style={{ display: "flex", flexWrap: "wrap", gap: mobile ? "28px" : "40px", alignItems: "flex-start" }}>

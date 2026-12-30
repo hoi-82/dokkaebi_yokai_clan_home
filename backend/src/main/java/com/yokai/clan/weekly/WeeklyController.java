@@ -21,11 +21,20 @@ import com.yokai.clan.common.Week;
 @RestController
 public class WeeklyController {
     private final WeeklyService weekly;
+    private final ParticipationService participation;
     private final CurrentUser current;
 
-    public WeeklyController(WeeklyService weekly, CurrentUser current) {
+    public WeeklyController(WeeklyService weekly, ParticipationService participation, CurrentUser current) {
         this.weekly = weekly;
+        this.participation = participation;
         this.current = current;
+    }
+
+    /** 콘텐츠 참여 관리: 확정된 최근 4주 */
+    @GetMapping("/api/admin/participation")
+    public Map<String, Object> participation() {
+        current.requireAdmin();
+        return participation.view();
     }
 
     /** 기본은 방금 끝난 주(정산 대상) */

@@ -17,6 +17,7 @@ export default function Header({ active = '' }: Props) {
   const pending = role === '승인 대기';
   const menu: [string, string][] = [['문파원', '/members'], ['레이드 버스', '/bus'], ['공지사항', '/board'], ['놀이터', '/play']];
   if (isAdmin) menu.push(['관리', '/admin']);
+  const alertN = isAdmin ? Number(me?.participationAlert ?? 0) : 0;
   const meName = pending ? me?.discordName : me?.nickname || me?.discordName;
   if (mobile) return <MobileHeader active={active} menu={menu} meName={meName || ''} role={role} pending={pending} />;
   return (
@@ -30,7 +31,7 @@ export default function Header({ active = '' }: Props) {
             const on = label === active;
             return (
               <Fragment key={label}>
-                <Link to={href} style={{ padding: '10px 14px', fontSize: '15px', textDecoration: 'none', color: on ? '#F2B84B' : '#EDE6D6', fontWeight: on ? 700 : 400, boxShadow: `inset 0 -2px 0 ${on ? '#F2B84B' : 'transparent'}` }}>{label}</Link>
+                <Link to={href} style={{ padding: '10px 14px', fontSize: '15px', textDecoration: 'none', color: on ? '#F2B84B' : '#EDE6D6', fontWeight: on ? 700 : 400, boxShadow: `inset 0 -2px 0 ${on ? '#F2B84B' : 'transparent'}` }}>{label}{label === '관리' && alertN ? <span aria-label={`연속 미참 알림 ${alertN}명`} style={{ display: 'inline-block', minWidth: '18px', height: '18px', marginLeft: '6px', padding: '0 5px', boxSizing: 'border-box', borderRadius: '9px', background: '#E2604E', color: '#fff', fontSize: '11px', fontWeight: 700, lineHeight: '18px', textAlign: 'center', verticalAlign: '2px' }}>{alertN}</span> : null}</Link>
               </Fragment>
             );
           })}
@@ -67,6 +68,7 @@ function MobileHeader({ active, menu, meName, role, pending }: { active: string;
     return () => { document.body.style.overflow = prev; window.removeEventListener('keydown', onKey); };
   }, [open]);
   const loggedIn = !!me?.loggedIn;
+  const alertN = me?.isAdmin ? Number(me?.participationAlert ?? 0) : 0;
   const items: [string, string][] = [['홈', '/'], ...menu];
   const isOn = (label: string) => label === active || (label === '홈' && pathname === '/');
   return (
@@ -80,10 +82,11 @@ function MobileHeader({ active, menu, meName, role, pending }: { active: string;
         <div style={{ display: 'flex', alignItems: 'center', gap: '2px' }}>
           {loggedIn && !pending && !open ? <span style={{ fontSize: '13px', fontWeight: 700, color: '#F2B84B', padding: '0 6px' }}>{pts(me?.points)}P</span> : null}
           <button type="button" aria-label={open ? '메뉴 닫기' : '메뉴 열기'} aria-expanded={open} aria-controls="m-drawer" onClick={() => setOpen(!open)}
-            style={{ width: '44px', height: '44px', display: 'grid', placeItems: 'center', background: 'none', border: 0, borderRadius: '8px', color: '#EDE6D6', cursor: 'pointer' }}>
+            style={{ position: 'relative', width: '44px', height: '44px', display: 'grid', placeItems: 'center', background: 'none', border: 0, borderRadius: '8px', color: '#EDE6D6', cursor: 'pointer' }}>
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
               <path d={open ? 'M6 6l12 12M18 6L6 18' : 'M4 7h16M4 12h16M4 17h16'} />
             </svg>
+            {alertN && !open ? <span aria-hidden="true" style={{ position: 'absolute', top: '9px', right: '8px', width: '9px', height: '9px', borderRadius: '50%', background: '#E2604E', border: '2px solid #101218' }} /> : null}
           </button>
         </div>
       </div>
@@ -119,7 +122,7 @@ function MobileHeader({ active, menu, meName, role, pending }: { active: string;
               return (
                 <Link key={label} to={href} onClick={() => setOpen(false)} aria-current={cur ? 'page' : undefined}
                   style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', minHeight: '56px', padding: '0 20px', boxShadow: `inset 3px 0 0 ${cur ? '#F2B84B' : 'transparent'}`, color: cur ? '#F2B84B' : '#EDE6D6', fontSize: '17px', fontWeight: cur ? 700 : 500, borderBottom: '1px solid #1A1D26' }}>
-                  <span>{label}</span>
+                  <span>{label}{label === '관리' && alertN ? <span aria-label={`연속 미참 알림 ${alertN}명`} style={{ display: 'inline-block', minWidth: '20px', height: '20px', marginLeft: '8px', padding: '0 6px', boxSizing: 'border-box', borderRadius: '10px', background: '#E2604E', color: '#fff', fontSize: '12px', fontWeight: 700, lineHeight: '20px', textAlign: 'center', verticalAlign: '2px' }}>{alertN}</span> : null}</span>
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#4A5062" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
                 </Link>
               );

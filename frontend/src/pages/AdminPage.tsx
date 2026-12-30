@@ -10,7 +10,9 @@ import { asset, BT_LEGEND, btTone, GROUPS, levelTone, LV_LEGEND, useCatalog, typ
 import { PageMessage, Shell, toast } from '../components/ui';
 import CostNotice from '../components/CostNotice';
 
-const TABS = ['문파원 관리', '전투력 동기화', '기록 매칭', '도술 현황', '가입 신청', '주간 포인트 적립', '포인트 조정'] as const;
+const TABS = ['문파원 관리', '전투력 동기화', '기록 매칭', '도술 현황', '가입 신청', '주간 포인트 적립', '콘텐츠 참여 관리', '포인트 조정'] as const;
+// 모바일 메뉴 순서 (자주 쓰는 것 먼저)
+const M_TABS: Tab[] = ['문파원 관리', '가입 신청', '포인트 조정', '콘텐츠 참여 관리', '주간 포인트 적립', '전투력 동기화', '기록 매칭', '도술 현황'];
 type Tab = (typeof TABS)[number];
 
 const ROLE_OPTS: [string, string][] = [['문주', 'MASTER'], ['부문주', 'VICE_MASTER'], ['기사', 'DRIVER'], ['문파원', 'MEMBER']];
@@ -50,6 +52,12 @@ export default function AdminPage() {
   const weekly = useApi<any>(isAdmin && tab === '주간 포인트 적립' ? '/api/admin/weekly' + (weekStart ? `?weekStart=${weekStart}` : '') : null);
   const catalog = useCatalog();
   const filters = useApi<any[]>(isAdmin && tab === '도술 현황' ? '/api/admin/skill-filters' : null);
+  const part = useApi<any>(isAdmin && tab === '콘텐츠 참여 관리' ? '/api/admin/participation' : null);
+  const [pFilter, setPFilter] = useState('2주 연속 미참');
+  const [pContent, setPContent] = useState('전체');
+  const [syncChip, setSyncChip] = useState('전체');
+  const [syncEdit, setSyncEdit] = useState<number | null>(null);
+  const [matchView, setMatchView] = useState('미연결 기록');
 
   // 동기화 화면 상태
   const [files, setFiles] = useState<{ file: File; url: string }[]>([]);
@@ -309,6 +317,9 @@ export default function AdminPage() {
       hasLink, options, link: (ev: ChangeEvent<HTMLSelectElement>) => setLinks({ ...links, [i]: ev.target.value }),
       diff: d === 0 ? '' : (d > 0 ? '+' : '−') + fmt(Math.abs(d)), diffColor: d > 0 ? '#4FC1A6' : '#E2604E', checked,
       toggle: () => setOff({ ...off, [key]: checked }),
+      editing: syncEdit === i, toggleEdit: () => setSyncEdit(syncEdit === i ? null : i), powerRaw: power,
+      setNick: (ev: ChangeEvent<HTMLInputElement>) => setEdits({ ...edits, [i]: { ...edits[i], nickname: ev.target.value } }),
+      setPower: (ev: ChangeEvent<HTMLInputElement>) => { const pv = Number(ev.target.value.replace(/[^0-9]/g, '')); setEdits({ ...edits, [i]: { ...edits[i], power: pv } }); },
       edit: () => {
         const n = prompt('닉네임 고치기', name); if (n === null) return;
         const p = prompt('전투력 고치기', String(power)); if (p === null) return;
@@ -350,8 +361,14 @@ export default function AdminPage() {
       await sync.reload();
     }, '추출했습니다. 결과를 확인하고 반영해 주세요.').finally(() => setProgress(''));
   };
+  const chipOf = (st: string) => (st === '닉네임 변경' ? '변경' : st === '미연결 저장' ? '새 캐릭터' : st);
+  const syncChips = draft ? [['전체', rowsOut.length], ...(['변경', '새 캐릭터', '캡처에 없음', '일치'].map((l) => [l, rowsOut.filter((r) => chipOf(r.status) === l).length]))].filter(([label, n]) => label === '전체' || Number(n) > 0).map(([label, n]) => {
+    const on = syncChip === label;
+    return { label, n, on: on ? 'true' : 'false', pick: () => setSyncChip(String(label)), border: on ? '#F2B84B' : '#4A5062', bg: on ? '#2A2620' : 'transparent', fg: on ? '#F2B84B' : '#B9B3A5', weight: on ? 700 : 500 };
+  }) : [];
   const syncVals = {
-    shots, syncRows: rowsOut, summary, hasDraft: !!draft, checkedCount: rowsOut.filter((r) => r.checked).length, busy,
+    shots, syncRows: rowsOut, summary, syncChips, syncRowsShown: rowsOut.filter((r) => syncChip === '전체' || chipOf(r.status) === syncChip),
+    removeShot: (i: number) => setFiles((cur) => { URL.revokeObjectURL(cur[i]?.url); return cur.filter((_, j) => j !== i); }), hasFiles: files.length > 0, hasDraft: !!draft, checkedCount: rowsOut.filter((r) => r.checked).length, busy,
     extractLabel: progress ? `인식 중… ${progress}` : busy ? '처리 중…' : files.length ? `캡처 ${files.length}장에서 추출` : draft ? '캡처를 더 올리면 새로 추출합니다' : '캡처를 먼저 올려 주세요',
     lastSync: lastDone ? `마지막 동기화: ${ymd(lastDone.confirmedAt)} ${hm(lastDone.confirmedAt)} · ${lastDone.by ?? '—'} · ${lastDone.records}명` : '아직 동기화 기록이 없습니다.',
     extract: () => {
@@ -407,7 +424,20 @@ export default function AdminPage() {
     },
     undo: () => {},
   }));
-  const accounts = accs.map((a, i) => ({ ...accountOpts[i], hint: a.hint ? `비슷한 기록: ${a.hint}${a.hintTaken ? ' (이미 다른 계정과 연결됨) · 운영진 확인 필요' : ''}` : '비슷한 기록 없음',
+  const linkChar = (charId: number, accId: number, what: string) => {
+    if (!confirm(what)) return;
+    run(async () => { await api('/api/admin/matching/link', { body: { characterId: charId, accountId: accId } }); await matching.reload(); }, '연결했습니다.');
+  };
+  unlinked.forEach((u: any, i: number) => {
+    const c = chars[i];
+    const h = accs.find((a) => a.hint === c.nickname && !a.hintTaken);
+    u.id = c.id; u.unreg = true; u.hasHint = !!h; u.hintLabel = h ? `${h.discordName} (가입 닉네임: ${h.nickname ?? '—'})` : '';
+    u.quick = () => { if (h) linkChar(c.id, h.id, `${c.nickname} 기록을 ${h.discordName} 계정과 연결할까요?`); };
+  });
+  const accounts = accs.map((a, i) => ({ ...accountOpts[i], linkTo: (e: ChangeEvent<HTMLSelectElement>) => {
+      const id = e.target.value; if (!id) return; const c = chars.find((x) => String(x.id) === id);
+      linkChar(Number(id), a.id, `${c?.nickname} 기록을 ${a.discordName} 계정과 연결할까요?`); e.target.value = '';
+    }, hint: a.hint ? `비슷한 기록: ${a.hint}${a.hintTaken ? ' (이미 다른 계정과 연결됨) · 운영진 확인 필요' : ''}` : '비슷한 기록 없음',
     hintColor: !a.hint ? '#8F8A7E' : a.hintTaken ? '#E2604E' : '#8FA8FF' }));
 
   // ── 문파원 관리 ──
@@ -617,11 +647,43 @@ export default function AdminPage() {
     },
   };
 
-  const tabs = TABS.map((label) => {
-    const badge = label === '기록 매칭' ? (chars.length ? String(chars.length) : '') : label === '가입 신청' ? (pendingCount ? String(pendingCount) : '') : '';
+  // ── 콘텐츠 참여 관리 ──
+  const pd = part.data;
+  const alertN = part.data ? Number(part.data.flaggedCount) : Number(me.participationAlert ?? 0);
+  const P_CELL: Record<string, [string, string, string, string, string]> = { o: ['참', '#16302A', '#4FC1A6', '#2F5A4E', '참여'], x: ['미', '#3A1F1C', '#F08A7C', '#6A2E28', '미참'],
+    '-': ['–', 'transparent', '#5A5E6B', '#2A2E3A', '기록 없음'], ' ': ['', 'transparent', '#5A5E6B', '#22252E', '가입 전'] };
+  const pContents: any[] = pd?.contents ?? [];
+  const pWeeks: string[] = (pd?.weeks ?? []).map((w: any) => w.label);
+  const pAll: any[] = pd?.rows ?? [];
+  const pFlagged = pAll.filter((r) => r.flagged.length);
+  const pRows = pAll.filter((r) => pFilter === '전체' || (r.flagged.length && (pContent === '전체' || r.flagged.includes(pContent)))).map((r) => ({
+    name: r.name, unreg: !!r.unreg, rank: r.roleLabel, rankColor: RANK_COLOR[r.roleLabel] ?? '#B9B3A5', cardBorder: r.flagged.length ? '#6A2E28' : '#2A2E3A',
+    cs: pContents.map((c) => { const w: string = r.weeks[c.key] ?? ''; const st: number = r.streaks[c.key] ?? 0; const fl = r.flagged.includes(c.key);
+      return { name: c.name, flagged: fl, streak: st, box: fl ? '#6A2E28' : 'transparent', boxBg: fl ? '#221412' : 'transparent', nameColor: fl ? '#F08A7C' : '#B9B3A5',
+        cells: w.split('').map((ch, wi) => { const k = P_CELL[ch] ?? P_CELL[' ']; return { t: k[0], bg: k[1], fg: k[2], border: k[3], tip: `${pWeeks[wi] ?? ''} 주간 · ${k[4]}` }; }) }; }),
+  }));
+  const partVals = {
+    tabPart: tab === '콘텐츠 참여 관리', absNeed: alertN, absBanner: alertN > 0 && tab !== '콘텐츠 참여 관리',
+    absGo: () => { setTab('콘텐츠 참여 관리'); setPFilter('2주 연속 미참'); },
+    absBasis: pd ? (pd.basis ?? '') : '', absNoWeeks: !!pd && !pWeeks.length, absWeeks: pWeeks.join(' · '),
+    absFilters: ([['2주 연속 미참', pFlagged.length], ['전체', pAll.length]] as [string, number][]).map(([label, n]) => { const on = pFilter === label;
+      return { label, n, on: on ? 'true' : 'false', pick: () => setPFilter(label), bg: on ? (label === '전체' ? '#F2B84B' : '#E2604E') : 'transparent', fg: on ? '#101218' : '#B9B3A5', weight: on ? 700 : 500 }; }),
+    absShowContents: pFilter !== '전체',
+    absContents: [{ key: '전체', name: '전체' }, ...pContents].map((c) => { const on = pContent === c.key; const n = c.key === '전체' ? pFlagged.length : pFlagged.filter((r) => r.flagged.includes(c.key)).length;
+      return { label: c.name, n, on: on ? 'true' : 'false', pick: () => setPContent(c.key), bg: on ? '#EDE6D6' : 'transparent', fg: on ? '#101218' : '#EDE6D6', border: on ? '#EDE6D6' : '#4A5062', weight: on ? 700 : 400 }; }),
+    absLegend: ['o', 'x', '-', ' '].map((c) => ({ t: P_CELL[c][0], bg: P_CELL[c][1], fg: P_CELL[c][2], border: P_CELL[c][3], label: P_CELL[c][4] })),
+    absHeads: pContents.map((c) => ({ name: c.name, weeks: pWeeks.join(' · ') })), absRows: pRows, absLoading: isAdmin && tab === '콘텐츠 참여 관리' && !pd,
+    absNone: !!pd && pWeeks.length > 0 && !pRows.length, absNoneText: pFilter === '전체' ? '문파원이 없어요.' : '2주 연속 미참한 문파원이 없어요.',
+  };
+
+  const tabOf = (label: Tab) => {
+    const badge = label === '기록 매칭' ? (chars.length ? String(chars.length) : '') : label === '가입 신청' ? (pendingCount ? String(pendingCount) : '') : label === '콘텐츠 참여 관리' ? (alertN ? String(alertN) : '') : '';
     const on = label === tab;
-    return { label, badge, selected: on ? 'true' : 'false', pick: () => setTab(label), line: on ? '#F2B84B' : 'transparent', fg: on ? '#EDE6D6' : '#8F8A7E', weight: on ? 700 : 500 };
-  });
+    return { label, badge, selected: on ? 'true' : 'false', pick: () => setTab(label), line: on ? '#F2B84B' : 'transparent', fg: on ? '#EDE6D6' : '#8F8A7E', weight: on ? 700 : 500, badgeColor: label === '콘텐츠 참여 관리' ? '#F08A7C' : '#F2B84B',
+      mBorder: on ? '#F2B84B' : '#2A2E3A', mBg: on ? '#2A2620' : '#1A1D26', mFg: on ? '#F2B84B' : '#B9B3A5' };
+  };
+  const tabs = TABS.map(tabOf);
+  const mTabs = M_TABS.map(tabOf);
 
   const emptySkill = {
     legend: LV_LEGEND, btLegend: BT_LEGEND, skillViews: [], viewLevel: false, viewBreak: false, groupCols: [], styleCols: [], levelRows: [], styleAvg: [], styleHigh: [],
@@ -636,7 +698,8 @@ export default function AdminPage() {
       return { text: `DB 사용량 ${mb(stats.data.dbBytes)}MB / ${mb(stats.data.limitBytes)}MB (${pct}%) · 이미지 ${mb(stats.data.imageBytes)}MB`
         + (pct >= 80 ? ' · 무료 한도에 가까워요. 오래된 캡처를 정리하거나 보관 기간을 줄여 주세요.' : ''), color: pct >= 80 ? '#E2604E' : '#8F8A7E' };
     })() : null,
-    role: roleName(me), isAdmin, denied: !isAdmin, tabs,
+    role: roleName(me), isAdmin, denied: !isAdmin, tabs, mTabs, tabTitle: tab, ...partVals, matchView, matchViews: ([['미연결 기록', chars.length], ['캐릭터 없는 회원', accs.length]] as [string, number][]).map(([label, n]) => { const on = matchView === label;
+      return { label, n, on: on ? 'true' : 'false', pick: () => setMatchView(label), bg: on ? '#F2B84B' : 'transparent', fg: on ? '#101218' : '#B9B3A5', weight: on ? 700 : 500 }; }),
     tabApply: tab === '가입 신청', tabRole: tab === '문파원 관리', tabPoint: tab === '포인트 조정', tabSync: tab === '전투력 동기화', tabMatch: tab === '기록 매칭', tabSkill: tab === '도술 현황',
     apps: appRows, appsEmpty: apps.data !== null && appRows.length === 0,
     members: memberRows, ...delVals,

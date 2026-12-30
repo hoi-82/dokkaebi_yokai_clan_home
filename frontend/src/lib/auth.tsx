@@ -16,6 +16,7 @@ export type Me = {
   points?: number;
   isAdmin?: boolean;
   canBus?: boolean;
+  participationAlert?: number;
 };
 
 type Ctx = { me: Me | null; refresh: () => Promise<void>; logout: () => Promise<void> };

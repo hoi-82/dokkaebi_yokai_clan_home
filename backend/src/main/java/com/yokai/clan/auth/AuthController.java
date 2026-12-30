@@ -21,6 +21,7 @@ import org.springframework.web.bind.annotation.RestController;
 import com.yokai.clan.common.ApiException;
 import com.yokai.clan.common.AppProperties;
 import com.yokai.clan.common.Roles;
+import com.yokai.clan.weekly.ParticipationService;
 
 @RestController
 @RequestMapping("/api/auth")
@@ -30,9 +31,11 @@ public class AuthController {
     private final AppProperties props;
     private final SecurityContextRepository repo;
     private final JdbcClient db;
+    private final ParticipationService participation;
 
     public AuthController(CurrentUser current, AccountRepository accounts, AppProperties props,
-                          SecurityContextRepository repo, JdbcClient db) {
+                          SecurityContextRepository repo, JdbcClient db, ParticipationService participation) {
+        this.participation = participation;
         this.current = current;
         this.accounts = accounts;
         this.props = props;
@@ -63,6 +66,12 @@ public class AuthController {
         m.put("points", a.points());
         m.put("isAdmin", a.admin());
         m.put("canBus", a.canBus());
+        if (a.admin()) {
+            // 관리 메뉴 옆 알림 숫자: 2주 연속 미참이 있는 문파원 수
+            int n = 0;
+            try { n = participation.flaggedCount(); } catch (RuntimeException ignored) { }
+            m.put("participationAlert", n);
+        }
         return m;
     }
 
