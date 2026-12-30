@@ -29,11 +29,10 @@ public class MemberService {
     }
 
     private static final String MEMBER_SELECT = """
-            SELECT a.id, a.nickname, a.role, a.points, a.joined_at, a.discord_name, a.discord_avatar, a.discord_id,
+            SELECT a.id, a.nickname, a.role, a.points, a.status, a.joined_at, a.discord_name, a.discord_avatar, a.discord_id,
                    a.char_image_id, a.char_nw, a.char_nh, a.char_s, a.char_x, a.char_y, a.character_id,
                    COALESCE(c.power, a.declared_power, 0) AS power, c.nickname AS char_nickname, c.game_rank
             FROM account a LEFT JOIN game_character c ON c.id = a.character_id
-            WHERE a.status = 'ACTIVE'
             """;
 
     public Map<String, Object> row(java.sql.ResultSet rs) throws java.sql.SQLException {
@@ -50,6 +49,7 @@ public class MemberService {
         m.put("points", rs.getBigDecimal("points"));
         m.put("joinedAt", Fmt.instant(rs.getObject("joined_at", OffsetDateTime.class)));
         m.put("linked", rs.getObject("character_id") != null);
+        m.put("unreg", UnregAccounts.UNREG.equals(rs.getString("status")));
         long fid = rs.getLong("char_image_id");
         m.put("charImage", rs.wasNull() ? null : charImage(fid, (Integer) rs.getObject("char_nw"), (Integer) rs.getObject("char_nh"),
                 (Double) rs.getObject("char_s"), (Double) rs.getObject("char_x"), (Double) rs.getObject("char_y")));
@@ -57,11 +57,11 @@ public class MemberService {
     }
 
     public List<Map<String, Object>> activeMembers() {
-        return db.sql(MEMBER_SELECT + " ORDER BY power DESC, a.id").query((rs, i) -> row(rs)).list();
+        return db.sql(MEMBER_SELECT + " WHERE a.status IN ('ACTIVE', 'UNREG') ORDER BY power DESC, a.id").query((rs, i) -> row(rs)).list();
     }
 
     public Map<String, Object> member(long id) {
-        return db.sql(MEMBER_SELECT + " AND a.id = ?").param(id).query((rs, i) -> row(rs)).optional().orElse(null);
+        return db.sql(MEMBER_SELECT + " WHERE a.status = 'ACTIVE' AND a.id = ?").param(id).query((rs, i) -> row(rs)).optional().orElse(null);
     }
 
     public List<Map<String, Object>> powerHistory(long characterId) {

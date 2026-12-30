@@ -31,6 +31,7 @@ export default function MembersView({ v }: { v: any }) {
             <div style={{ fontFamily: 'var(--font)', fontSize: num, fontWeight: "700" }}>
               {v.count}
               <span style={{ fontSize: "15px", color: "#8F8A7E" }}>{" 명"}</span>
+              {v.unregCount ? <span style={{ marginLeft: "8px", fontSize: mobile ? "12px" : "14px", fontWeight: "500", color: "#8FA8FF" }}>미가입 {v.unregCount}</span> : null}
             </div>
           </div>
           {' '}
@@ -95,13 +96,13 @@ export default function MembersView({ v }: { v: any }) {
               const inner = (
                 <>
                   <span style={{ flex: "none", width: "24px", textAlign: "center", fontWeight: "700", color: "#8F8A7E", fontSize: "14px" }}>{m.no}</span>
-                  <span style={{ position: "relative", overflow: "hidden", flex: "none", width: "40px", height: "40px", borderRadius: "50%", background: "#3A1A1A", color: "#F2B84B", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "14px" }}>{m.img ? <img src={m.img.src} alt="" style={{ position: "absolute", left: `${m.img.left * 40 / 36}px`, top: `${m.img.top * 40 / 36}px`, width: `${m.img.w * 40 / 36}px`, height: `${m.img.h * 40 / 36}px`, maxWidth: "none", imageRendering: "pixelated" }} /> : "妖"}</span>
+                  <span style={{ position: "relative", overflow: "hidden", flex: "none", width: "40px", height: "40px", borderRadius: "50%", background: m.avBg, color: m.avFg, display: "flex", alignItems: "center", justifyContent: "center", fontSize: "14px" }}>{m.img ? <img src={m.img.src} alt="" style={{ position: "absolute", left: `${m.img.left * 40 / 36}px`, top: `${m.img.top * 40 / 36}px`, width: `${m.img.w * 40 / 36}px`, height: `${m.img.h * 40 / 36}px`, maxWidth: "none", imageRendering: "pixelated" }} /> : "妖"}</span>
                   <span style={{ flex: "1", minWidth: "0", display: "flex", flexDirection: "column" }}>
                     <span style={{ display: "flex", alignItems: "center", gap: "6px", minWidth: "0" }}>
                       <span style={{ fontWeight: "700", fontSize: "15px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", color: "#EDE6D6" }}>{m.name}</span>
                       <span style={{ flex: "none", fontSize: "12px", fontWeight: "700", color: m.rankColor }}>{m.rank}</span>
                     </span>
-                    <span style={{ fontSize: "12px", color: "#8F8A7E" }}>{"가입 "}{m.joined}</span>
+                    {m.unreg ? <span style={{ fontSize: "12px", color: "#8FA8FF", fontWeight: "700" }}>미가입</span> : <span style={{ fontSize: "12px", color: "#8F8A7E" }}>{"가입 "}{m.joined}</span>}
                   </span>
                   <span style={{ flex: "none", display: "flex", flexDirection: "column", alignItems: "flex-end" }}>
                     <span style={{ fontWeight: "700", fontSize: "15px", color: "#EDE6D6" }}>{m.power}</span>
@@ -109,8 +110,8 @@ export default function MembersView({ v }: { v: any }) {
                   </span>
                 </>
               );
-              const box = { display: "flex", alignItems: "center", gap: "10px", padding: "10px 12px", background: "#1A1D26", border: "1px solid #2A2E3A", borderRadius: "8px", minHeight: "64px", boxSizing: "border-box" as const };
-              return <li key={i_m}>{v.loggedIn ? <Link to={m.href} style={box}>{inner}</Link> : <div style={box}>{inner}</div>}</li>;
+              const box = { display: "flex", alignItems: "center", gap: "10px", padding: "10px 12px", background: "#1A1D26", border: `1px solid ${m.unreg ? "#2A3046" : "#2A2E3A"}`, borderRadius: "8px", minHeight: "64px", boxSizing: "border-box" as const };
+              return <li key={i_m}>{v.loggedIn && !m.unreg ? <Link to={m.href} style={box}>{inner}</Link> : <div style={box}>{inner}</div>}</li>;
             })}
             {v.rows.length === 0 ? <li style={{ padding: "24px 0", textAlign: "center", color: "#8F8A7E", fontSize: "14px" }}>찾는 문파원이 없습니다.</li> : null}
           </ul>
@@ -134,17 +135,9 @@ export default function MembersView({ v }: { v: any }) {
                     <td style={{ fontFamily: 'var(--font)', fontWeight: "700", color: "#8F8A7E" }}>{m.no}</td>
                     <th scope="row" style={{ fontWeight: "700" }}>
                       <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-                        <span style={{ position: "relative", overflow: "hidden", flex: "none", width: "36px", height: "36px", borderRadius: "50%", background: "#3A1A1A", color: "#F2B84B", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: 'var(--font)', fontSize: "14px" }}>{m.img ? <img src={m.img.src} alt="" style={{ position: "absolute", left: `${m.img.left}px`, top: `${m.img.top}px`, width: `${m.img.w}px`, height: `${m.img.h}px`, maxWidth: "none", imageRendering: "pixelated" }} /> : "妖"}</span>
-                        {v.loggedIn ? (
-                          <>
-                            <Link to={m.href}>{m.name}</Link>
-                          </>
-                        ) : null}
-                        {v.guest ? (
-                          <>
-                            <span>{m.name}</span>
-                          </>
-                        ) : null}
+                        <span style={{ position: "relative", overflow: "hidden", flex: "none", width: "36px", height: "36px", borderRadius: "50%", background: m.avBg, color: m.avFg, display: "flex", alignItems: "center", justifyContent: "center", fontFamily: 'var(--font)', fontSize: "14px" }}>{m.img ? <img src={m.img.src} alt="" style={{ position: "absolute", left: `${m.img.left}px`, top: `${m.img.top}px`, width: `${m.img.w}px`, height: `${m.img.h}px`, maxWidth: "none", imageRendering: "pixelated" }} /> : "妖"}</span>
+                        {v.loggedIn && !m.unreg ? <Link to={m.href}>{m.name}</Link> : <span>{m.name}</span>}
+                        {m.unreg ? <span style={{ flex: "none", display: "inline-block", padding: "1px 7px", borderRadius: "4px", fontSize: "11px", fontWeight: "700", background: "#1C2236", color: "#8FA8FF", border: "1px solid #34406A", whiteSpace: "nowrap" }}>미가입</span> : null}
                       </div>
                     </th>
                     <td>
@@ -152,7 +145,7 @@ export default function MembersView({ v }: { v: any }) {
                     </td>
                     <td style={{ textAlign: "right", fontFamily: 'var(--font)', fontWeight: "700", fontSize: "17px" }}>{m.power}</td>
                     <td style={{ textAlign: "right", color: "#F2B84B", fontWeight: "700" }}>{m.points}P</td>
-                    <td style={{ textAlign: "right", color: "#8F8A7E", fontSize: "14px" }}>{m.joined}</td>
+                    <td style={{ textAlign: "right", color: m.joinedColor, fontSize: "14px", fontWeight: m.unreg ? "700" : undefined }}>{m.joined}</td>
                   </tr>
                 </Fragment>
               ))}
@@ -168,6 +161,10 @@ export default function MembersView({ v }: { v: any }) {
         {' '}
         <p style={{ margin: "16px 0 0", fontSize: "13px", color: "#8F8A7E" }}>
           버스 1회 탑승에 10P를 씁니다. 버스 운행이 완료되면 기사마다 1P를 받습니다. 문파원 상세는 로그인해야 볼 수 있어, 비로그인 상태에서는 닉네임에 링크가 없습니다.
+        </p>
+        <p style={{ margin: "6px 0 0", fontSize: mobile ? "12px" : "13px", color: "#8F8A7E" }}>
+          <span style={{ color: "#8FA8FF", fontWeight: "700" }}>미가입</span>
+          은 게임에서는 문파원이지만 사이트에 아직 가입하지 않은 캐릭터예요. 전투력과 포인트는 똑같이 기록되고, 가입하면 그대로 이어받아요.
         </p>
       </main>
       {' '}

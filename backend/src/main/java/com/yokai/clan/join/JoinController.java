@@ -25,13 +25,16 @@ import com.yokai.clan.auth.CurrentUser;
 import com.yokai.clan.common.ApiException;
 import com.yokai.clan.common.Fmt;
 import com.yokai.clan.common.Roles;
+import com.yokai.clan.member.UnregAccounts;
 
 @RestController
 public class JoinController {
     private final JdbcClient db;
     private final CurrentUser current;
+    private final UnregAccounts unreg;
 
-    public JoinController(JdbcClient db, CurrentUser current) {
+    public JoinController(JdbcClient db, CurrentUser current, UnregAccounts unreg) {
+        this.unreg = unreg;
         this.db = db;
         this.current = current;
     }
@@ -136,9 +139,11 @@ public class JoinController {
         Long charId = db.sql("""
                 SELECT c.id FROM game_character c
                 WHERE c.nickname = ? AND c.merged_into IS NULL
-                  AND NOT EXISTS (SELECT 1 FROM account a WHERE a.character_id = c.id AND a.id <> ?)
+                  AND NOT EXISTS (SELECT 1 FROM account a WHERE a.character_id = c.id AND a.id <> ? AND a.discord_id IS NOT NULL)
                 ORDER BY c.active DESC, c.last_seen_at DESC LIMIT 1
                 """).params(nick, accountId).query(Long.class).optional().orElse(null);
+        // 미가입으로 쌓인 포인트 · 기록을 이 계정으로 옮긴다
+        if (charId != null) unreg.absorbInto(charId, accountId);
         db.sql("""
                 UPDATE account SET status = 'ACTIVE', role = CASE WHEN role = 'SUPER' THEN role ELSE 'MEMBER' END,
                     nickname = ?, declared_power = ?, joined_at = now(), character_id = COALESCE(?, character_id)

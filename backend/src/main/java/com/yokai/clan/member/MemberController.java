@@ -94,7 +94,7 @@ public class MemberController {
         if (nick.equals(old)) throw ApiException.bad("지금 닉네임과 같습니다.");
         long taken = db.sql("""
                 SELECT count(*) FROM account a LEFT JOIN game_character c ON c.id = a.character_id
-                WHERE a.status = 'ACTIVE' AND a.id <> ? AND lower(COALESCE(c.nickname, a.nickname, '')) = lower(?)
+                WHERE a.status IN ('ACTIVE', 'UNREG') AND a.id <> ? AND lower(COALESCE(c.nickname, a.nickname, '')) = lower(?)
                 """).params(me.id(), nick).query(Long.class).single();
         if (taken > 0) throw ApiException.conflict("이미 다른 문파원이 쓰는 닉네임입니다.");
         db.sql("UPDATE account SET nickname = ? WHERE id = ?").params(nick, me.id()).update();

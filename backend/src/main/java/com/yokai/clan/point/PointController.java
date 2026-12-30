@@ -51,7 +51,7 @@ public class PointController {
         Account me = current.requireAdmin();
         if (req.amount().signum() == 0) throw ApiException.bad("0P는 지급할 수 없습니다.");
         if (req.amount().scale() > 2) throw ApiException.bad("포인트는 소수점 둘째 자리까지 적을 수 있습니다.");
-        long n = db.sql("SELECT count(*) FROM account WHERE id = ? AND status = 'ACTIVE'").param(req.accountId()).query(Long.class).single();
+        long n = db.sql("SELECT count(*) FROM account WHERE id = ? AND status IN ('ACTIVE', 'UNREG')").param(req.accountId()).query(Long.class).single();
         if (n == 0) throw ApiException.notFound("문파원을 찾을 수 없습니다.");
         points.add(req.accountId(), req.amount(), PointService.MANUAL, req.reason().trim(), null, me.id(), true);
         return Map.of("ok", true);

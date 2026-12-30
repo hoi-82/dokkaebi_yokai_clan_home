@@ -26,6 +26,7 @@ import com.yokai.clan.common.Fmt;
 import com.yokai.clan.common.Roles;
 import com.yokai.clan.files.FileService;
 import com.yokai.clan.files.StoredFile;
+import com.yokai.clan.member.UnregAccounts;
 
 /**
  * 전투력 동기화
@@ -40,8 +41,10 @@ public class SyncService {
     private static final Logger log = LoggerFactory.getLogger(SyncService.class);
     private final OcrService ocr;
     private final ObjectMapper om;
+    private final UnregAccounts unreg;
 
-    public SyncService(JdbcClient db, FileService files, OcrService ocr, ObjectMapper om) {
+    public SyncService(JdbcClient db, FileService files, OcrService ocr, ObjectMapper om, UnregAccounts unreg) {
+        this.unreg = unreg;
         this.db = db;
         this.files = files;
         this.ocr = ocr;
@@ -53,7 +56,7 @@ public class SyncService {
     List<Char> roster() {
         return db.sql("""
                 SELECT c.id, c.nickname, c.game_rank, c.power, c.active, a.id AS account_id
-                FROM game_character c LEFT JOIN account a ON a.character_id = c.id
+                FROM game_character c LEFT JOIN account a ON a.character_id = c.id AND a.discord_id IS NOT NULL
                 WHERE c.merged_into IS NULL
                 """).query((rs, i) -> {
                     long aid = rs.getLong("account_id");
@@ -281,13 +284,16 @@ public class SyncService {
                 db.sql("UPDATE account SET role = ?, nickname = ? WHERE id = ?").params(nr, nick, rs.getLong("id")).update();
                 return null;
             }).list();
+            // 가입한 계정이 없는 캐릭터는 미가입 계정으로 포인트 · 주간 적립을 받는다
+            unreg.ensure(charId);
         }
         int left = 0;
         for (Long cid : req.leave() == null ? List.<Long>of() : req.leave()) {
             if (used.contains(cid)) continue;
             left += db.sql("UPDATE game_character SET active = FALSE WHERE id = ?").param(cid).update();
-            db.sql("UPDATE account SET status = 'GUEST', role = CASE WHEN role = 'SUPER' THEN role ELSE 'MEMBER' END WHERE character_id = ? AND role <> 'SUPER'")
+            db.sql("UPDATE account SET status = 'GUEST', role = CASE WHEN role = 'SUPER' THEN role ELSE 'MEMBER' END WHERE character_id = ? AND role <> 'SUPER' AND discord_id IS NOT NULL")
                     .param(cid).update();
+            db.sql("UPDATE account SET status = ? WHERE character_id = ? AND status = ?").params(UnregAccounts.LEFT, cid, UnregAccounts.UNREG).update();
         }
         return Map.of("recorded", recorded, "created", created, "renamed", renamed, "left", left);
     }

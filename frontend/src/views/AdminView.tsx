@@ -842,11 +842,20 @@ export default function AdminView({ v }: { v: any }) {
             {v.tabRole ? (
               <>
                 <div style={{ display: "flex", flexWrap: "wrap", gap: "12px 24px", alignItems: "center", justifyContent: "space-between", marginBottom: "16px" }}>
-                  <p style={{ margin: "0", color: "#B9B3A5", fontSize: mobile ? "13px" : undefined }}>
-                    {"문파원 "}
-                    <strong style={{ color: "#EDE6D6" }}>{v.memberCount}명</strong>
-                    {" · 권한을 바꾸거나, 탈퇴한 문파원의 기록을 삭제합니다."}
-                  </p>
+                  <div style={{ display: "flex", flexDirection: "column", gap: "10px", width: mobile ? "100%" : undefined }}>
+                    <p style={{ margin: "0", color: "#B9B3A5", fontSize: mobile ? "13px" : undefined }}>
+                      {"문파원 "}
+                      <strong style={{ color: "#EDE6D6" }}>{v.memberCount}명</strong>
+                      {` · 가입 ${v.regCount}명 · 미가입 ${v.unregCount}명 · 권한을 바꾸거나, 탈퇴한 문파원의 기록을 삭제합니다.`}
+                    </p>
+                    <div role="radiogroup" aria-label="가입 여부" style={{ display: mobile ? "grid" : "flex", gridTemplateColumns: "repeat(3, 1fr)", gap: "4px", padding: "4px", background: "#1A1D26", border: "1px solid #2A2E3A", borderRadius: "8px", width: mobile ? "auto" : "fit-content" }}>
+                      {(v.mFilters as any[]).map((f: any) => (
+                        <button key={f.label} type="button" role="radio" aria-checked={f.on} onClick={f.pick} style={{ minHeight: mobile ? "40px" : "34px", padding: "0 14px", border: "0", borderRadius: "6px", fontSize: mobile ? "14px" : "13px", cursor: "pointer", background: f.bg, color: f.fg, fontWeight: f.weight }}>
+                          {f.label} <span style={{ opacity: 0.75 }}>{f.n}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
                   {' '}
                   <div style={{ display: "flex", gap: "8px", alignItems: "center", width: mobile ? "100%" : undefined }}>
                     <label htmlFor="mq" style={{ fontSize: "14px", color: "#8F8A7E", flex: "none" }}>검색</label>
@@ -868,20 +877,50 @@ export default function AdminView({ v }: { v: any }) {
                     {(v.members as any[]).map((m: any, i_m: number) => {
                       const cur = (m.opts as any[]).find((o) => o.on === 'true');
                       return (
-                        <li key={i_m} style={{ background: "#1A1D26", border: "1px solid #2A2E3A", borderRadius: "10px", padding: "12px 14px", display: "flex", flexDirection: "column", gap: "10px" }}>
+                        <li key={m.id} style={{ background: "#1A1D26", border: `1px solid ${m.unreg ? "#2A3046" : "#2A2E3A"}`, borderRadius: "10px", padding: "12px 14px", display: "flex", flexDirection: "column", gap: "10px" }}>
                           <div style={{ display: "flex", justifyContent: "space-between", gap: "12px", alignItems: "flex-start" }}>
                             <div style={{ minWidth: "0" }}>
                               <div style={{ fontWeight: "700", fontSize: "16px" }}>{m.name}</div>
-                              <div style={{ fontSize: "12px", color: "#8F8A7E" }}>{"가입 "}{m.joined}{" · 전투력 "}{m.power}</div>
+                              <div style={{ fontSize: "12px", color: "#8F8A7E" }}>{m.unreg ? "전투력 " : "가입 " + m.joined + " · 전투력 "}{m.power}</div>
                             </div>
                             <span style={{ flex: "none", fontWeight: "700", color: "#F2B84B" }}>{m.points}P</span>
                           </div>
+                          {m.unreg ? (
+                            <div style={{ marginTop: "-4px", fontSize: "12px", color: "#8F8A7E" }}>
+                              <span style={{ display: "inline-block", marginRight: "6px", padding: "0 6px", borderRadius: "4px", fontSize: "11px", fontWeight: "700", color: "#8FA8FF", background: "#1C2236", border: "1px solid #34406A" }}>미가입</span>
+                              {"첫 동기화 "}{m.first}{" · 동기화 "}{m.syncs}{"회"}
+                            </div>
+                          ) : null}
+                          {m.showMemo ? (
+                            <div style={{ marginTop: "-4px", display: "flex", gap: "5px", fontSize: "12px", color: "#B9B3A5" }}>
+                              <svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#8F8A7E" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flex: "none", marginTop: "3px" }}><path d="M4 20 H8 L19 9 L15 5 L4 16 Z"></path></svg>
+                              <span>{m.memo}</span>
+                            </div>
+                          ) : null}
                           <div style={{ display: "flex", gap: "8px" }}>
-                            <select aria-label={`${m.name} 권한`} value={cur?.label ?? ''} onChange={(e) => (m.opts as any[]).find((o) => o.label === e.target.value)?.pick()} style={{ flex: "1", minWidth: "0", height: "44px", padding: "0 10px", background: "#101218", border: `1px solid ${cur?.border ?? "#4A5062"}`, borderRadius: "6px", color: cur?.bg && cur.bg !== "transparent" ? cur.bg : "#EDE6D6", fontSize: "15px", fontWeight: 700 }}>
+                            <select aria-label={`${m.name} ${m.unreg ? "게임 직위" : "권한"}`} value={cur?.label ?? ''} onChange={(e) => (m.opts as any[]).find((o) => o.label === e.target.value)?.pick()} style={{ flex: "1", minWidth: "0", height: "44px", padding: "0 10px", background: "#101218", border: `1px solid ${cur?.border ?? "#4A5062"}`, borderRadius: "6px", color: cur?.bg && cur.bg !== "transparent" ? cur.bg : "#EDE6D6", fontSize: "15px", fontWeight: 700 }}>
                               {(m.opts as any[]).map((o: any) => <option key={o.label} value={o.label}>{o.label}</option>)}
                             </select>
+                            {m.unreg ? (
+                              <button type="button" aria-label={`${m.name} 메모`} aria-expanded={m.editing} onClick={m.toggleMemo} style={{ flex: "none", width: "44px", height: "44px", display: "grid", placeItems: "center", background: "transparent", border: "1px solid #4A5062", borderRadius: "6px", color: "#D6D0C2", cursor: "pointer" }}>
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 20 H8 L19 9 L15 5 L4 16 Z"></path></svg>
+                              </button>
+                            ) : null}
                             <button type="button" onClick={m.del} disabled={m.delOff} title={m.delTip} aria-label={`${m.name} 삭제`} style={{ flex: "none", minHeight: "44px", padding: "0 14px", borderRadius: "6px", fontSize: "14px", fontWeight: "700", background: "transparent", border: `1px solid ${m.delBorder}`, color: m.delFg, cursor: m.delCursor }}>삭제</button>
                           </div>
+                          {m.editing ? (
+                            <form onSubmit={v.memoSave} style={{ padding: "10px", border: "1px solid #3A3F4D", borderRadius: "8px", background: "#14161C", display: "flex", flexDirection: "column", gap: "8px" }}>
+                              <label style={{ display: "flex", flexDirection: "column", gap: "4px", fontSize: "13px", color: "#B9B3A5" }}>
+                                운영진 메모
+                                <textarea rows={3} maxLength={100} value={v.memoDraft} onChange={v.memoInput} placeholder="예: 디스코드 초대 보냄 (12.05)" style={{ boxSizing: "border-box", padding: "8px 10px", resize: "vertical", background: "#101218", border: "1px solid #4A5062", borderRadius: "6px", color: "#EDE6D6", fontSize: "16px", lineHeight: "1.5", fontFamily: "inherit" }} />
+                                <span style={{ alignSelf: "flex-end", fontSize: "12px", color: "#8F8A7E" }}>{v.memoLen} / 100</span>
+                              </label>
+                              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px" }}>
+                                <button type="button" onClick={v.memoCancel} style={{ minHeight: "44px", background: "transparent", border: "1px solid #4A5062", borderRadius: "6px", color: "#EDE6D6", cursor: "pointer" }}>취소</button>
+                                <button type="submit" disabled={v.busy} style={{ minHeight: "44px", background: "#F2B84B", border: "0", borderRadius: "6px", color: "#101218", fontWeight: "700", cursor: "pointer" }}>저장</button>
+                              </div>
+                            </form>
+                          ) : null}
                         </li>
                       );
                     })}
@@ -894,7 +933,7 @@ export default function AdminView({ v }: { v: any }) {
                         <th scope="col" style={{ width: "26%" }}>닉네임</th>
                         <th scope="col" style={{ width: "14%", textAlign: "right" }}>전투력</th>
                         <th scope="col" style={{ width: "12%", textAlign: "right" }}>포인트</th>
-                        <th scope="col" style={{ width: "34%" }}>권한</th>
+                        <th scope="col" style={{ width: "34%" }}>권한 · 게임 직위</th>
                         <th scope="col" style={{ width: "14%", textAlign: "right" }}>관리</th>
                       </tr>
                     </thead>
@@ -904,12 +943,20 @@ export default function AdminView({ v }: { v: any }) {
                           <tr>
                             <th scope="row" style={{ fontWeight: "700" }}>
                               {m.name}
-                              <span style={{ display: "block", fontSize: "12px", fontWeight: "400", color: "#8F8A7E" }}>{"가입 "}{m.joined}{" · "}{m.account}</span>
+                              {m.unreg ? <span style={{ display: "inline-block", marginLeft: "6px", padding: "1px 7px", borderRadius: "4px", fontSize: "11px", fontWeight: "700", verticalAlign: "2px", background: "#1C2236", color: "#8FA8FF", border: "1px solid #34406A", whiteSpace: "nowrap" }}>미가입</span> : null}
+                              <span style={{ display: "block", fontSize: "12px", fontWeight: "400", color: "#8F8A7E" }}>{m.sub}</span>
+                              {m.hasMemo ? (
+                                <span style={{ display: "flex", alignItems: "flex-start", gap: "5px", marginTop: "4px", fontSize: "12px", fontWeight: "400", color: "#B9B3A5" }}>
+                                  <svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#8F8A7E" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flex: "none", marginTop: "2px" }}><path d="M4 20 H8 L19 9 L15 5 L4 16 Z"></path></svg>
+                                  <span>{m.memo}</span>
+                                </span>
+                              ) : null}
                             </th>
                             <td style={{ textAlign: "right", fontWeight: "700" }}>{m.power}</td>
                             <td style={{ textAlign: "right", color: "#F2B84B", fontWeight: "700" }}>{m.points}P</td>
                             <td>
-                              <div style={{ display: "flex", flexWrap: "wrap", gap: "6px" }}>
+                              <div style={{ display: "flex", flexWrap: "wrap", gap: "6px", alignItems: "center" }}>
+                                {m.unreg ? <span style={{ fontSize: "12px", color: "#8F8A7E", marginRight: "2px" }}>게임 직위</span> : null}
                                 {(m.opts as any[]).map((o: any, i_o: number) => (
                                   <Fragment key={i_o}>
                                     <button type="button" onClick={o.pick} aria-pressed={o.on} style={{ minHeight: "36px", padding: "0 12px", borderRadius: "18px", fontSize: "13px", fontWeight: "700", cursor: "pointer", border: `1px solid ${o.border}`, background: o.bg, color: o.fg }}>{o.label}</button>
@@ -917,7 +964,13 @@ export default function AdminView({ v }: { v: any }) {
                                 ))}
                               </div>
                             </td>
-                            <td style={{ textAlign: "right" }}>
+                            <td style={{ textAlign: "right", whiteSpace: "nowrap" }}>
+                              {m.unreg ? (
+                                <button type="button" onClick={m.memoOpen} aria-label={`${m.name} 메모`} style={{ minHeight: "36px", padding: "0 12px", marginRight: "6px", display: "inline-flex", alignItems: "center", gap: "6px", borderRadius: "6px", fontSize: "13px", fontWeight: "700", background: "transparent", border: "1px solid #4A5062", color: "#D6D0C2", cursor: "pointer" }}>
+                                  <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 20 H8 L19 9 L15 5 L4 16 Z"></path></svg>
+                                  메모
+                                </button>
+                              ) : null}
                               <button type="button" onClick={m.del} disabled={m.delOff} title={m.delTip} aria-label={`${m.name} 삭제`} style={{ minHeight: "36px", padding: "0 12px", display: "inline-flex", alignItems: "center", gap: "6px", borderRadius: "6px", fontSize: "13px", fontWeight: "700", background: "transparent", border: `1px solid ${m.delBorder}`, color: m.delFg, cursor: m.delCursor }}>
                                 <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                                   <path d="M4 7 H20 M9 7 V4 H15 V7 M6 7 L7 20 H17 L18 7"></path>
@@ -932,7 +985,14 @@ export default function AdminView({ v }: { v: any }) {
                   </table>
                 </div>
                 {' '}
-                <p style={{ margin: "16px 0 0", fontSize: "13px", color: "#8F8A7E" }}>문주는 다른 사람에게 문주를 넘긴 뒤에 삭제할 수 있어요.</p>
+                {v.mNone ? <p style={{ margin: "0", padding: "32px 0", textAlign: "center", color: "#8F8A7E" }}>{v.mNoneText}</p> : null}
+                <div style={{ marginTop: "16px", display: "flex", flexDirection: "column", gap: "4px", fontSize: "13px", color: "#8F8A7E" }}>
+                  <p style={{ margin: "0" }}>문주는 다른 사람에게 문주를 넘긴 뒤에 삭제할 수 있어요.</p>
+                  <p style={{ margin: "0" }}>
+                    <span style={{ color: "#8FA8FF", fontWeight: "700" }}>미가입</span>
+                    은 사이트에 가입하지 않은 캐릭터예요. 전투력 동기화로 자동으로 추가되고, 포인트도 똑같이 쌓여요. 가입한 뒤 ‘기록 매칭’에서 연결하면 전투력 기록과 포인트를 그대로 이어받아요.
+                  </p>
+                </div>
                 {' '}
                 {v.delOpen ? (
                   <>
@@ -947,10 +1007,10 @@ export default function AdminView({ v }: { v: any }) {
                           </span>
                           {' '}
                           <div>
-                            <h2 id="del-title" style={{ margin: "0", fontSize: mobile ? "18px" : "22px", lineHeight: "1.35" }}>{v.delTarget.name}{" 문파원을 삭제할까요?"}</h2>
+                            <h2 id="del-title" style={{ margin: "0", fontSize: mobile ? "18px" : "22px", lineHeight: "1.35" }}>{v.delTitle}</h2>
                             {' '}
                             <p id="del-desc" style={{ margin: "4px 0 0", fontSize: "14px", color: "#B9B3A5" }}>
-                              {"탈퇴한 문파원의 기록을 "}
+                              {`탈퇴한 ${v.delWho}의 기록을 `}
                               <strong style={{ color: "#E2604E" }}>모두 지웁니다. 되돌릴 수 없어요.</strong>
                             </p>
                           </div>
@@ -966,7 +1026,7 @@ export default function AdminView({ v }: { v: any }) {
                             </Fragment>
                           ))}
                         </ul>
-                        {' '}
+                        {v.delUnreg ? <p style={{ margin: "0", fontSize: "13px", color: "#8F8A7E" }}>다음 동기화 캡처에 이 캐릭터가 다시 나오면 새 미가입 캐릭터로 추가돼요.</p> : null}
                         <label style={{ display: "flex", flexDirection: "column", gap: "6px", fontSize: "14px", color: "#B9B3A5" }}>
                           {"확인을 위해 닉네임 "}
                           <strong style={{ color: "#EDE6D6" }}>{v.delTarget.name}</strong>
@@ -982,6 +1042,28 @@ export default function AdminView({ v }: { v: any }) {
                       </form>
                     </div>
                   </>
+                ) : null}
+                {v.memoOn && !mobile ? (
+                  <div style={{ position: "fixed", inset: "0", zIndex: "60", background: "rgba(6,7,10,0.78)", display: "flex", alignItems: "flex-start", justifyContent: "center", padding: "96px 24px 24px", boxSizing: "border-box" }}>
+                    <form role="dialog" aria-modal="true" aria-labelledby="memo-title" onSubmit={v.memoSave} style={{ width: "100%", maxWidth: "480px", boxSizing: "border-box", background: "#1A1D26", border: "1px solid #3A3F4D", borderRadius: "12px", padding: "28px 32px", boxShadow: "0 24px 64px rgba(0,0,0,0.55)", display: "flex", flexDirection: "column", gap: "14px" }}>
+                      <div>
+                        <h2 id="memo-title" style={{ margin: "0", fontSize: "22px", lineHeight: "1.35" }}>{v.memoName}{" 메모"}<span style={{ display: "inline-block", marginLeft: "6px", padding: "1px 7px", borderRadius: "4px", fontSize: "11px", fontWeight: "700", verticalAlign: "2px", background: "#1C2236", color: "#8FA8FF", border: "1px solid #34406A", whiteSpace: "nowrap" }}>미가입</span></h2>
+                        <p style={{ margin: "4px 0 0", fontSize: "14px", color: "#B9B3A5" }}>운영진만 보는 메모예요. 가입 안내 여부, 본캐 · 부캐 같은 내용을 적어 두세요.</p>
+                      </div>
+                      <label style={{ display: "flex", flexDirection: "column", gap: "6px", fontSize: "14px", color: "#B9B3A5" }}>
+                        메모
+                        <textarea rows={4} maxLength={100} value={v.memoDraft} onChange={v.memoInput} autoFocus placeholder="예: 디스코드 초대 보냄 (12.05)" style={{ boxSizing: "border-box", padding: "10px 12px", resize: "vertical", background: "#101218", border: "1px solid #4A5062", borderRadius: "6px", color: "#EDE6D6", lineHeight: "1.5", fontFamily: "inherit", fontSize: "15px" }} />
+                        <span style={{ alignSelf: "flex-end", fontSize: "12px", color: "#8F8A7E" }}>{v.memoLen} / 100</span>
+                      </label>
+                      <div style={{ display: "flex", justifyContent: "space-between", gap: "8px" }}>
+                        <button type="button" onClick={v.memoClear} disabled={v.busy} style={{ minHeight: "44px", padding: "0 4px", background: "transparent", border: "0", color: "#8F8A7E", textDecoration: "underline", cursor: "pointer" }}>메모 지우기</button>
+                        <div style={{ display: "flex", gap: "8px" }}>
+                          <button type="button" onClick={v.memoCancel} style={{ minHeight: "44px", padding: "0 18px", background: "transparent", border: "1px solid #4A5062", borderRadius: "6px", color: "#EDE6D6", cursor: "pointer" }}>취소</button>
+                          <button type="submit" disabled={v.busy} style={{ minHeight: "44px", padding: "0 20px", border: "0", borderRadius: "6px", fontWeight: "700", background: "#F2B84B", color: "#101218", cursor: "pointer" }}>저장</button>
+                        </div>
+                      </div>
+                    </form>
+                  </div>
                 ) : null}
               </>
             ) : null}
@@ -1018,6 +1100,10 @@ export default function AdminView({ v }: { v: any }) {
                   </div>
                 </div>
                 {' '}
+                <p style={{ margin: "-8px 0 16px", fontSize: "13px", color: "#8F8A7E" }}>
+                  <span style={{ color: "#8FA8FF", fontWeight: "700" }}>미가입</span>
+                  {" 캐릭터도 순위와 적립에 똑같이 들어가요. 가입하면 쌓인 포인트를 그대로 이어받아요."}
+                </p>
                 <div role="tablist" aria-label="주간 포인트 적립 항목" style={{ display: "flex", flexWrap: "wrap", gap: "4px", padding: "4px", background: "#1A1D26", border: "1px solid #2A2E3A", borderRadius: "8px", marginBottom: "20px", width: "fit-content", maxWidth: "100%" }}>
                   {(v.wkViews as any[]).map((v: any, i_v: number) => (
                     <Fragment key={i_v}>
@@ -1065,6 +1151,7 @@ export default function AdminView({ v }: { v: any }) {
                               <th scope="row" style={{ fontWeight: "700", borderTop: `2px solid ${r.sep}` }}>
                                 {r.name}{" "}
                                 <span style={{ fontSize: "12px", fontWeight: "700", color: r.rankColor }}>{r.rank}</span>
+                                {r.unreg ? <span style={{ display: "inline-block", marginLeft: "6px", padding: "1px 7px", borderRadius: "4px", fontSize: "11px", fontWeight: "700", verticalAlign: "2px", background: "#1C2236", color: "#8FA8FF", border: "1px solid #34406A", whiteSpace: "nowrap" }}>미가입</span> : null}
                               </th>
                               <td style={{ textAlign: "right", fontFamily: 'var(--font)', borderTop: `2px solid ${r.sep}` }}>{r.power}</td>
                               <td style={{ textAlign: "right", fontWeight: "700", color: r.ptColor, borderTop: `2px solid ${r.sep}` }}>{r.pt}P</td>
@@ -1326,6 +1413,7 @@ export default function AdminView({ v }: { v: any }) {
                             <span style={{ flex: "1", minWidth: "0", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontWeight: "700", color: r.fg }}>
                               {r.name}{" "}
                               <span style={{ fontSize: "12px", color: r.rankColor }}>{r.rank}</span>
+                              {r.unreg ? <span style={{ display: "inline-block", marginLeft: "6px", padding: "1px 7px", borderRadius: "4px", fontSize: "11px", fontWeight: "700", verticalAlign: "2px", background: "#1C2236", color: "#8FA8FF", border: "1px solid #34406A", whiteSpace: "nowrap" }}>미가입</span> : null}
                             </span>
                             {' '}
                             <span style={{ flex: "none", display: "flex", gap: "4px" }}>
@@ -1383,6 +1471,7 @@ export default function AdminView({ v }: { v: any }) {
                               <th scope="row" style={{ fontWeight: "700" }}>
                                 {r.name}{" "}
                                 <span style={{ fontSize: "12px", color: r.rankColor }}>{r.rank}</span>
+                                {r.unreg ? <span style={{ display: "inline-block", marginLeft: "6px", padding: "1px 7px", borderRadius: "4px", fontSize: "11px", fontWeight: "700", verticalAlign: "2px", background: "#1C2236", color: "#8FA8FF", border: "1px solid #34406A", whiteSpace: "nowrap" }}>미가입</span> : null}
                               </th>
                               <td style={{ textAlign: "right", color: "#B9B3A5" }}>{r.powerPt}</td>
                               {(r.cells as any[]).map((c: any, i_c: number) => (
@@ -1412,8 +1501,16 @@ export default function AdminView({ v }: { v: any }) {
                       대상 문파원
                       <select value={v.pf.accountId} onChange={(e) => v.setPf("accountId", e.target.value)} style={{ height: "44px", boxSizing: "border-box", padding: "0 12px", background: "#101218", border: "1px solid #4A5062", borderRadius: "6px", color: "#EDE6D6" }}>
                         <option value="">문파원 선택</option>
-                        {(v.pointMembers as any[]).map((m: any) => <option key={m.id} value={m.id}>{m.label}</option>)}
+                        <optgroup label="가입">
+                          {(v.pointMembers as any[]).map((m: any) => <option key={m.id} value={m.id}>{m.label}</option>)}
+                        </optgroup>
+                        {(v.pointUnreg as any[]).length ? (
+                          <optgroup label="미가입">
+                            {(v.pointUnreg as any[]).map((m: any) => <option key={m.id} value={m.id}>{m.label}</option>)}
+                          </optgroup>
+                        ) : null}
                       </select>
+                      <span style={{ fontSize: "12px", color: "#8F8A7E" }}>미가입 캐릭터에 준 포인트는 가입 후 기록 매칭으로 연결하면 그대로 이어받아요.</span>
                     </label>
                     {' '}
                     <div style={{ display: "flex", gap: "12px" }}>
@@ -1448,7 +1545,7 @@ export default function AdminView({ v }: { v: any }) {
                         <div style={{ display: "flex", flexWrap: mobile ? "wrap" : "nowrap", gap: mobile ? "2px 10px" : "16px", alignItems: "baseline", padding: "12px 0", borderBottom: "1px solid #2A2E3A", fontSize: mobile ? "13px" : "14px" }}>
                           <span style={{ flex: "none", width: mobile ? "40px" : "48px", color: "#8F8A7E" }}>{l.date}</span>
                           {' '}
-                          <span style={{ flex: "none", width: mobile ? "72px" : "96px", fontWeight: "700", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{l.who}</span>
+                          <span style={{ flex: "none", width: mobile ? (l.unreg ? "auto" : "72px") : "150px", fontWeight: "700", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{l.who}{l.unreg ? <span style={{ display: "inline-block", marginLeft: "6px", padding: "1px 7px", borderRadius: "4px", fontSize: "11px", fontWeight: "700", verticalAlign: "2px", background: "#1C2236", color: "#8FA8FF", border: "1px solid #34406A", whiteSpace: "nowrap" }}>미가입</span> : null}</span>
                           {' '}
                           <span style={{ flex: "1", minWidth: mobile ? "120px" : "0", color: "#B9B3A5" }}>{l.text}</span>
                           {' '}

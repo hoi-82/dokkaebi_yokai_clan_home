@@ -75,6 +75,9 @@ export default function AdminPage() {
   const [delId, setDelId] = useState<number | null>(null);
   const [delTyped, setDelTyped] = useState('');
   const [delDone, setDelDone] = useState('');
+  const [mFilter, setMFilter] = useState('전체');
+  const [memoId, setMemoId] = useState<number | null>(null);
+  const [memoDraft, setMemoDraft] = useState('');
   // 동기화 · 주간 캡처 붙여넣기
   const [syncClipMsg, setSyncClipMsg] = useState('');
   const [wkClipMsg, setWkClipMsg] = useState('');
@@ -410,13 +413,28 @@ export default function AdminPage() {
   // ── 문파원 관리 ──
   const allMembers: any[] = members.data ?? [];
   const q = mq.trim().toLowerCase();
-  const memberRows = allMembers.filter((m) => !q || String(m.name).toLowerCase().includes(q)).map((m) => {
-    const blocked = m.role === 'MASTER' ? '문주는 다른 사람에게 문주를 넘긴 뒤에 삭제할 수 있어요.' : m.role === 'SUPER' ? '관리자는 화면에서 삭제할 수 없어요.' : m.id === me.id ? '자기 자신은 삭제할 수 없어요.' : '';
+  const regCount = allMembers.filter((m) => !m.unreg).length, unregCount = allMembers.length - regCount;
+  const memberRows = allMembers.filter((m) => (mFilter === '전체' || (mFilter === '미가입') === !!m.unreg) && (!q || String(m.name).toLowerCase().includes(q))).map((m) => {
+    const unreg = !!m.unreg;
+    const blocked = unreg ? '' : m.role === 'MASTER' ? '문주는 다른 사람에게 문주를 넘긴 뒤에 삭제할 수 있어요.' : m.role === 'SUPER' ? '관리자는 화면에서 삭제할 수 없어요.' : m.id === me.id ? '자기 자신은 삭제할 수 없어요.' : '';
+    const gameRank = m.gameRank ?? '문파원';
+    const editing = memoId === m.id;
     return {
-      name: m.name, power: fmt(m.power), points: pt(m.points), joined: m.joinedAt ? ymd(m.joinedAt) : '—', account: '계정 연결됨',
-      del: () => { if (blocked) return; setDelId(m.id); setDelTyped(''); setDelDone(''); }, delOff: !!blocked, delTip: blocked || `${m.name} 문파원 기록 삭제`,
+      id: m.id, name: m.name, unreg, power: fmt(m.power), points: pt(m.points), joined: m.joinedAt ? ymd(m.joinedAt) : '—', account: m.linked ? '계정 연결됨' : '계정 미연결',
+      sub: unreg ? `첫 동기화 ${m.firstSeenAt ? ymd(m.firstSeenAt) : '—'} · 동기화 ${m.syncs}회` : `가입 ${m.joinedAt ? ymd(m.joinedAt) : '—'} · ${m.linked ? '계정 연결됨' : '계정 미연결'}`,
+      first: m.firstSeenAt ? ymd(m.firstSeenAt) : '—', syncs: m.syncs,
+      memo: m.memo ?? '', hasMemo: unreg && !!m.memo, showMemo: unreg && !!m.memo && !editing, editing,
+      memoOpen: () => { setMemoId(m.id); setMemoDraft(m.memo ?? ''); setDelId(null); },
+      toggleMemo: () => { if (editing) setMemoId(null); else { setMemoId(m.id); setMemoDraft(m.memo ?? ''); } },
+      del: () => { if (blocked) return; setDelId(m.id); setDelTyped(''); setDelDone(''); setMemoId(null); }, delOff: !!blocked, delTip: blocked || `${m.name} ${unreg ? '미가입 캐릭터' : '문파원'} 기록 삭제`,
       delBorder: blocked ? '#2A2E3A' : '#6A2E28', delFg: blocked ? '#4A5062' : '#E2604E', delCursor: blocked ? 'not-allowed' : 'pointer',
-      opts: m.role === 'SUPER'
+      opts: unreg
+        ? (['문주', '부문주', '문파원'] as const).map((label) => {
+          const on = gameRank === label;
+          return { label, on: on ? 'true' : 'false', bg: on ? RANK_COLOR[label] : 'transparent', fg: on ? '#101218' : '#8F8A7E', border: on ? RANK_COLOR[label] : '#2A2E3A',
+            pick: () => { if (on) return; run(async () => { await api(`/api/admin/members/${m.id}/game-rank`, { method: 'PUT', body: { gameRank: label } }); await members.reload(); }, `${m.name} 게임 직위 → ${label}`); } };
+        })
+        : m.role === 'SUPER'
         ? [{ label: '관리자', on: 'true', pick: () => toast('관리자 권한은 화면에서 바꿀 수 없습니다.', true), bg: RANK_COLOR['관리자'], fg: '#101218', border: RANK_COLOR['관리자'] }]
         : ROLE_OPTS.map(([label, code]) => {
           const on = m.role === code;
@@ -427,18 +445,37 @@ export default function AdminPage() {
   });
   const delT = allMembers.find((m) => m.id === delId);
   const delOk = !!delT && delTyped.trim() === delT.name;
+  const memoT = allMembers.find((m) => m.id === memoId);
+  const saveMemo = (memo: string) => {
+    if (!memoT) return;
+    run(async () => {
+      await api(`/api/admin/members/${memoT.id}/memo`, { method: 'PUT', body: { memo } });
+      setMemoId(null); setMemoDraft('');
+      await members.reload();
+    }, memo ? '메모를 저장했어요.' : '메모를 지웠어요.');
+  };
   const delVals = {
-    memberCount: allMembers.length, mq, setMq: (e: any) => setMq(e.target.value),
-    delOpen: !!delT, delTarget: delT ?? { name: '' }, delTyped,
-    delItems: delT ? ([['전투력 동기화 기록', delT.syncs + '건'], ['포인트 ' + pt(delT.points) + 'P와 포인트 내역', ''], ['주간 포인트 적립 기록', ''], ['레이드 버스 신청 · 탑승 · 운행 기록', ''],
-      ['도술 현황 · 캐릭터 이미지', ''], ['닉네임 이력', ''], ['로그인 계정 연결', '계정도 함께 삭제']] as [string, string][]).map(([label, n]) => ({ label, n })) : [],
+    memberCount: allMembers.length, regCount, unregCount, mq, setMq: (e: any) => setMq(e.target.value),
+    mNone: members.data !== null && memberRows.length === 0,
+    mNoneText: mFilter === '미가입' && !q ? '미가입 캐릭터가 없어요. 전투력 동기화에서 명부에 없는 캐릭터가 나오면 여기에 자동으로 추가돼요.' : '조건에 맞는 문파원이 없어요.',
+    mFilters: ([['전체', allMembers.length], ['가입', regCount], ['미가입', unregCount]] as [string, number][]).map(([label, n]) => {
+      const on = mFilter === label;
+      return { label, n, on: on ? 'true' : 'false', pick: () => { setMFilter(label); setMemoId(null); }, bg: on ? '#F2B84B' : 'transparent', fg: on ? '#101218' : '#B9B3A5', weight: on ? 700 : 500 };
+    }),
+    memoOn: !!memoT, memoName: memoT?.name ?? '', memoDraft, memoLen: memoDraft.length,
+    memoInput: (e: any) => setMemoDraft(String(e.target.value).slice(0, 100)), memoCancel: () => setMemoId(null),
+    memoClear: () => saveMemo(''), memoSave: (e: any) => { e?.preventDefault?.(); saveMemo(memoDraft.trim()); },
+    delOpen: !!delT, delTarget: delT ?? { name: '' }, delTyped, delUnreg: !!delT?.unreg,
+    delTitle: delT ? `${delT.name} ${delT.unreg ? '미가입 캐릭터를' : '문파원을'} 삭제할까요?` : '', delWho: delT?.unreg ? '캐릭터' : '문파원',
+    delItems: delT ? (delT.unreg ? ([['전투력 동기화 기록', delT.syncs + '건'], ['포인트 ' + pt(delT.points) + 'P와 포인트 내역', ''], ['주간 포인트 적립 기록', ''], ['닉네임 이력', ''], ['운영진 메모', '']] as [string, string][]) : ([['전투력 동기화 기록', delT.syncs + '건'], ['포인트 ' + pt(delT.points) + 'P와 포인트 내역', ''], ['주간 포인트 적립 기록', ''], ['레이드 버스 신청 · 탑승 · 운행 기록', ''],
+      ['도술 현황 · 캐릭터 이미지', ''], ['닉네임 이력', ''], ['로그인 계정 연결', '계정도 함께 삭제']] as [string, string][])).map(([label, n]) => ({ label, n })) : [],
     delInput: (e: any) => setDelTyped(e.target.value), delCancel: () => { setDelId(null); setDelTyped(''); },
     delConfirm: (e: any) => {
       e?.preventDefault?.();
       if (!delOk || !delT) return;
       run(async () => {
         await api(`/api/admin/members/${delT.id}`, { method: 'DELETE', body: { confirm: delTyped.trim() } });
-        setDelId(null); setDelTyped(''); setDelDone(`${delT.name} 문파원의 기록을 모두 삭제했어요.`);
+        setDelId(null); setDelTyped(''); setDelDone(`${delT.name} ${delT.unreg ? '미가입 캐릭터의' : '문파원의'} 기록을 모두 삭제했어요.`);
         await Promise.all([members.reload(), matching.reload()]);
       });
     },
@@ -458,7 +495,7 @@ export default function AdminPage() {
     const on = wkView === label;
     return { label, sub, on: on ? 'true' : 'false', pick: () => { setWkView(label); setWkClipMsg(''); }, bg: on ? '#F2B84B' : 'transparent', fg: on ? '#101218' : '#B9B3A5', weight: on ? 700 : 500 };
   });
-  const wkPowerRows = byPower.map((m) => ({ place: m.place, name: m.name, rank: m.roleLabel, rankColor: roleColor(m), power: fmt(m.power), pt: Number(m.powerPoints),
+  const wkPowerRows = byPower.map((m) => ({ place: m.place, name: m.name, unreg: !!m.unreg, rank: m.roleLabel, rankColor: roleColor(m), power: fmt(m.power), pt: Number(m.powerPoints),
     ptColor: Number(m.powerPoints) ? '#F2B84B' : '#5A5E6B', sep: m.place > 1 && (m.place - 1) % 10 === 0 ? '#4A5062' : 'transparent', sepTop: 'none' }));
   const wkGuard = () => { if (locked) { toast('확정된 주는 바꿀 수 없습니다.', true); return false; } return true; };
   const wkCall = (path: string, opts: any) => api(`/api/admin/weekly/${wk.weekStart}/${path}`, opts).then((d) => weekly.setData(d)).catch((e) => { toast(errMsg(e), true); weekly.reload(); });
@@ -507,7 +544,7 @@ export default function AdminPage() {
     const rows = byPower.map((m) => {
       const x = m.contents?.[c.key] ?? { marks: [], attended: n, attempts: n, points: c.points };
       const full = x.attended === x.attempts; const zero = x.attended === 0;
-      return { name: m.name, rank: m.roleLabel, rankColor: roleColor(m), pt: pt(x.points), frac: `${x.attended}/${x.attempts}회`, ptColor: zero ? '#5A5E6B' : full ? '#F2B84B' : '#EDE6D6',
+      return { name: m.name, unreg: !!m.unreg, rank: m.roleLabel, rankColor: roleColor(m), pt: pt(x.points), frac: `${x.attended}/${x.attempts}회`, ptColor: zero ? '#5A5E6B' : full ? '#F2B84B' : '#EDE6D6',
         bg: zero ? '#14161C' : '#1A1D26', border: zero ? '#2A2E3A' : '#3A3F4D', fg: zero ? '#8F8A7E' : '#EDE6D6', full, zero, _pt: Number(x.points),
         marks: (x.marks as string[]).map((k, i) => { const [t, short, bg, border, fg, bs] = MARK[k] ?? MARK.wait;
           return { num: i + 1, short, bg, border, fg, borderStyle: bs, label: `${m.name} ${i + 1}회차 ${t}${k === 'wait' ? '' : ' · 눌러서 바꾸기'}`, disabled: k === 'wait' || locked, cursor: k === 'wait' || locked ? 'default' : 'pointer',
@@ -528,7 +565,7 @@ export default function AdminPage() {
   })() : { name: '', pLabel: '', rows: [], cards: [], attemptOpts: [], cardCols: 1, locked: true, resetAll: () => {} };
   pasteTo.current = tab === '전투력 동기화' ? (fs) => addFiles(fs) : tab === '주간 포인트 적립' ? wkPasteTo : null;
   const totals = [...byPower].sort((a, b) => Number(b.total) - Number(a.total) || a.place - b.place);
-  const wkTotalRows = totals.map((m, i) => ({ place: i + 1, name: m.name, rank: m.roleLabel, rankColor: roleColor(m), powerPt: Number(m.powerPoints), bus: pt(m.busPoints), total: pt(m.total),
+  const wkTotalRows = totals.map((m, i) => ({ place: i + 1, name: m.name, unreg: !!m.unreg, rank: m.roleLabel, rankColor: roleColor(m), powerPt: Number(m.powerPoints), bus: pt(m.busPoints), total: pt(m.total),
     cells: contents.map((c) => { const x = Number(m.contents?.[c.key]?.points ?? 0); return { v: pt(x), fg: !x ? '#5A5E6B' : x < Number(c.points) ? '#E8A25C' : '#B9B3A5' }; }),
     medalBg: i < 3 ? MEDAL[i][0] : 'transparent', medalFg: i < 3 ? MEDAL[i][1] : '#8F8A7E' }));
   const grand = round2(sum(totals.map((m) => Number(m.total))));
@@ -557,12 +594,13 @@ export default function AdminPage() {
 
   // ── 포인트 조정 ──
   const plogRows = (plog.data ?? []).map((l) => ({
-    date: md(l.at), who: l.who, delta: (l.amount > 0 ? '+' : '−') + pt(Math.abs(l.amount)), color: l.amount > 0 ? '#4FC1A6' : '#E2604E',
+    date: md(l.at), who: l.who, unreg: !!l.unreg, delta: (l.amount > 0 ? '+' : '−') + pt(Math.abs(l.amount)), color: l.amount > 0 ? '#4FC1A6' : '#E2604E',
     text: l.type === 'MANUAL' ? `${l.reason}${l.by ? ' · 처리 ' + l.by : ''}` : TX_TEXT[l.type] ? `${TX_TEXT[l.type]}${l.reason ? ' · ' + l.reason : ''}` : l.reason,
   }));
   const pointVals = {
     pf, setPf: (k: string, val: string) => setPfState({ ...pf, [k]: val }),
-    pointMembers: (members.data ?? []).map((m) => ({ id: String(m.id), label: `${m.name} (${pt(m.points)}P)` })),
+    pointMembers: (members.data ?? []).filter((m) => !m.unreg).map((m) => ({ id: String(m.id), label: `${m.name} (${pt(m.points)}P)` })),
+    pointUnreg: (members.data ?? []).filter((m) => m.unreg).map((m) => ({ id: String(m.id), label: `${m.name} · 미가입 (${pt(m.points)}P)` })),
     plog: plogRows, plogEmpty: plog.data !== null && plogRows.length === 0,
     applyPoint: () => {
       const amount = round2(Number(pf.amount));

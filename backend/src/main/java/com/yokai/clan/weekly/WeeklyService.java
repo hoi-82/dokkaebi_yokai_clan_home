@@ -109,22 +109,22 @@ public class WeeklyService {
         return weekStart;
     }
 
-    record Member(long id, String name, String role, long power, Map<String, Object> charImage) {}
+    record Member(long id, String name, String role, long power, Map<String, Object> charImage, boolean unreg) {}
 
     /** 그 주가 끝나기 전 마지막 기록 기준 전투력 (기록 없으면 신청 전투력) */
     List<Member> membersAt(Instant end) {
         return db.sql("""
-                SELECT a.id, COALESCE(c.nickname, a.nickname, a.discord_name) AS name, a.role, c.game_rank,
+                SELECT a.id, COALESCE(c.nickname, a.nickname, a.discord_name) AS name, a.role, c.game_rank, a.status,
                        COALESCE((SELECT p.power FROM power_record p WHERE p.character_id = a.character_id AND p.recorded_at < ?
                                  ORDER BY p.recorded_at DESC LIMIT 1), c.power, a.declared_power, 0) AS power,
                        a.char_image_id, a.char_nw, a.char_nh, a.char_s, a.char_x, a.char_y
                 FROM account a LEFT JOIN game_character c ON c.id = a.character_id
-                WHERE a.status = 'ACTIVE' AND (a.joined_at IS NULL OR a.joined_at < ?)
+                WHERE a.status IN ('ACTIVE', 'UNREG') AND (a.joined_at IS NULL OR a.joined_at < ?)
                 """).params(Fmt.ts(end), Fmt.ts(end)).query((rs, i) -> {
                     long fid = rs.getLong("char_image_id");
                     Map<String, Object> img = rs.wasNull() ? null : MemberService.charImage(fid, (Integer) rs.getObject("char_nw"),
                             (Integer) rs.getObject("char_nh"), (Double) rs.getObject("char_s"), (Double) rs.getObject("char_x"), (Double) rs.getObject("char_y"));
-                    return new Member(rs.getLong("id"), rs.getString("name"), Roles.publicRole(rs.getString("role"), rs.getString("game_rank")), rs.getLong("power"), img);
+                    return new Member(rs.getLong("id"), rs.getString("name"), Roles.publicRole(rs.getString("role"), rs.getString("game_rank")), rs.getLong("power"), img, "UNREG".equals(rs.getString("status")));
                 }).list().stream()
                 .sorted(Comparator.comparingLong(Member::power).reversed().thenComparingLong(Member::id)).toList();
     }
@@ -250,6 +250,7 @@ public class WeeklyService {
             Map<String, Object> m = new LinkedHashMap<>();
             m.put("accountId", mb.id());
             m.put("name", mb.name());
+            m.put("unreg", mb.unreg());
             m.put("role", mb.role());
             m.put("roleLabel", Roles.label(mb.role()));
             m.put("power", mb.power());

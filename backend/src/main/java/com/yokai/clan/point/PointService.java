@@ -42,7 +42,7 @@ public class PointService {
     }
 
     private static final String LOG_SELECT = """
-            SELECT t.id, t.amount, t.type, t.reason, t.created_at, t.account_id,
+            SELECT t.id, t.amount, t.type, t.reason, t.created_at, t.account_id, a.status AS who_status,
                    COALESCE(c.nickname, a.nickname, a.discord_name) AS who,
                    COALESCE(bc.nickname, b.nickname, b.discord_name) AS by_name
             FROM point_tx t
@@ -57,6 +57,7 @@ public class PointService {
         m.put("id", rs.getLong("id"));
         m.put("accountId", rs.getLong("account_id"));
         m.put("who", rs.getString("who"));
+        m.put("unreg", "UNREG".equals(rs.getString("who_status")));
         m.put("amount", rs.getBigDecimal("amount"));
         m.put("type", rs.getString("type"));
         m.put("reason", rs.getString("reason"));

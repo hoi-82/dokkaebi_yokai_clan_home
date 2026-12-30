@@ -24,6 +24,7 @@ import com.yokai.clan.common.AppProperties;
 import com.yokai.clan.common.Fmt;
 import com.yokai.clan.common.Roles;
 import com.yokai.clan.files.FileService;
+import com.yokai.clan.member.UnregAccounts;
 import com.yokai.clan.sync.OcrService;
 import com.yokai.clan.sync.SyncService;
 
@@ -35,8 +36,10 @@ public class AdminController {
     private final SyncService sync;
     private final AppProperties props;
     private final FileService files;
+    private final UnregAccounts unreg;
 
-    public AdminController(JdbcClient db, CurrentUser current, SyncService sync, AppProperties props, FileService files) {
+    public AdminController(JdbcClient db, CurrentUser current, SyncService sync, AppProperties props, FileService files, UnregAccounts unreg) {
+        this.unreg = unreg;
         this.files = files;
         this.db = db;
         this.current = current;
@@ -107,7 +110,7 @@ public class AdminController {
         var chars = db.sql("""
                 SELECT c.id, c.nickname, c.game_rank, c.power, c.first_seen_at, c.record_count, c.active
                 FROM game_character c
-                WHERE c.merged_into IS NULL AND NOT EXISTS (SELECT 1 FROM account a WHERE a.character_id = c.id)
+                WHERE c.merged_into IS NULL AND NOT EXISTS (SELECT 1 FROM account a WHERE a.character_id = c.id AND a.discord_id IS NOT NULL)
                 ORDER BY c.active DESC, c.power DESC
                 """).query((rs, i) -> {
                     Map<String, Object> m = new LinkedHashMap<>();
@@ -120,7 +123,7 @@ public class AdminController {
                     m.put("active", rs.getBoolean("active"));
                     return m;
                 }).list();
-        var linkedNames = db.sql("SELECT c.nickname FROM account a JOIN game_character c ON c.id = a.character_id").query(String.class).list();
+        var linkedNames = db.sql("SELECT c.nickname FROM account a JOIN game_character c ON c.id = a.character_id WHERE a.discord_id IS NOT NULL").query(String.class).list();
         var accounts = db.sql("""
                 SELECT a.id, a.discord_name, a.nickname, a.joined_at FROM account a
                 WHERE a.status = 'ACTIVE' AND a.character_id IS NULL ORDER BY a.joined_at DESC NULLS LAST
@@ -149,7 +152,7 @@ public class AdminController {
                 }).list();
         var targets = db.sql("""
                 SELECT c.id, c.nickname, c.active, a.id IS NOT NULL AS linked FROM game_character c
-                LEFT JOIN account a ON a.character_id = c.id
+                LEFT JOIN account a ON a.character_id = c.id AND a.discord_id IS NOT NULL
                 WHERE c.merged_into IS NULL ORDER BY c.nickname
                 """).query((rs, i) -> {
                     Map<String, Object> m = new LinkedHashMap<>();
@@ -168,13 +171,15 @@ public class AdminController {
     @Transactional
     public Map<String, Object> link(@RequestBody LinkRequest req) {
         current.requireAdmin();
-        if (db.sql("SELECT count(*) FROM account WHERE character_id = ?").param(req.characterId()).query(Long.class).single() > 0)
+        if (unreg.hasRealAccount(req.characterId()))
             throw ApiException.conflict("이미 다른 계정과 연결된 기록입니다.");
         var c = db.sql("SELECT nickname, game_rank FROM game_character WHERE id = ? AND merged_into IS NULL").param(req.characterId())
                 .query((rs, i) -> new String[]{rs.getString(1), rs.getString(2)}).optional()
                 .orElseThrow(() -> ApiException.notFound("기록을 찾을 수 없습니다."));
         String role = db.sql("SELECT role FROM account WHERE id = ? AND status = 'ACTIVE'").param(req.accountId()).query(String.class).optional()
                 .orElseThrow(() -> ApiException.notFound("계정을 찾을 수 없습니다."));
+        // 미가입일 때 쌓인 포인트 · 기록을 가입 계정으로 옮긴다
+        unreg.absorbInto(req.characterId(), req.accountId());
         db.sql("UPDATE account SET character_id = ?, nickname = ?, role = ? WHERE id = ?")
                 .params(req.characterId(), c[0], Roles.fromGameRank(c[1], role), req.accountId()).update();
         return Map.of("ok", true);
@@ -183,7 +188,10 @@ public class AdminController {
     @PostMapping("/api/admin/matching/unlink/{accountId}")
     public Map<String, Object> unlink(@PathVariable long accountId) {
         current.requireAdmin();
-        db.sql("UPDATE account SET character_id = NULL WHERE id = ?").param(accountId).update();
+        Long cid = db.sql("SELECT character_id FROM account WHERE id = ? AND discord_id IS NOT NULL").param(accountId).query(Long.class).optional().orElse(null);
+        db.sql("UPDATE account SET character_id = NULL WHERE id = ? AND discord_id IS NOT NULL").param(accountId).update();
+        // 연결을 끊은 캐릭터는 다시 미가입이 된다 (포인트는 가입 계정에 남는다)
+        if (cid != null) unreg.ensure(cid);
         return Map.of("ok", true);
     }
 
@@ -195,7 +203,7 @@ public class AdminController {
     public Map<String, Object> merge(@RequestBody MergeRequest req) {
         current.requireAdmin();
         if (req.fromId() == req.intoId()) throw ApiException.bad("같은 기록입니다.");
-        if (db.sql("SELECT count(*) FROM account WHERE character_id = ?").param(req.fromId()).query(Long.class).single() > 0)
+        if (unreg.hasRealAccount(req.fromId()))
             throw ApiException.bad("계정과 연결된 기록은 합칠 수 없습니다. 연결된 쪽으로 합쳐 주세요.");
         record G(String nickname, String gameRank, long power, OffsetDateTime lastSeen, boolean active) {}
         java.util.function.LongFunction<G> load = id -> db.sql(
@@ -207,6 +215,11 @@ public class AdminController {
         G into = load.apply(req.intoId());
         db.sql("UPDATE power_record SET character_id = ? WHERE character_id = ?").params(req.intoId(), req.fromId()).update();
         db.sql("UPDATE game_character SET merged_into = ?, active = FALSE WHERE id = ?").params(req.intoId(), req.fromId()).update();
+        // 합쳐지는 쪽의 미가입 계정(포인트 · 기록)은 남는 쪽 계정으로 옮긴다
+        unreg.ensure(req.intoId());
+        Long intoAcc = db.sql("SELECT id FROM account WHERE character_id = ? AND status <> 'LEFT' ORDER BY discord_id IS NULL, id LIMIT 1")
+                .param(req.intoId()).query(Long.class).optional().orElse(null);
+        if (intoAcc != null) unreg.absorbInto(req.fromId(), intoAcc);
         if (from.lastSeen().isAfter(into.lastSeen())) {
             // 합쳐지는 쪽이 더 최근 기록: 남는 기록이 최근 닉네임 · 전투력을 이어받는다
             if (!from.nickname().equals(into.nickname()))
@@ -233,11 +246,11 @@ public class AdminController {
     public List<Map<String, Object>> members() {
         current.requireAdmin();
         return db.sql("""
-                SELECT a.id, COALESCE(c.nickname, a.nickname, a.discord_name) AS name, a.discord_name, a.role, a.points,
-                       COALESCE(c.power, a.declared_power, 0) AS power, a.character_id, a.joined_at, c.game_rank,
+                SELECT a.id, COALESCE(c.nickname, a.nickname, a.discord_name) AS name, a.discord_name, a.role, a.points, a.status,
+                       COALESCE(c.power, a.declared_power, 0) AS power, a.character_id, a.joined_at, c.game_rank, c.first_seen_at, c.memo,
                        (SELECT count(*) FROM power_record p WHERE p.character_id = a.character_id) AS syncs
                 FROM account a LEFT JOIN game_character c ON c.id = a.character_id
-                WHERE a.status = 'ACTIVE' ORDER BY power DESC, a.id
+                WHERE a.status IN ('ACTIVE', 'UNREG') ORDER BY power DESC, a.id
                 """).query((rs, i) -> {
                     Map<String, Object> m = new LinkedHashMap<>();
                     m.put("id", rs.getLong("id"));
@@ -250,8 +263,43 @@ public class AdminController {
                     m.put("linked", rs.getObject("character_id") != null);
                     m.put("joinedAt", Fmt.instant(rs.getObject("joined_at", OffsetDateTime.class)));
                     m.put("syncs", rs.getLong("syncs"));
+                    boolean u = UnregAccounts.UNREG.equals(rs.getString("status"));
+                    m.put("unreg", u);
+                    m.put("gameRank", rs.getString("game_rank"));
+                    m.put("firstSeenAt", Fmt.instant(rs.getObject("first_seen_at", OffsetDateTime.class)));
+                    m.put("memo", u ? rs.getString("memo") : null);
                     return m;
                 }).list();
+    }
+
+    public record GameRankRequest(String gameRank) {}
+
+    /** 미가입 캐릭터의 게임 직위 (다음 전투력 동기화 캡처가 다시 덮어쓴다) */
+    @PutMapping("/api/admin/members/{id}/game-rank")
+    @Transactional
+    public Map<String, Object> gameRank(@PathVariable long id, @RequestBody GameRankRequest req) {
+        current.requireAdmin();
+        String rank = req == null ? null : req.gameRank();
+        if (!List.of("문주", "부문주", "문파원").contains(rank)) throw ApiException.bad("문주 · 부문주 · 문파원만 지정할 수 있습니다.");
+        Long cid = db.sql("SELECT character_id FROM account WHERE id = ? AND status = 'UNREG'").param(id).query(Long.class).optional()
+                .orElseThrow(() -> ApiException.notFound("미가입 캐릭터를 찾을 수 없습니다."));
+        db.sql("UPDATE game_character SET game_rank = ? WHERE id = ?").params(rank, cid).update();
+        db.sql("UPDATE account SET role = ? WHERE id = ?").params(Roles.fromGameRank(rank, Roles.MEMBER), id).update();
+        return Map.of("ok", true);
+    }
+
+    public record MemoRequest(String memo) {}
+
+    /** 미가입 캐릭터 메모 (운영진만 본다) */
+    @PutMapping("/api/admin/members/{id}/memo")
+    public Map<String, Object> memo(@PathVariable long id, @RequestBody MemoRequest req) {
+        current.requireAdmin();
+        String memo = req == null || req.memo() == null ? "" : req.memo().trim();
+        if (memo.length() > 100) throw ApiException.bad("메모는 100자까지 쓸 수 있어요.");
+        Long cid = db.sql("SELECT character_id FROM account WHERE id = ? AND status = 'UNREG'").param(id).query(Long.class).optional()
+                .orElseThrow(() -> ApiException.notFound("미가입 캐릭터를 찾을 수 없습니다."));
+        db.sql("UPDATE game_character SET memo = ? WHERE id = ?").params(memo.isEmpty() ? null : memo, cid).update();
+        return Map.of("ok", true, "memo", memo);
     }
 
     public record DeleteRequest(String confirm) {}
@@ -266,15 +314,16 @@ public class AdminController {
         Account me = current.requireAdmin();
         if (me.id() == id) throw ApiException.bad("자기 자신은 삭제할 수 없습니다.");
         var t = db.sql("""
-                SELECT a.discord_id, a.role, a.character_id, a.char_image_id, COALESCE(c.nickname, a.nickname, a.discord_name) AS name
+                SELECT a.discord_id, a.role, a.character_id, a.char_image_id, COALESCE(c.nickname, a.nickname, a.discord_name) AS name, a.status
                 FROM account a LEFT JOIN game_character c ON c.id = a.character_id WHERE a.id = ?
                 """).param(id).query((rs, i) -> new Object[]{rs.getString(1), rs.getString(2),
-                        rs.getObject(3) == null ? null : rs.getLong(3), rs.getObject(4) == null ? null : rs.getLong(4), rs.getString(5)})
+                        rs.getObject(3) == null ? null : rs.getLong(3), rs.getObject(4) == null ? null : rs.getLong(4), rs.getString(5), rs.getString(6)})
                 .optional().orElseThrow(() -> ApiException.notFound("문파원을 찾을 수 없습니다."));
         String role = (String) t[1];
         Long cid = (Long) t[2], img = (Long) t[3];
         String name = (String) t[4];
-        if (Roles.MASTER.equals(role)) throw ApiException.bad("문주는 다른 사람에게 문주를 넘긴 뒤에 삭제할 수 있어요.");
+        boolean isUnreg = t[0] == null;
+        if (!isUnreg && Roles.MASTER.equals(role)) throw ApiException.bad("문주는 다른 사람에게 문주를 넘긴 뒤에 삭제할 수 있어요.");
         if (Roles.SUPER.equals(role)) throw ApiException.forbidden("관리자는 화면에서 삭제할 수 없습니다.");
         if (req == null || req.confirm() == null || !req.confirm().trim().equals(name)) throw ApiException.bad("닉네임을 그대로 입력해 주세요.");
 
@@ -299,7 +348,7 @@ public class AdminController {
                 {"join_application", "decided_by"}}) {
             db.sql("UPDATE " + ref[0] + " SET " + ref[1] + " = NULL WHERE " + ref[1] + " = ?").param(id).update();
         }
-        db.sql("DELETE FROM spring_session WHERE principal_name = ?").param((String) t[0]).update();
+        if (!isUnreg) db.sql("DELETE FROM spring_session WHERE principal_name = ?").param((String) t[0]).update();
         db.sql("DELETE FROM account WHERE id = ?").param(id).update();
         if (cid != null) {
             db.sql("DELETE FROM power_record WHERE character_id = ?").param(cid).update();
