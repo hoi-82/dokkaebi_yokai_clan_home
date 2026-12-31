@@ -78,7 +78,7 @@ export default function MemberDetailView({ v }: { v: any }) {
           {' '}
           <h1 style={{ margin: "0", fontFamily: 'var(--font)', fontWeight: "900", fontSize: mobile ? "24px" : "44px", lineHeight: "1.2" }}>문파원 정보</h1>
           {' '}
-          <p style={{ margin: "0", maxWidth: "640px", color: "#B9B3A5", fontSize: mobile ? "13px" : undefined }}>전투력 추이와 도술 현황입니다. 본인은 계열 레벨과 가진 도술의 돌파 단계를 직접 입력하고 저장할 수 있습니다.</p>
+          <p style={{ margin: "0", maxWidth: "640px", color: "#B9B3A5", fontSize: mobile ? "13px" : undefined }}>전투력 추이와 도술 현황입니다. 본인은 {v.unified ? '도술 강화 레벨' : '계열 레벨'}과 가진 도술의 돌파 단계를 직접 입력하고 저장할 수 있습니다.</p>
         </div>
       </section>
       {' '}
@@ -308,6 +308,27 @@ export default function MemberDetailView({ v }: { v: any }) {
                 ) : null}
               </div>
               {' '}
+              {v.unified ? (
+                <div style={{ marginTop: mobile ? "12px" : "20px", display: "flex", flexWrap: "wrap", alignItems: "center", gap: "8px 16px", padding: mobile ? "12px 14px" : "16px 24px", background: "#1A1D26", border: "1px solid #2A2E3A", borderRadius: mobile ? "10px" : "8px" }}>
+                  <div style={{ flex: "1 1 200px", minWidth: "0" }}>
+                    <div style={{ display: "flex", alignItems: "baseline", gap: "8px" }}>
+                      <h3 style={{ margin: "0", fontSize: mobile ? "15px" : "16px" }}>도술 강화 레벨</h3>
+                      {!v.editing ? <span style={{ fontFamily: 'var(--font)', fontSize: mobile ? "22px" : "26px", fontWeight: "700", color: v.lvAllColor }}>{v.lvAllText}</span> : null}
+                    </div>
+                    <p style={{ margin: "2px 0 0", fontSize: mobile ? "12px" : "13px", color: "#8F8A7E" }}>모든 도술에 같은 강화 레벨이 적용돼요. 2027.01.06부터 12계열 강화가 하나로 합쳐졌어요.</p>
+                  </div>
+                  {v.editing ? (
+                    <div style={{ display: "flex", alignItems: "center", gap: "4px" }}>
+                      <button type="button" onClick={v.lvAllDec} aria-label="도술 강화 레벨 낮추기" style={{ width: mobile ? "44px" : "36px", height: mobile ? "44px" : "36px", borderRadius: "6px", border: "1px solid #4A5062", background: "transparent", color: "#EDE6D6", fontSize: "18px", cursor: "pointer" }}>−</button>
+                      <label style={{ display: "flex", alignItems: "center", gap: "2px", fontSize: "13px", color: "#8F8A7E" }}>
+                        Lv
+                        <input type="number" min="0" max="100" value={v.lvAll} onChange={v.lvAllSet} aria-label="도술 강화 레벨" style={{ width: "60px", height: mobile ? "44px" : "36px", boxSizing: "border-box", textAlign: "center", background: "#101218", border: "1px solid #4A5062", borderRadius: "6px", color: "#EDE6D6", fontWeight: "700" }} />
+                      </label>
+                      <button type="button" onClick={v.lvAllInc} aria-label="도술 강화 레벨 올리기" style={{ width: mobile ? "44px" : "36px", height: mobile ? "44px" : "36px", borderRadius: "6px", border: "1px solid #4A5062", background: "transparent", color: "#EDE6D6", fontSize: "18px", cursor: "pointer" }}>+</button>
+                    </div>
+                  ) : null}
+                </div>
+              ) : null}
               {mobile ? (
                 <div className="hs" role="group" aria-label="계열 묶음" style={{ margin: "12px -20px 0", padding: "0 20px", display: "flex", gap: "8px", overflowX: "auto" }}>
                   {groups.map((g) => {
@@ -374,7 +395,7 @@ export default function MemberDetailView({ v }: { v: any }) {
               {v.editing ? (
                 <>
                   <p style={{ margin: "8px 0 0", fontSize: "14px", color: "#B9B3A5" }}>
-                    가진 도술 아이콘을 눌러 체크하고, 체크한 도술의 돌파 단계(0~10)를 고르세요. 계열 레벨(0~100)은 각 계열 왼쪽에서 맞춥니다. 궁극기는 돌파가 없어서 고르지 않습니다. 같은 계열 일반 도술을 3개 이상 체크하면 자동으로 활성화됩니다.
+                    가진 도술 아이콘을 눌러 체크하고, 체크한 도술의 돌파 단계(0~10)를 고르세요. {v.unified ? '도술 강화 레벨(0~100)은 위에서 맞춥니다.' : '계열 레벨(0~100)은 각 계열 왼쪽에서 맞춥니다.'} 궁극기는 돌파가 없어서 고르지 않습니다. 같은 계열 일반 도술을 3개 이상 체크하면 자동으로 활성화됩니다.
                   </p>
                 </>
               ) : null}
@@ -395,7 +416,7 @@ export default function MemberDetailView({ v }: { v: any }) {
                           <span style={{ fontSize: "12px", color: "#8F8A7E" }}>{st.group}</span>
                           <span style={{ display: "block", fontSize: "12px", color: "#F2B84B", fontWeight: 700, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{st.tag}</span>
                         </span>
-                        <span style={{ flex: "none", fontSize: "13px", fontWeight: 700, color: st.lvColor }}>{st.levelText}<span style={{ color: "#8F8A7E", fontWeight: 500 }}>{" · "}{st.owned}/{st.total}</span></span>
+                        <span style={{ flex: "none", fontSize: "13px", fontWeight: 700, color: st.lvColor }}>{st.levelText}<span style={{ color: "#8F8A7E", fontWeight: 500 }}>{st.levelText ? " · " : "보유 "}{st.owned}/{st.total}</span></span>
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#8F8A7E" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flex: "none", transform: open ? "rotate(180deg)" : undefined }}><path d="M6 9l6 6 6-6" /></svg>
                       </button>
                       {open ? (
@@ -448,6 +469,7 @@ export default function MemberDetailView({ v }: { v: any }) {
                           </>
                         ) : null}
                         {' '}
+                        {st.ownView ? <div style={{ fontSize: "13px", color: "#B9B3A5" }}>{"보유 "}<strong style={{ color: st.lvColor }}>{st.owned}</strong>/{st.total}</div> : null}
                         {st.edit ? levelEdit(st) : null}
                         {ultBox(st)}
                       </div>

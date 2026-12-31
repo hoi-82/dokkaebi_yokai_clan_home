@@ -9,7 +9,7 @@ import { CLIP_BLOCKED, CLIP_EMPTY, pastedImages, readClipboardImages, shrinkChar
 import { api, errMsg } from '../lib/api';
 import { fmt, md, pt, RANK_COLOR, ymd } from '../lib/fmt';
 import { charInit, place, SAMPLE_CHAR, type CharImage } from '../lib/char';
-import { asset, BT_LEGEND, btTone, GROUPS, LV_MAX, useCatalog } from '../lib/skills';
+import { asset, BT_LEGEND, btTone, GROUPS, isUnified, LV_MAX, useCatalog } from '../lib/skills';
 
 const DAY = 86400000;
 
@@ -26,6 +26,7 @@ export default function MemberDetailPage() {
   const [editing, setEditing] = useState(false);
   const [bt, setBtMap] = useState<Record<string, number>>({});
   const [lv, setLvMap] = useState<Record<string, number>>({});
+  const [lvAll, setLvAll] = useState(0);
   const [focus, setFocus] = useState<string | null>(null);
   const [onlyOwned, setOnlyOwned] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -58,6 +59,7 @@ export default function MemberDetailPage() {
     if (d && !editing) {
       setBtMap(d.skills ?? {});
       setLvMap(d.styles ?? {});
+      setLvAll(d.skillLevel ?? 0);
     }
   }, [d, editing]);
   useEffect(() => () => { if (objUrl.current) URL.revokeObjectURL(objUrl.current); }, []);
@@ -105,6 +107,10 @@ export default function MemberDetailPage() {
   const STYLES = catalog.styles;
   const canEdit = isMe;
   const ed = canEdit && editing;
+  // 2027.01.06 10:00부터 12계열 강화가 하나로: 도술 강화 레벨 하나만 넣는다
+  const uni = isUnified(catalog);
+  const clampLv = (val: number) => Math.max(0, Math.min(LV_MAX, Number.isFinite(val) ? Math.round(val) : 0));
+  const hasAll = d.skillLevel !== null && d.skillLevel !== undefined;
   const setLv = (s: string, val: number) => setLvMap({ ...lv, [s]: Math.max(0, Math.min(LV_MAX, Number.isFinite(val) ? Math.round(val) : 0)) });
   const flip = (key: string) => { const next = { ...bt }; if (key in next) delete next[key]; else next[key] = 0; setBtMap(next); };
   const only = onlyOwned && !ed;
@@ -112,14 +118,14 @@ export default function MemberDetailPage() {
   const overview = GROUPS.map((label, gi) => ({
     label, line: gi ? '#2A2E3A' : 'transparent',
     items: STYLES.filter((s) => s.group === label).map((s) => {
-      const l = lv[s.name] || 0; const on = focus === s.name;
-      return { name: s.name, label: `${s.name} 계열만 보기, 레벨 ${l}`, on: on ? 'true' : 'false', pick: () => setFocus(on ? null : s.name),
+      const l = uni ? ownedIn(s.name) : lv[s.name] || 0; const on = focus === s.name;
+      return { name: s.name, label: uni ? `${s.name} 계열만 보기, 보유 ${l}개` : `${s.name} 계열만 보기, 레벨 ${l}`, on: on ? 'true' : 'false', pick: () => setFocus(on ? null : s.name),
         glyph: asset(on ? s.glyphDark : s.glyph), fill: on ? '#F2B84B' : l ? '#2B2617' : '#161922', border: on ? '#F2B84B' : l ? '#C9973A' : '#3A3E4A',
-        halo: on ? '#F2B84B' : 'transparent', glyphOpacity: on || l ? 1 : 0.45, lvText: l ? `Lv ${l} · ${ownedIn(s.name)}개` : '미입력', lvColor: l ? '#F2B84B' : '#8F8A7E' };
+        halo: on ? '#F2B84B' : 'transparent', glyphOpacity: on || l ? 1 : 0.45, lvText: uni ? (l ? `보유 ${l}개` : '없음') : l ? `Lv ${l} · ${ownedIn(s.name)}개` : '미입력', lvColor: l ? '#F2B84B' : '#8F8A7E' };
     }),
   }));
   const styles = STYLES.filter((s) => !focus || s.name === focus).map((s) => {
-    const l = lv[s.name] || 0;
+    const l = uni ? ownedIn(s.name) : lv[s.name] || 0;
     const tiles = s.skills.filter((k) => !only || k.key in bt).map((k) => {
       const on = k.key in bt; const b = on ? bt[k.key] : 0; const [bg, badgeFg] = btTone(b);
       return { name: k.name, icon: asset(k.icon), on: on ? 'true' : 'false', locked: !ed, cursor: ed ? 'pointer' : 'default', fg: on ? '#EDE6D6' : '#8F8A7E', weight: on ? 700 : 400,
@@ -130,7 +136,7 @@ export default function MemberDetailPage() {
     });
     const own = ownedIn(s.name), ultOn = own >= catalog.ultimateUnlock;
     return { name: s.name, group: s.group, tag: s.tagline, desc: s.desc, glyph: asset(s.glyph), fill: l ? '#2B2617' : '#161922', border: l ? '#C9973A' : '#3A3E4A',
-      owned: own, total: s.skills.length, level: l, levelText: l ? 'Lv ' + l : '—', lvColor: l ? '#F2B84B' : '#8F8A7E', view: !ed, edit: ed,
+      owned: own, total: s.skills.length, level: l, levelText: uni ? '' : l ? 'Lv ' + l : '—', lvColor: l ? '#F2B84B' : '#8F8A7E', view: !ed && !uni, edit: ed && !uni, ownView: uni && !ed,
       dec: () => setLv(s.name, l - 1), inc: () => setLv(s.name, l + 1), setLevel: (e: any) => setLv(s.name, parseInt(e.target.value, 10)), tiles, empty: tiles.length === 0,
       ultName: s.ultimate.name, ultIcon: asset(s.ultimate.icon), ultBorder: ultOn ? '#4FC1A6' : '#2A2E3A', ultOpacity: ultOn ? 1 : 0.35, ultFilter: ultOn ? 'none' : 'grayscale(1)',
       ultFg: ultOn ? '#EDE6D6' : '#8F8A7E', ultTip: `${s.name} 궁극기 ${s.ultimate.name} · ${ultOn ? `활성 (일반 도술 ${own}개 보유)` : '비활성 · 일반 도술 3개 이상 보유 시 활성'}` };
@@ -138,7 +144,7 @@ export default function MemberDetailPage() {
   const save = async () => {
     setSaving(true);
     try {
-      await api('/api/me/skills', { method: 'PUT', body: { styles: lv, skills: bt } });
+      await api('/api/me/skills', { method: 'PUT', body: uni ? { level: lvAll, skills: bt } : { styles: lv, skills: bt } });
       setEditing(false);
       toast('도술을 저장했습니다.');
       await reload();
@@ -217,11 +223,13 @@ export default function MemberDetailPage() {
     ranges, rangeText, noHistory, ariaLabel: '전투력 추이 꺾은선 그래프, ' + range, yTicks, gridPath, linePts,
     last: noHistory ? { left: '0%', top: '0%' } : pos(vals.length - 1), pts, hov: hov || (noHistory ? { left: '0%', top: '0%' } : pos(0)), hasHover: !!hov, leave: () => setHover(null),
     xLabels: xi.map((i) => ds[i]),
+    unified: uni, lvAll, lvAllText: hasAll ? 'Lv ' + d.skillLevel : '미입력', lvAllColor: hasAll ? '#F2B84B' : '#8F8A7E',
+    lvAllDec: () => setLvAll(clampLv(lvAll - 1)), lvAllInc: () => setLvAll(clampLv(lvAll + 1)), lvAllSet: (e: any) => setLvAll(clampLv(parseInt(e.target.value, 10))),
     styles, overview, legend: BT_LEGEND, ownedCount: Object.keys(bt).length, totalCount: STYLES.reduce((a, s) => a + s.skills.length, 0),
     showAll: () => setFocus(null), allBorder: focus ? '#4A5062' : '#F2B84B', allFg: focus ? '#EDE6D6' : '#F2B84B',
     onlyOwned, toggleOnly: () => setOnlyOwned(!onlyOwned), canEdit, editing: ed, editLabel: ed ? (saving ? '저장 중…' : '저장') : '내 도술 수정',
     editBtn: () => (ed ? save() : setEditing(true)),
-    cancel: () => { setEditing(false); setBtMap(d.skills ?? {}); setLvMap(d.styles ?? {}); },
+    cancel: () => { setEditing(false); setBtMap(d.skills ?? {}); setLvMap(d.styles ?? {}); setLvAll(d.skillLevel ?? 0); },
     savedAt: d.skillsSavedAt ? ymd(d.skillsSavedAt) : '저장 전',
     nicknames, firstSeen: d.firstSeenAt ? { date: ymd(d.firstSeenAt), name: firstName } : null,
     charSrc: d.charImage ? saved.src : null, charBig: place(saved, 132, 0), cropOpen,

@@ -3,7 +3,7 @@ import { api, cacheGet, cacheSet } from './api';
 
 export type Skill = { key: string; style: string; name: string; icon: string; ultimate: boolean };
 export type Style = { name: string; group: string; tagline: string; desc: string; glyph: string; glyphDark: string; skills: Skill[]; ultimate: Skill };
-export type Catalog = { styles: Style[]; ultimateUnlock: number };
+export type Catalog = { styles: Style[]; ultimateUnlock: number; unifyAt?: string };
 
 export const GROUPS = ['근거리', '원거리', '유틸리티', '제어'];
 export const asset = (p: string) => '/skills/' + p;
@@ -17,11 +17,22 @@ export function useCatalog(): Catalog | null {
     cache ??= api<Catalog>('/api/skills/catalog').then((d) => { cacheSet('/api/skills/catalog', d); return d; }).catch((e) => { cache = null; throw e; });
     cache.then(setC).catch(() => {});
   }, []);
+  // 열어 둔 화면도 전환 시각(2027.01.06 10:00)이 되면 새 화면으로 바뀌게 한 번 다시 그린다
+  const wait = c ? Date.parse(c.unifyAt ?? UNIFY_AT) - Date.now() : -1;
+  useEffect(() => {
+    if (!c || wait <= 0 || wait > 86400000) return;
+    const t = setTimeout(() => setC({ ...c }), wait + 500);
+    return () => clearTimeout(t);
+  }, [c, wait > 0]);
   return c;
 }
 
 /** 계열 레벨 최대 */
 export const LV_MAX = 100;
+
+/** 2027.01.06 10:00(한국 시간)부터 12계열 도술 강화가 하나로 합쳐진다. 서버가 알려 준 시각이 있으면 그것을 쓴다 */
+export const UNIFY_AT = '2027-01-06T10:00:00+09:00';
+export const isUnified = (c?: Catalog | null) => Date.now() >= Date.parse(c?.unifyAt ?? UNIFY_AT);
 
 /** 계열 레벨 색 (0 / 1~30 / 31~60 / 61~90 / 91~100) */
 export const levelTone = (lv: number | null): [string, string] =>

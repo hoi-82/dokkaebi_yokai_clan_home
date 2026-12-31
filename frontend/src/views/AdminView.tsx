@@ -362,7 +362,7 @@ export default function AdminView({ v }: { v: any }) {
                 {v.viewLevel ? (
                   <>
                     <div style={{ display: "flex", flexWrap: "wrap", gap: "16px 24px", alignItems: "flex-end", justifyContent: "space-between", marginBottom: "16px" }}>
-                      <p style={{ margin: "0", color: "#B9B3A5", maxWidth: "620px" }}>문파원별 12계열 레벨(0~100)입니다. 궁극기는 돌파가 없어 도술 현황에서 뺐습니다.</p>
+                      <p style={{ margin: "0", color: "#B9B3A5", maxWidth: "620px" }}>{v.unified ? '문파원별 도술 강화 레벨(0~100)입니다. 2027.01.06부터 12계열 강화가 하나로 합쳐졌어요.' : '문파원별 12계열 레벨(0~100)입니다. 궁극기는 돌파가 없어 도술 현황에서 뺐습니다.'}</p>
                       {' '}
                       <div style={{ display: "flex", flexWrap: "wrap", gap: "16px", alignItems: "flex-end" }}>
                         <label style={{ display: "flex", flexDirection: "column", gap: "4px", fontSize: "13px", color: "#8F8A7E" }}>
@@ -377,7 +377,7 @@ export default function AdminView({ v }: { v: any }) {
                         </label>
                         {' '}
                         <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "10px", fontSize: "13px", color: "#B9B3A5", minHeight: "40px" }}>
-                          <span>계열 레벨</span>
+                          <span>{v.unified ? '강화 레벨' : '계열 레벨'}</span>
                           {' '}
                           {(v.legend as any[]).map((l: any, i_l: number) => (
                             <Fragment key={i_l}>
@@ -391,6 +391,43 @@ export default function AdminView({ v }: { v: any }) {
                       </div>
                     </div>
                     {' '}
+                    {v.unified ? (
+                    <div style={{ overflowX: "auto" }}>
+                      <table className="st">
+                        <thead>
+                          <tr>
+                            <th scope="col">문파원</th>
+                            <th scope="col" style={{ width: "160px", textAlign: "center" }}>도술 강화 레벨</th>
+                            <th scope="col" style={{ width: "120px", textAlign: "center" }}>보유 도술</th>
+                            <th scope="col" style={{ width: "100px", textAlign: "right" }}>입력일</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {(v.levelRows as any[]).map((m: any, i_m: number) => (
+                            <tr key={i_m}>
+                              <th scope="row" style={{ fontWeight: "700" }}>
+                                <Link to={m.href}>{m.name}</Link>
+                                <div style={{ fontSize: "12px", color: "#8F8A7E", fontWeight: "400" }}>{m.power}</div>
+                              </th>
+                              <td style={{ textAlign: "center" }}>
+                                <span title={m.uni.tip} style={{ display: "inline-block", minWidth: "64px", padding: "4px 0", borderRadius: "4px", fontWeight: "700", fontSize: "14px", background: m.uni.bg, color: m.uni.fg }}>{m.uni.text}</span>
+                              </td>
+                              <td style={{ textAlign: "center", color: "#B9B3A5" }}>{m.uni.owned}</td>
+                              <td style={{ textAlign: "right", fontSize: "13px", color: m.dateColor }}>{m.date}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                        <tfoot>
+                          <tr>
+                            <th scope="row" style={{ fontSize: "13px", color: "#B9B3A5", fontWeight: "500" }}>평균 Lv · Lv 40 이상</th>
+                            <td style={{ textAlign: "center", fontWeight: "700" }}>{v.uniAvg}{" · "}{v.uniHigh}</td>
+                            <td></td>
+                            <td style={{ textAlign: "right", fontSize: "13px", color: "#8F8A7E" }}>{"미입력 "}{v.noInput}명</td>
+                          </tr>
+                        </tfoot>
+                      </table>
+                    </div>
+                    ) : (
                     <div style={{ overflowX: "auto" }}>
                       <table className="st">
                         <thead>
@@ -459,6 +496,7 @@ export default function AdminView({ v }: { v: any }) {
                         </tfoot>
                       </table>
                     </div>
+                    )}
                     {' '}
                     <p style={{ margin: "12px 0 0", fontSize: "13px", color: "#8F8A7E" }}>
                       평균은 레벨을 올린 문파원만 셉니다. 30일 넘게 갱신하지 않은 입력일은 붉게 표시합니다.
@@ -495,6 +533,7 @@ export default function AdminView({ v }: { v: any }) {
                                 ))}
                               </select>
                               {' '}
+                              {c.hasStyle ? (
                               <select onChange={c.setStyle} aria-label="도술 타입" style={{ height: "40px", boxSizing: "border-box", padding: "0 10px", background: "#101218", border: "1px solid #4A5062", borderRadius: "6px", color: "#EDE6D6", fontSize: "14px" }} value={(c.styleOpts as any[]).find((o: any) => o.selected)?.value ?? ""}>
                                 {(c.styleOpts as any[]).map((o: any, i_o: number) => (
                                   <Fragment key={i_o}>
@@ -502,6 +541,7 @@ export default function AdminView({ v }: { v: any }) {
                                   </Fragment>
                                 ))}
                               </select>
+                              ) : null}
                               {' '}
                               {c.isSkill ? (
                                 <>
@@ -726,7 +766,7 @@ export default function AdminView({ v }: { v: any }) {
                         </div>
                         {' '}
                         <div>
-                          평균 계열 Lv
+                          평균 {v.lvColLabel}
                           <div style={{ fontFamily: 'var(--font)', fontSize: "24px", fontWeight: "700", color: "#EDE6D6" }}>{v.typeAvgLv}</div>
                         </div>
                         {' '}
@@ -770,7 +810,7 @@ export default function AdminView({ v }: { v: any }) {
                         <thead>
                           <tr>
                             <th scope="col" style={{ minWidth: "110px" }}>문파원</th>
-                            <th scope="col" style={{ textAlign: "center", minWidth: "56px" }}>계열 Lv</th>
+                            <th scope="col" style={{ textAlign: "center", minWidth: "56px" }}>{v.lvColLabel}</th>
                             {(v.typeCols as any[]).map((h: any, i_h: number) => (
                               <Fragment key={i_h}>
                                 <th scope="col" style={{ textAlign: "center", minWidth: "62px", verticalAlign: "bottom" }}>

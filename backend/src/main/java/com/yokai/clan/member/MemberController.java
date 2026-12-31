@@ -65,6 +65,7 @@ public class MemberController {
         out.put("firstSeenAt", cid == null ? null : db.sql("SELECT first_seen_at FROM game_character WHERE id = ?").param(cid)
                 .query((rs, i) -> rs.getObject(1, java.time.OffsetDateTime.class).toInstant()).optional().orElse(null));
         out.put("styles", members.styleLevels(id));
+        out.put("skillLevel", members.skillLevel(id));
         out.put("skills", members.skills(id));
         out.put("skillsSavedAt", members.skillsSavedAt(id));
         out.put("isMe", me.id() == id);
@@ -104,14 +105,20 @@ public class MemberController {
         return Map.of("nickname", nick, "previous", old);
     }
 
-    public record SkillsRequest(@NotNull Map<String, Integer> styles, @NotNull Map<String, Integer> skills) {}
+    public record SkillsRequest(Map<String, Integer> styles, Integer level, @NotNull Map<String, Integer> skills) {}
 
-    /** 내 도술 저장: 계열 레벨(0~100), 보유 도술과 돌파(0~10) */
+    /** 내 도술 저장: 보유 도술과 돌파(0~10), 강화 레벨(0~100). 2027.01.06 10:00 전에는 계열별 레벨, 그 뒤에는 하나로 합친 도술 강화 레벨 */
     @PutMapping("/api/me/skills")
     @Transactional
     public Map<String, Object> saveSkills(@Valid @RequestBody SkillsRequest req) {
         Account me = current.requireActive();
-        for (var e : req.styles().entrySet()) {
+        boolean unified = members.ensureUnified();
+        // 10시 전에 열어 둔 화면이 계열별 레벨을 보내면 가장 높은 값을 강화 레벨로 받는다
+        Integer level = req.level() != null ? req.level()
+                : req.styles() != null ? req.styles().values().stream().filter(java.util.Objects::nonNull).max(Integer::compare).orElse(0) : null;
+        if (unified && (level == null || level < 0 || level > 100)) throw ApiException.bad("도술 강화 레벨은 0~100입니다.");
+        boolean keepStyles = !unified && req.styles() == null;  // 전환 전인데 강화 레벨만 왔다면 계열 레벨은 그대로 둔다
+        for (var e : unified || keepStyles ? java.util.Set.<Map.Entry<String, Integer>>of() : req.styles().entrySet()) {
             if (!catalog.isStyle(e.getKey())) throw ApiException.bad("없는 계열: " + e.getKey());
             if (e.getValue() == null || e.getValue() < 0 || e.getValue() > 100) throw ApiException.bad("계열 레벨은 0~100입니다.");
         }
@@ -119,11 +126,15 @@ public class MemberController {
             if (!catalog.isRegularSkill(e.getKey())) throw ApiException.bad("없는 도술: " + e.getKey());
             if (e.getValue() == null || e.getValue() < 0 || e.getValue() > 10) throw ApiException.bad("돌파는 0~10입니다.");
         }
-        db.sql("DELETE FROM member_style WHERE account_id = ?").param(me.id()).update();
+        if (unified) {
+            db.sql("UPDATE account SET skill_level = ? WHERE id = ?").params(level, me.id()).update();
+        } else if (!keepStyles) {
+            db.sql("DELETE FROM member_style WHERE account_id = ?").param(me.id()).update();
+            req.styles().forEach((k, v) -> {
+                if (v > 0) db.sql("INSERT INTO member_style (account_id, style, level) VALUES (?, ?, ?)").params(me.id(), k, v).update();
+            });
+        }
         db.sql("DELETE FROM member_skill WHERE account_id = ?").param(me.id()).update();
-        req.styles().forEach((k, v) -> {
-            if (v > 0) db.sql("INSERT INTO member_style (account_id, style, level) VALUES (?, ?, ?)").params(me.id(), k, v).update();
-        });
         req.skills().forEach((k, v) ->
                 db.sql("INSERT INTO member_skill (account_id, skill_key, breakthrough) VALUES (?, ?, ?)").params(me.id(), k, v).update());
         db.sql("UPDATE account SET skills_saved_at = now() WHERE id = ?").param(me.id()).update();

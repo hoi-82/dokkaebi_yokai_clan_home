@@ -6,7 +6,7 @@ import { useApi } from '../lib/useApi';
 import { api, errMsg } from '../lib/api';
 import { CLIP_BLOCKED, CLIP_EMPTY, pastedImages, readClipboardImages, shrinkSync } from '../lib/image';
 import { fmt, md, mdDowHm, pt, RANK_COLOR, ymd, hm } from '../lib/fmt';
-import { asset, BT_LEGEND, btTone, GROUPS, levelTone, LV_LEGEND, LV_MAX, useCatalog, type Style } from '../lib/skills';
+import { asset, BT_LEGEND, btTone, GROUPS, isUnified, levelTone, LV_LEGEND, LV_MAX, useCatalog, type Style } from '../lib/skills';
 import { PageMessage, Shell, toast } from '../components/ui';
 import CostNotice from '../components/CostNotice';
 
@@ -22,10 +22,12 @@ const DAY = 86400000;
 const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
 const round2 = (x: number) => Math.round((x + Number.EPSILON) * 100) / 100;
 // 도술 필터
-const F_KINDS = ['도술 돌파', '타입 보유 개수', '타입 레벨'];
+const F_KINDS_OLD = ['도술 돌파', '타입 보유 개수', '타입 레벨'];
+// 2027.01.06 10:00부터 12계열 강화가 하나로 합쳐져 '타입 레벨' 대신 '도술 강화 레벨' (저장된 '타입 레벨' 조건도 이것으로 본다)
+const F_KINDS_UNI = ['도술 돌파', '타입 보유 개수', '도술 강화 레벨'];
 type Cond = { id: number; kind: string; style: string; skill: string; n: number };
 const condHead = (c: { kind: string; style: string; skill: string; n: number }) =>
-  c.kind === '도술 돌파' ? `${c.skill} ${c.n}돌파↑` : c.kind === '타입 보유 개수' ? `${c.style} ${c.n}개↑` : `${c.style} Lv${c.n}↑`;
+  c.kind === '도술 돌파' ? `${c.skill} ${c.n}돌파↑` : c.kind === '타입 보유 개수' ? `${c.style} ${c.n}개↑` : c.kind === '도술 강화 레벨' ? `강화 Lv${c.n}↑` : `${c.style} Lv${c.n}↑`;
 const condSig = (mode: string, conds: { kind: string; style: string; skill: string; n: number }[]) =>
   mode + '|' + conds.map((c) => `${c.kind}:${c.style}:${c.kind === '도술 돌파' ? c.skill : ''}:${c.n}`).join(',');
 // 주간 콘텐츠 회차 표시
@@ -124,7 +126,9 @@ export default function AdminPage() {
   const skillVals = useMemo(() => {
     if (!catalog || !skills.data) return null;
     const STYLES: Style[] = catalog.styles;
-    const SK = skills.data.map((r: any) => ({ id: r.id, name: r.name, p: r.power, date: r.savedAt, lv: r.savedAt ? (r.styles as Record<string, number>) : null, bt: r.skills as Record<string, number> }));
+    const uni = isUnified(catalog);
+    const F_KINDS = uni ? F_KINDS_UNI : F_KINDS_OLD;
+    const SK = skills.data.map((r: any) => ({ id: r.id, name: r.name, p: r.power, date: r.savedAt, lv: r.savedAt ? (r.styles as Record<string, number>) : null, bt: r.skills as Record<string, number>, level: (r.level ?? 0) as number }));
     const inputs = SK.filter((r) => r.lv);
     const lvOf = (r: any, n: string) => (r.lv ? r.lv[n] || 0 : null);
     const ownedIn = (r: any, s: Style) => s.skills.filter((k) => k.key in r.bt).length;
@@ -132,7 +136,9 @@ export default function AdminPage() {
     const sep = (n: string) => (firstOf.includes(n) ? '1px solid #2A2E3A' : '0');
     const ls = levelSort;
     const isStyle = (n: string) => STYLES.some((s) => s.name === n);
-    const levelSorted = [...SK].sort((a, b) => (ls === '이름순' ? a.name.localeCompare(b.name, 'ko') : isStyle(ls) ? (lvOf(b, ls) ?? -1) - (lvOf(a, ls) ?? -1) : b.p - a.p));
+    const ownedAll = (r: any) => Object.keys(r.bt).length;
+    const levelSorted = [...SK].sort((a, b) => (ls === '이름순' ? a.name.localeCompare(b.name, 'ko')
+      : uni && ls === '강화 레벨순' ? (b.lv ? b.level : -1) - (a.lv ? a.level : -1) : !uni && isStyle(ls) ? (lvOf(b, ls) ?? -1) - (lvOf(a, ls) ?? -1) : b.p - a.p));
     const old = (iso: string | null) => !!iso && Date.now() - new Date(iso).getTime() > 30 * DAY;
     const levelRows = levelSorted.map((r) => ({
       name: r.name, href: `/members/${r.id}`, power: fmt(r.p), date: r.lv ? md(r.date) : '미입력', dateColor: old(r.date) ? '#E2604E' : '#8F8A7E',
@@ -141,12 +147,18 @@ export default function AdminPage() {
         return { bg, fg, sep: sep(s.name), colBg: s.name === ls ? '#161922' : 'transparent', text: v === null ? '·' : v === 0 ? '–' : v,
           tip: r.name + ' · ' + s.name + ' · ' + (v === null ? '미입력' : 'Lv ' + v + ' · 보유 ' + k + '개') };
       }),
+      uni: (() => { const v = r.lv ? r.level : null; const [bg, fg] = levelTone(v);
+        return { bg, fg, text: v === null ? '·' : v === 0 ? '–' : v, owned: r.lv ? ownedAll(r) + '개' : '–', tip: r.name + ' · 도술 강화 ' + (v === null ? '미입력' : 'Lv ' + v) }; })(),
     }));
+    const uniLvs = inputs.map((r) => r.level).filter((v) => v > 0);
+    const uniAvg = uniLvs.length ? Math.round(sum(uniLvs) / uniLvs.length) : '–';
+    const uniHigh = inputs.filter((r) => r.level >= 40).length + '명';
     const styleAvg = STYLES.map((s) => { const xs = inputs.map((r) => r.lv![s.name] || 0).filter((v) => v > 0); return xs.length ? Math.round(sum(xs) / xs.length) : '–'; });
     const styleHigh = STYLES.map((s) => inputs.filter((r) => (r.lv![s.name] || 0) >= 40).length + '명');
     const groupCols = GROUPS.map((g) => ({ label: g, span: String(STYLES.filter((s) => s.group === g).length) }));
     const styleCols = STYLES.map((s) => ({ name: s.name, glyph: asset(s.glyph), sep: sep(s.name), fg: s.name === ls ? '#F2B84B' : '#8F8A7E', weight: s.name === ls ? 700 : 500 }));
-    const levelSortOpts = ['전투력순', '이름순', ...STYLES.map((s) => s.name)].map((v) => ({ value: v, label: isStyle(v) ? v + ' 레벨 높은 순' : v, selected: v === ls }));
+    const levelSortOpts = (uni ? ['전투력순', '이름순', '강화 레벨순'] : ['전투력순', '이름순', ...STYLES.map((s) => s.name)])
+      .map((v) => ({ value: v, label: !uni && isStyle(v) ? v + ' 레벨 높은 순' : v === '강화 레벨순' ? '강화 레벨 높은 순' : v, selected: v === ls }));
     const skillViews = ['전체 강화 리스트', '도술 타입별 돌파 리스트', '도술 필터'].map((label) => {
       const on = label === skillView;
       return { label, on: on ? 'true' : 'false', pick: () => setSkillView(label), bg: on ? '#2A2E3A' : 'transparent', fg: on ? '#F2B84B' : '#B9B3A5', weight: on ? 700 : 500 };
@@ -162,10 +174,11 @@ export default function AdminPage() {
     }));
     const owners = inputs.filter((r) => ownedIn(r, type) > 0);
     const ts = typeSort;
-    const typeSorted = [...owners].sort((a, b) => (ts === '보유 수순' ? ownedIn(b, type) - ownedIn(a, type) : ts === '전투력순' ? b.p - a.p : (b.lv![tn] || 0) - (a.lv![tn] || 0)));
+    const lvIn = (r: any) => (uni ? r.level : r.lv![tn] || 0);
+    const typeSorted = [...owners].sort((a, b) => (ts === '보유 수순' ? ownedIn(b, type) - ownedIn(a, type) : ts === '전투력순' ? b.p - a.p : lvIn(b) - lvIn(a)));
     const typeCols = type.skills.map((k) => ({ name: k.name, icon: asset(k.icon) }));
     const typeRows = typeSorted.map((r) => ({
-      name: r.name, power: fmt(r.p), lv: r.lv![tn] || '–', owned: ownedIn(r, type) + '/' + type.skills.length,
+      name: r.name, power: fmt(r.p), lv: lvIn(r) || '–', owned: ownedIn(r, type) + '/' + type.skills.length,
       cells: type.skills.map((k) => {
         const has = k.key in r.bt; const v = has ? r.bt[k.key] : 0; const [bg, fg] = has ? btTone(v) : ['transparent', '#5A5E6B'];
         return { bg, fg, text: has ? v : '·', tip: r.name + ' · ' + k.name + ' · ' + (has ? '돌파 ' + v : '미보유') };
@@ -174,15 +187,18 @@ export default function AdminPage() {
     const typeOwnCount = type.skills.map((k) => owners.filter((r) => k.key in r.bt).length + '명');
     const typeBtAvg = type.skills.map((k) => { const xs = owners.filter((r) => k.key in r.bt).map((r) => r.bt[k.key]); return xs.length ? (sum(xs) / xs.length).toFixed(1) : '–'; });
     const allBt = owners.flatMap((r) => type.skills.filter((k) => k.key in r.bt).map((k) => r.bt[k.key]));
-    const lvs = owners.map((r) => r.lv![tn] || 0).filter((v) => v > 0);
+    const lvs = owners.map(lvIn).filter((v) => v > 0);
     const hiddenN = inputs.length - owners.length;
     // ── 도술 필터 ──
     const styleOf = (n: string) => STYLES.find((x) => x.name === n) ?? STYLES[0];
-    const fix = (c: Cond): Cond => { const st = styleOf(c.style); return { ...c, style: st.name, skill: st.skills.some((k) => k.name === c.skill) ? c.skill : st.skills[0]?.name ?? '' }; };
+    const fix = (c: Cond): Cond => { const st = styleOf(c.style);
+      const kind = uni && c.kind === '타입 레벨' ? '도술 강화 레벨' : !uni && c.kind === '도술 강화 레벨' ? '타입 레벨' : c.kind;
+      return { ...c, kind, style: st.name, skill: st.skills.some((k) => k.name === c.skill) ? c.skill : st.skills[0]?.name ?? '' }; };
     const condVal = (r: any, c: Cond): number | null => {
       const st = styleOf(c.style);
       if (c.kind === '도술 돌파') { const k = st.skills.find((x) => x.name === c.skill); return k && k.key in r.bt ? r.bt[k.key] : null; }
       if (c.kind === '타입 보유 개수') return ownedIn(r, st);
+      if (c.kind === '도술 강화 레벨') return r.level;
       return r.lv[st.name] || 0;
     };
     const condOk = (r: any, c: Cond) => { const x = condVal(r, c); return x !== null && x >= c.n; };
@@ -190,8 +206,8 @@ export default function AdminPage() {
     const condsN = fConds.map(fix);
     const fConds2 = condsN.map((c, i) => {
       const st = styleOf(c.style);
-      const meta: [string, string, number, number, string] = c.kind === '도술 돌파' ? ['돌파', '이상', 0, 10, '돌파 단계'] : c.kind === '타입 보유 개수' ? ['보유', '개 이상', 1, st.skills.length, '보유 개수'] : ['Lv', '이상', 1, LV_MAX, '타입 레벨'];
-      return { join: i === 0 ? '조건 1' : fMode === '모두' ? '그리고' : '또는', isSkill: c.kind === '도술 돌파', pre: meta[0], post: meta[1], min: meta[2], max: meta[3], nLabel: meta[4], n: c.n,
+      const meta: [string, string, number, number, string] = c.kind === '도술 돌파' ? ['돌파', '이상', 0, 10, '돌파 단계'] : c.kind === '타입 보유 개수' ? ['보유', '개 이상', 1, st.skills.length, '보유 개수'] : ['Lv', '이상', 1, LV_MAX, c.kind];
+      return { join: i === 0 ? '조건 1' : fMode === '모두' ? '그리고' : '또는', isSkill: c.kind === '도술 돌파', hasStyle: c.kind !== '도술 강화 레벨', pre: meta[0], post: meta[1], min: meta[2], max: meta[3], nLabel: meta[4], n: c.n,
         kindOpts: F_KINDS.map((value) => ({ value, selected: value === c.kind })), styleOpts: STYLES.map((x) => ({ value: x.name, selected: x.name === c.style })),
         skillOpts: st.skills.map((k) => ({ value: k.name, selected: k.name === c.skill })), hit: inputs.filter((r) => condOk(r, c)).length,
         setKind: (e: ChangeEvent<HTMLSelectElement>) => setCond(c.id, { kind: e.target.value, n: e.target.value === '도술 돌파' ? 4 : e.target.value === '타입 보유 개수' ? 3 : 40 }),
@@ -209,7 +225,7 @@ export default function AdminPage() {
           return { text: x === null ? '미보유' : c.kind === '도술 돌파' ? x + '돌파' : c.kind === '타입 보유 개수' ? x + '개' : 'Lv ' + x, bg: hit ? '#23402F' : '#22252F', fg: hit ? '#7FE0B8' : '#8F8A7E' }; }) };
     });
     const mk = (kind: string, style: string, n: number, skill = ''): Cond => ({ id: fNext.current++, kind, style, n, skill });
-    const savedList: any[] = (filters.data ?? []).map((f: any) => ({ id: f.id, name: f.name, mode: f.mode === 'ANY' ? '하나라도' : '모두', conds: (f.conds ?? []) as Cond[] }));
+    const savedList: any[] = (filters.data ?? []).map((f: any) => ({ id: f.id, name: f.name, mode: f.mode === 'ANY' ? '하나라도' : '모두', conds: ((f.conds ?? []) as Cond[]).map(fix) }));
     const curSig = condSig(fMode, condsN);
     const sName = fSaveName.trim();
     const dup = savedList.find((x) => x.name === sName);
@@ -251,12 +267,13 @@ export default function AdminPage() {
     };
     return {
       ...filterVals,
+      unified: uni, uniAvg, uniHigh, lvColLabel: uni ? '강화 Lv' : '계열 Lv',
       legend: LV_LEGEND, btLegend: BT_LEGEND, skillViews, viewLevel: skillView === '전체 강화 리스트', viewBreak: skillView === '도술 타입별 돌파 리스트',
       groupCols, styleCols, levelRows, styleAvg, styleHigh, levelSortOpts, sortLevel: (e: ChangeEvent<HTMLSelectElement>) => setLevelSort(e.target.value),
       typePicker, type: { n: type.name, tag: type.tagline, desc: type.desc, gd: asset(type.glyphDark) }, typeCols, typeRows, typeOwnCount, typeBtAvg,
       typeAvgBt: allBt.length ? (sum(allBt) / allBt.length).toFixed(1) : '–', typeAvgLv: lvs.length ? Math.round(sum(lvs) / lvs.length) : '–',
       typeOwners: owners.length, typeHidden: hiddenN ? ' (이 계열 도술이 없는 ' + hiddenN + '명 숨김)' : '',
-      typeSortOpts: ['계열 Lv순', '보유 수순', '전투력순'].map((v) => ({ value: v, label: v, selected: v === ts })),
+      typeSortOpts: ['계열 Lv순', '보유 수순', '전투력순'].map((v) => ({ value: v, label: uni && v === '계열 Lv순' ? '강화 Lv순' : v, selected: v === ts })),
       sortType: (e: ChangeEvent<HTMLSelectElement>) => setTypeSort(e.target.value), noInput: SK.filter((r) => !r.lv).length,
     };
   // eslint-disable-next-line react-hooks/exhaustive-deps

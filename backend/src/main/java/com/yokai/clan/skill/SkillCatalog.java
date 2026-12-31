@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Component;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -30,8 +31,11 @@ public class SkillCatalog {
     private final JsonNode raw;
     private final List<Style> styles = new ArrayList<>();
     private final Set<String> regularKeys = new HashSet<>();
+    /** 이 시각부터 12계열 도술 강화가 하나(도술 강화 레벨)로 합쳐진다 */
+    private final java.time.Instant unifyAt;
 
-    public SkillCatalog(ObjectMapper om) throws IOException {
+    public SkillCatalog(ObjectMapper om, @Value("${SKILL_UNIFY_AT:2027-01-06T10:00:00+09:00}") String unifyAt) throws IOException {
+        this.unifyAt = java.time.OffsetDateTime.parse(unifyAt).toInstant();
         try (InputStream in = new ClassPathResource("skills/skills.json").getInputStream()) {
             raw = om.readTree(in);
         }
@@ -50,6 +54,11 @@ public class SkillCatalog {
 
     public List<Style> styles() { return styles; }
 
+    public java.time.Instant unifyAt() { return unifyAt; }
+
+    /** 도술 강화가 하나로 합쳐졌는지 */
+    public boolean unified() { return !java.time.Instant.now().isBefore(unifyAt); }
+
     public boolean isStyle(String name) { return styles.stream().anyMatch(s -> s.name().equals(name)); }
 
     /** 궁극기는 저장하지 않는다(계산). 일반 도술만 저장 가능 */
@@ -61,6 +70,7 @@ public class SkillCatalog {
         m.put("source", raw.get("source"));
         m.put("ultimateUnlock", ULT_UNLOCK);
         m.put("styles", styles);
+        m.put("unifyAt", unifyAt);
         return m;
     }
 }

@@ -225,7 +225,7 @@ export function MSkill({ v }: { v: any }) {
               {(v.levelSortOpts as any[]).map((o: any) => <option key={o.value} value={o.value}>{o.label}</option>)}
             </select>
           </label>
-          {legend(v.legend, '계열 레벨')}
+          {legend(v.legend, v.unified ? '강화 레벨' : '계열 레벨')}
           <ul style={list}>
             {(v.levelRows as any[]).map((m: any, i: number) => (
               <li key={i} style={card}>
@@ -233,6 +233,14 @@ export function MSkill({ v }: { v: any }) {
                   <a href={m.href} style={{ fontSize: '15px', fontWeight: 700, color: '#EDE6D6', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{m.name}</a>
                   <span style={{ flex: 'none', fontSize: '12px', color: '#8F8A7E' }}>전투력 {m.power} · <span style={{ color: m.dateColor }}>{m.date}</span></span>
                 </div>
+                {v.unified ? (
+                  <div style={{ marginTop: '8px', display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', color: '#B9B3A5' }}>
+                    <span title={m.uni.tip} style={{ display: 'inline-flex', alignItems: 'baseline', gap: '6px', padding: '4px 10px', borderRadius: '5px', background: m.uni.bg, color: m.uni.fg }}>
+                      <span style={{ fontSize: '11px', opacity: 0.85 }}>강화 Lv</span><b style={{ fontSize: '15px' }}>{m.uni.text}</b>
+                    </span>
+                    보유 도술 {m.uni.owned}
+                  </div>
+                ) : (
                 <div style={{ marginTop: '8px', display: 'grid', gridTemplateColumns: 'repeat(6, 1fr)', gap: '4px' }}>
                   {(m.cells as any[]).map((c: any, j: number) => (
                     <span key={j} title={c.tip} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '3px 0', borderRadius: '5px', background: c.bg, color: c.fg, lineHeight: 1.2 }}>
@@ -240,12 +248,14 @@ export function MSkill({ v }: { v: any }) {
                     </span>
                   ))}
                 </div>
+                )}
               </li>
             ))}
           </ul>
           {(v.levelRows as any[]).length ? (
             <div style={{ ...card, marginTop: '12px', background: '#14161C' }}>
               <div style={{ fontSize: '13px', fontWeight: 700 }}>평균 레벨 <span style={{ fontWeight: 400, color: '#8F8A7E' }}>· 레벨을 올린 문파원만 · 미입력 {v.noInput}명</span></div>
+              {v.unified ? <div style={{ marginTop: '6px', fontSize: '14px' }}>강화 Lv <b>{v.uniAvg}</b> <span style={{ color: '#8F8A7E', fontSize: '12px' }}>· Lv 40 이상 {v.uniHigh}</span></div> : (
               <div style={{ marginTop: '8px', display: 'grid', gridTemplateColumns: 'repeat(6, 1fr)', gap: '4px' }}>
                 {(v.styleAvg as any[]).map((a: any, j: number) => (
                   <span key={j} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '3px 0', borderRadius: '5px', background: '#1A1D26', lineHeight: 1.2 }}>
@@ -253,6 +263,7 @@ export function MSkill({ v }: { v: any }) {
                   </span>
                 ))}
               </div>
+              )}
             </div>
           ) : <p style={{ margin: 0, padding: '24px 0', textAlign: 'center', color: '#8F8A7E' }}>아직 도술 현황을 입력한 문파원이 없어요.</p>}
           <p style={{ margin: '8px 0 0', fontSize: '12px', color: '#8F8A7E' }}>30일 넘게 갱신하지 않은 입력일은 붉게 보여요. 이름을 누르면 그 문파원 정보로 가요.</p>
@@ -263,7 +274,7 @@ export function MSkill({ v }: { v: any }) {
           <Chips label="도술 타입" items={(v.typePicker as any[]).flatMap((g: any) => g.items).map((d: any) => ({ label: d.name, on: d.on, pick: d.pick, ...chip(d.on === 'true') }))} />
           <div style={{ ...card, marginBottom: '10px', background: '#14161C' }}>
             <div style={{ fontSize: '16px', fontWeight: 700 }}>{v.type.n} <span style={{ fontSize: '12px', fontWeight: 400, color: '#F2B84B' }}>{v.type.tag}</span></div>
-            <div style={{ marginTop: '4px', fontSize: '13px', color: '#B9B3A5' }}>보유 {v.typeOwners}명 · 평균 Lv {v.typeAvgLv} · 평균 돌파 {v.typeAvgBt}</div>
+            <div style={{ marginTop: '4px', fontSize: '13px', color: '#B9B3A5' }}>보유 {v.typeOwners}명 · 평균 {v.lvColLabel} {v.typeAvgLv} · 평균 돌파 {v.typeAvgBt}</div>
           </div>
           <label style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px', fontSize: '13px', color: '#8F8A7E' }}>정렬
             <select onChange={v.sortType} value={(v.typeSortOpts as any[]).find((o: any) => o.selected)?.value} style={{ ...sel, flex: 1, width: 'auto', background: '#1A1D26' }}>
@@ -312,6 +323,7 @@ function MFilter({ v }: { v: any }) {
               <select onChange={c.setKind} aria-label="조건 종류" value={(c.kindOpts as any[]).find((o: any) => o.selected)?.value} style={sel}>
                 {(c.kindOpts as any[]).map((o: any) => <option key={o.value} value={o.value}>{o.value}</option>)}
               </select>
+              {c.hasStyle ? (
               <div style={{ display: 'grid', gridTemplateColumns: c.isSkill ? '1fr 1.4fr' : '1fr', gap: '8px' }}>
                 <select onChange={c.setStyle} aria-label="도술 타입" value={(c.styleOpts as any[]).find((o: any) => o.selected)?.value} style={sel}>
                   {(c.styleOpts as any[]).map((o: any) => <option key={o.value} value={o.value}>{o.value}</option>)}
@@ -322,6 +334,7 @@ function MFilter({ v }: { v: any }) {
                   </select>
                 ) : null}
               </div>
+              ) : null}
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '14px', color: '#B9B3A5' }}>
                 <span>{c.pre}</span>
                 <span style={{ display: 'inline-flex', alignItems: 'center', border: '1px solid #4A5062', borderRadius: '6px', overflow: 'hidden' }}>

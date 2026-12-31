@@ -37,8 +37,11 @@ public class AdminController {
     private final AppProperties props;
     private final FileService files;
     private final UnregAccounts unreg;
+    private final com.yokai.clan.member.MemberService members;
 
-    public AdminController(JdbcClient db, CurrentUser current, SyncService sync, AppProperties props, FileService files, UnregAccounts unreg) {
+    public AdminController(JdbcClient db, CurrentUser current, SyncService sync, AppProperties props, FileService files, UnregAccounts unreg,
+                           com.yokai.clan.member.MemberService members) {
+        this.members = members;
         this.unreg = unreg;
         this.files = files;
         this.db = db;
@@ -376,9 +379,10 @@ public class AdminController {
     @GetMapping("/api/admin/skills")
     public List<Map<String, Object>> skills() {
         current.requireAdmin();
+        boolean unified = members.ensureUnified();
         Map<Long, Map<String, Object>> rows = new LinkedHashMap<>();
         db.sql("""
-                SELECT a.id, COALESCE(c.nickname, a.nickname, a.discord_name) AS name, COALESCE(c.power, a.declared_power, 0) AS power, a.skills_saved_at
+                SELECT a.id, COALESCE(c.nickname, a.nickname, a.discord_name) AS name, COALESCE(c.power, a.declared_power, 0) AS power, a.skills_saved_at, a.skill_level
                 FROM account a LEFT JOIN game_character c ON c.id = a.character_id WHERE a.status = 'ACTIVE' ORDER BY power DESC
                 """).query((rs, i) -> {
                     Map<String, Object> m = new LinkedHashMap<>();
@@ -386,6 +390,7 @@ public class AdminController {
                     m.put("name", rs.getString("name"));
                     m.put("power", rs.getLong("power"));
                     m.put("savedAt", Fmt.instant(rs.getObject("skills_saved_at", OffsetDateTime.class)));
+                    m.put("level", unified ? (Integer) rs.getObject("skill_level") : null);
                     m.put("styles", new LinkedHashMap<String, Integer>());
                     m.put("skills", new LinkedHashMap<String, Integer>());
                     return rows.put(rs.getLong("id"), m);
