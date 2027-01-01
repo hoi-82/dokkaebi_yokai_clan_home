@@ -113,7 +113,7 @@ public class WeeklyService {
     record Member(long id, String name, String role, long power, Map<String, Object> charImage, boolean unreg) {}
 
     /** 그 주가 끝나기 전 마지막 기록 기준 전투력 (기록 없으면 신청 전투력).
-     *  그 주가 끝나기 전에 가입했거나, 가입은 나중이어도 캐릭터가 그 전에 문파에 있었던 사람을 넣는다. */
+     *  가입일과 상관없이 지금 문파원(가입 · 미가입)을 모두 넣는다. 누구를 적립할지는 관리자가 주마다 정한다. */
     List<Member> membersAt(Instant end) {
         return db.sql("""
                 SELECT a.id, COALESCE(c.nickname, a.nickname, a.discord_name) AS name, a.role, c.game_rank, a.status,
@@ -122,8 +122,7 @@ public class WeeklyService {
                        a.char_image_id, a.char_nw, a.char_nh, a.char_s, a.char_x, a.char_y
                 FROM account a LEFT JOIN game_character c ON c.id = a.character_id
                 WHERE a.status IN ('ACTIVE', 'UNREG')
-                  AND (a.joined_at IS NULL OR a.joined_at < ? OR c.first_seen_at < ?)
-                """).params(Fmt.ts(end), Fmt.ts(end), Fmt.ts(end)).query((rs, i) -> {
+                """).params(Fmt.ts(end)).query((rs, i) -> {
                     long fid = rs.getLong("char_image_id");
                     Map<String, Object> img = rs.wasNull() ? null : MemberService.charImage(fid, (Integer) rs.getObject("char_nw"),
                             (Integer) rs.getObject("char_nh"), (Double) rs.getObject("char_s"), (Double) rs.getObject("char_x"), (Double) rs.getObject("char_y"));
