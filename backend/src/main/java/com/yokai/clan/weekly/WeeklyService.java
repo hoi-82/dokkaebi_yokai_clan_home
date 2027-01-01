@@ -344,33 +344,89 @@ public class WeeklyService {
     }
 
     /** 캡처 글자를 콘텐츠별 이름 목록으로 나눈다. "요신 토벌령: 수란, 초석; 결계지 방어: 수란" → {YOSIN:[수란, 초석], GYEOLGYE:[수란]}
-     *  콘텐츠 이름은 띄어쓰기 · 비슷한 글자를 가려 알아보고, 줄바꿈도 ; 처럼 나눈다. 적힌 콘텐츠는 이름이 없어도 빈 목록으로 남긴다. */
+     *  "콘텐츠명:"은 문장 중간에 있어도 찾는다(띄어쓰기 · 비슷한 글자 허용). 이름 목록은 다음 콘텐츠명이나 문장 끝(. ! ?)에서 끝나고,
+     *  "이 미참여야" 같은 말꼬리 · 괄호 메모는 뗀다. 적힌 콘텐츠는 이름이 없어도 빈 목록으로 남긴다. */
     public static Map<String, List<String>> parseCapture(String raw) {
-        Map<String, List<String>> out = new LinkedHashMap<>();
-        String cur = null;
-        for (String part : (raw == null ? "" : raw).split("[;；\\r\\n]+")) {
-            String seg = part.trim();
-            if (seg.isEmpty()) continue;
-            int colon = -1;
-            for (int i = 0; i < seg.length(); i++) if (seg.charAt(i) == ':' || seg.charAt(i) == '：') { colon = i; break; }
-            String body = seg;
-            String key = contentKeyOf(colon >= 0 ? seg.substring(0, colon) : seg);
-            if (key != null) {
-                cur = key;
-                out.computeIfAbsent(key, k -> new ArrayList<>());
-                if (colon < 0) continue;
-                body = seg.substring(colon + 1);
-            } else if (colon >= 0) {
-                body = seg.substring(colon + 1);
+        String text = raw == null ? "" : raw.replace("\r", "");
+        record Head(int start, int bodyFrom, String key) {}
+        List<Head> heads = new ArrayList<>();
+        // 1) 쌍점 앞의 콘텐츠명 (문장 중간이어도)
+        for (int i = 0; i < text.length(); i++) {
+            char ch = text.charAt(i);
+            if (ch != ':' && ch != '：') continue;
+            int j = i;
+            while (j > 0 && !headStop(text.charAt(j - 1))) j--;
+            String key = null;
+            int at = -1;
+            double best = 0;
+            for (int k = j; k < i; k++) {
+                if (Character.isWhitespace(text.charAt(k)) || (k > j && !Character.isWhitespace(text.charAt(k - 1)) && !headSplit(text.charAt(k - 1)))) continue;
+                String cand = text.substring(k, i).replaceAll("[\\s·]", "");
+                if (cand.length() < 3 || cand.length() > 9) continue;
+                for (Content c : CONTENTS) {
+                    double sc = cand.equals(c.name()) ? 1.0 : OcrService.similarity(cand, c.name());
+                    if (sc > best) { best = sc; key = c.key(); at = k; }
+                }
             }
-            if (cur == null) continue;
-            List<String> names = out.get(cur);
-            for (String t : body.split("[,，、/]+")) {
-                String n = t.trim().replaceAll("^[@\\s]+", "").trim();
+            if (key != null && best >= 0.8) heads.add(new Head(at, i + 1, key));
+        }
+        // 2) 콘텐츠명만 있는 줄 (이름은 다음 줄부터)
+        int ls = 0;
+        for (String line : text.split("\n", -1)) {
+            String t = line.trim();
+            if (!t.isEmpty() && t.indexOf(':') < 0 && t.indexOf('：') < 0 && t.replaceAll("\\s", "").length() <= 9) {
+                String key = contentKeyOf(t);
+                if (key != null) heads.add(new Head(ls, ls + line.length(), key));
+            }
+            ls += line.length() + 1;
+        }
+        heads.sort(java.util.Comparator.comparingInt(Head::start));
+        Map<String, List<String>> out = new LinkedHashMap<>();
+        for (int h = 0; h < heads.size(); h++) {
+            Head hd = heads.get(h);
+            int to = h + 1 < heads.size() ? heads.get(h + 1).start() : text.length();
+            String body = hd.bodyFrom() <= to ? text.substring(hd.bodyFrom(), to) : "";
+            var end = java.util.regex.Pattern.compile("[.。!?！？](?=\\s|$)").matcher(body);
+            if (end.find()) body = body.substring(0, end.start());
+            // 한 줄에 쉼표로 적었으면 그 줄까지만, 한 줄에 한 명씩이면 빈 줄 전까지
+            String lead = body.replaceFirst("^[\\s]*\n", "");
+            int nl = lead.indexOf('\n');
+            String first = nl < 0 ? lead : lead.substring(0, nl);
+            if (first.matches(".*[,，、].*")) body = first;
+            else { int blank = lead.indexOf("\n\n"); body = blank < 0 ? lead : lead.substring(0, blank); }
+            List<String> names = out.computeIfAbsent(hd.key(), k -> new ArrayList<>());
+            for (String tk : body.split("[,，、/;；\n]+")) {
+                String n = cleanName(tk);
                 if (!n.isEmpty() && !names.contains(n)) names.add(n);
             }
         }
         return out;
+    }
+
+    private static boolean headStop(char c) { return "\n,，、;；.。!?！？()（）[]~".indexOf(c) >= 0 || c == ':' || c == '：'; }
+    private static boolean headSplit(char c) { return Character.isWhitespace(c) || "\"'‘’“”".indexOf(c) >= 0; }
+
+    /** 이름 한 칸에서 @ · 괄호 메모 · "미참여야" 같은 말꼬리를 뗀다 */
+    static String cleanName(String t) {
+        String n = t.trim().replaceAll("^[@\\s\"'‘’“”]+", "").replaceAll("[\"'‘’“”]+$", "").trim();
+        n = n.replaceAll("\\s+(미참여|미참|불참|참여\\s*안)\\S*$", "").trim();
+        n = n.replaceAll("\\s*[(（][^)）]*[)）]$", "").trim();
+        n = n.replaceFirst("^(그리고|및|또|and)\\s+", "").trim();
+        return n;
+    }
+
+    private static final String[] TAILS = {"이었어", "이야", "이에요", "이예요", "예요", "입니다", "이고", "이며", "이랑", "랑", "이야요", "야", "이", "가", "은", "는", "님", "도"};
+
+    /** 캡처의 이름을 문파원과 맞춘다. 그대로 같은 닉네임 → 말꼬리를 뗀 것이 같은 닉네임 → 비슷한 닉네임 순 */
+    static Optional<Long> matchCaptured(String name, List<Member> ms) {
+        for (Member m : ms) if (m.name().equals(name)) return Optional.of(m.id());
+        for (String tail : TAILS) {
+            if (name.length() > tail.length() + 1 && name.endsWith(tail)) {
+                String v = name.substring(0, name.length() - tail.length()).trim();
+                for (Member m : ms) if (m.name().equals(v)) return Optional.of(m.id());
+            }
+        }
+        return match(name, ms);
     }
 
     static String contentKeyOf(String head) {
@@ -400,7 +456,35 @@ public class WeeklyService {
         }
         var stored = files.store(up, FileService.SYNC, by, sid);
         List<Member> ms = membersAt(Week.end(weekStart));
-        Map<String, List<String>> parsed = parseCapture(raw);
+        List<Map<String, Object>> contents = captureContents(parseCapture(raw), ms);
+        int miss = captureMisses(contents);
+        if (miss > 0 && !raw.isBlank()) {
+            // 규칙으로 다 못 나눴으면 읽은 글로 한 번 더 물어 콘텐츠별로 나누고, 더 잘 맞는 쪽을 쓴다
+            try {
+                Map<String, List<String>> byAi = new LinkedHashMap<>();
+                for (var e : ocr.splitCapture(raw, CONTENTS.stream().map(Content::name).toList()).entrySet()) {
+                    String key = contentKeyOf(e.getKey());
+                    if (key == null) continue;
+                    List<String> l = byAi.computeIfAbsent(key, k -> new ArrayList<>());
+                    for (String n : e.getValue()) { String c = cleanName(n); if (!c.isEmpty() && !l.contains(c)) l.add(c); }
+                }
+                List<Map<String, Object>> alt = captureContents(byAi, ms);
+                if (!byAi.isEmpty() && captureMisses(alt) < miss) contents = alt;
+            } catch (IOException | RuntimeException e) {
+                log.warn("캡처 글 나누기 재요청 실패: {}", e.getMessage());
+            }
+        }
+        String name = image.getOriginalFilename() == null || image.getOriginalFilename().isBlank() ? "붙여넣은 캡처.png" : image.getOriginalFilename();
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("fileId", stored.id());
+        out.put("fileName", name.length() > 200 ? name.substring(0, 200) : name);
+        out.put("raw", raw);
+        out.put("contents", contents);
+        return out;
+    }
+
+    /** 콘텐츠별 이름을 문파원과 맞춘 결과 (화면에 보낼 모양) */
+    private List<Map<String, Object>> captureContents(Map<String, List<String>> parsed, List<Member> ms) {
         List<Map<String, Object>> contents = new ArrayList<>();
         for (Content c : CONTENTS) {
             Map<String, Object> cm = new LinkedHashMap<>();
@@ -412,7 +496,7 @@ public class WeeklyService {
             List<Map<String, Object>> unknown = new ArrayList<>();
             java.util.Set<Long> seen = new java.util.HashSet<>();
             for (String nm : found == null ? List.<String>of() : found) {
-                var id = match(nm, ms);
+                var id = matchCaptured(nm, ms);
                 if (id.isPresent()) {
                     if (seen.add(id.get())) names.add(nameRow(id.get(), ms.stream().filter(m -> m.id() == id.get()).findFirst().map(Member::name).orElse(nm)));
                 } else {
@@ -426,13 +510,18 @@ public class WeeklyService {
             cm.put("unknown", unknown);
             contents.add(cm);
         }
-        String name = image.getOriginalFilename() == null || image.getOriginalFilename().isBlank() ? "붙여넣은 캡처.png" : image.getOriginalFilename();
-        Map<String, Object> out = new LinkedHashMap<>();
-        out.put("fileId", stored.id());
-        out.put("fileName", name.length() > 200 ? name.substring(0, 200) : name);
-        out.put("raw", raw);
-        out.put("contents", contents);
-        return out;
+        return contents;
+    }
+
+    /** 못 맞춘 이름 수 (콘텐츠를 하나도 못 찾았으면 크게) */
+    @SuppressWarnings("unchecked")
+    private static int captureMisses(List<Map<String, Object>> contents) {
+        int miss = 0, found = 0;
+        for (var c : contents) {
+            if (Boolean.TRUE.equals(c.get("found"))) found++;
+            miss += ((List<Object>) c.get("unknown")).size();
+        }
+        return found == 0 ? 1000 : miss;
     }
 
     public record CapturePick(String text, Long accountId) {}

@@ -8,6 +8,7 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
+import java.util.Map;
 
 import javax.imageio.IIOImage;
 import javax.imageio.ImageIO;
@@ -108,18 +109,45 @@ public class OcrService {
         return ask(src, TEXT_PROMPT).trim();
     }
 
+    static final String SPLIT_PROMPT = """
+            아래 <글>은 문파 콘텐츠 미참여자를 알려 주는 글이다. 콘텐츠는 %s 이다.
+            콘텐츠마다 적힌 닉네임만 뽑아 JSON 객체 하나로 출력하라. 예: {"요신토벌령": ["수란", "초석"], "결계지방어": []}
+            - 키는 위 콘텐츠 이름 그대로 쓴다. 글에 없는 콘텐츠는 넣지 않고, 적혀 있지만 이름이 없으면 빈 배열로 둔다.
+            - 닉네임 뒤에 붙은 조사 · 어미 · 설명(예: "이야", "이 미참여야", "(분신)")은 떼고, 닉네임 글자 자체는 바꾸지 않는다.
+            - 인사말, 날짜, 안내 문장은 닉네임이 아니다.
+            - 설명, 마크다운, 코드블록 없이 JSON만 출력한다.
+            <글>
+            %s
+            </글>
+            """;
+
+    /** 읽은 글을 콘텐츠별 닉네임 목록으로 나눠 달라고 한 번 더 묻는다 (규칙으로 다 못 나눴을 때) */
+    public Map<String, List<String>> splitCapture(String raw, List<String> contents) throws IOException {
+        String text = ask(null, SPLIT_PROMPT.formatted(String.join(", ", contents), raw));
+        int from = text.indexOf('{'), to = text.lastIndexOf('}');
+        if (from < 0 || to < from) throw new IOException("나눈 결과에 JSON이 없습니다.");
+        JsonNode obj = om.readTree(text.substring(from, to + 1));
+        Map<String, List<String>> out = new java.util.LinkedHashMap<>();
+        obj.fields().forEachRemaining(e -> {
+            List<String> names = new ArrayList<>();
+            if (e.getValue().isArray()) for (JsonNode n : e.getValue()) if (n.isTextual() && !n.asText().isBlank()) names.add(n.asText().trim());
+            out.put(e.getKey(), names);
+        });
+        return out;
+    }
+
     private String ask(BufferedImage src, String prompt) throws IOException {
-        String base64 = Base64.getEncoder().encodeToString(jpeg(src));
+        List<ContentBlockParam> blocks = new ArrayList<>();
+        if (src != null) blocks.add(ContentBlockParam.ofImage(Base64ImageSource.builder()
+                .data(Base64.getEncoder().encodeToString(jpeg(src)))
+                .mediaType(Base64ImageSource.MediaType.IMAGE_JPEG)
+                .build()));
+        blocks.add(ContentBlockParam.ofText(prompt));
         MessageCreateParams params = MessageCreateParams.builder()
                 .model(model)
                 .maxTokens(8192L)
                 .outputConfig(OutputConfig.builder().effort(OutputConfig.Effort.LOW).build())
-                .addUserMessageOfContentBlockParams(List.of(
-                        ContentBlockParam.ofImage(Base64ImageSource.builder()
-                                .data(base64)
-                                .mediaType(Base64ImageSource.MediaType.IMAGE_JPEG)
-                                .build()),
-                        ContentBlockParam.ofText(prompt)))
+                .addUserMessageOfContentBlockParams(blocks)
                 .build();
         Message res;
         try {
